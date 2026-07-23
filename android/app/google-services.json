@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "779707313465",
+    "project_id": "mcq-analysis-90eec",
+    "storage_bucket": "mcq-analysis-90eec.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:779707313465:android:ecab09f3940214332a0ce8",
+        "android_client_info": {
+          "package_name": "com.example.mcqanalysis"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAw5P7TLz8E9VSGP4d2CGvcUamJP0w1NLM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

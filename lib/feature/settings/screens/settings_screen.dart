@@ -1,0 +1,276 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../core/const/size_const/dynamic_size.dart';
+import '../../../core/const/string_const/icon_path.dart';
+import '../../../core/local_storage/user_status.dart';
+import '../../../core/theme/SColor.dart';
+import '../../../routing/route_name.dart';
+import '../../../core/theme/text_theme.dart';
+import '../../../core/universal_widgets/s_snackbar.dart';
+import '../../exam/screens/exam_screen.dart';
+import '../../home/screens/study_plan_screen.dart';
+import '../controllers/user_info_controller.dart';
+import '../widgets/profile_sheet.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+
+    final UserInfoController userInfoController = Get.put(UserInfoController());
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: SColor.primary,
+        title: Text('More',style: TextStyle(
+          color:Colors.white,
+          fontSize: 20,
+          fontWeight: FontWeight.w500,
+        )),
+        centerTitle: true,
+        automaticallyImplyLeading: false,
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(DynamicSize.large()),
+        child: Column(
+          children: [
+            // Profile Tile
+            Obx(
+                () {
+
+                  if(userInfoController.isLoading.value){
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: SColor.textPrimary,
+                        child: CircularProgressIndicator(color: SColor.primary, strokeWidth: 2,),
+                      ),
+                      title: Text(
+                        'Loading...',
+                        style: STextTheme.subHeadLine().copyWith(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: SColor.textPrimary,
+                        ),
+                      ),
+                    );
+                  }
+
+                  if (userInfoController.userInfoList.isEmpty) {
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: SColor.textPrimary,
+                        child: Text(
+                          '?',
+                          style: STextTheme.headLine().copyWith(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                            color: SColor.primary,
+                          ),
+                        ),
+                      ),
+                      title: Text(
+                        userInfoController.isLoading.value ? 'Loading...' : 'Guest User',
+                        style: STextTheme.subHeadLine().copyWith(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: SColor.textPrimary,
+                        ),
+                      ),
+                    );
+                  }
+
+                  return ListTile(
+                    leading: userInfoController.userInfoList.first.image.isNotEmpty
+                        ? CircleAvatar(
+                      backgroundImage: NetworkImage(userInfoController.userInfoList.first.image),
+                    )
+                        : CircleAvatar(
+                      backgroundColor: SColor.textPrimary,
+                      child: Text(
+                        userInfoController.userInfoList.first.name.isNotEmpty
+                            ? userInfoController.userInfoList.first.name[0]
+                            : '?',
+                        style: STextTheme.headLine().copyWith(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          color: SColor.primary,
+                        ),
+                      ),
+                    ),
+                    title: Text(
+                      userInfoController.userInfoList.first.name,
+                      style: STextTheme.subHeadLine().copyWith(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: SColor.textPrimary,
+                      ),
+                    ),
+                    onTap: () {
+                      Get.bottomSheet(
+                        ProfileSheet(),
+                        isScrollControlled: true,
+                      );
+                    },
+                  );
+                },
+            ),
+            SizedBox(height: DynamicSize.small(),),
+
+            // Leaderboard Tile
+            Container(
+              padding: EdgeInsets.symmetric(vertical: DynamicSize.small()),
+              decoration: BoxDecoration(
+                color: SColor.primary,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: SColor.primary.withOpacity(0.25), width: 1),
+                boxShadow: [
+                  BoxShadow(color: SColor.primary.withOpacity(0.05), blurRadius: 6, offset: Offset(0, 2)),
+                ],
+              ),
+              child: ListTile(
+                leading: Container(
+                  padding: EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: SColor.primary.withOpacity(0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Image.asset(IconPath.leaderboardIcon, width: 30, color: SColor.background),
+                ),
+                title: Text(
+                  'Leaderboard',
+                  style: STextTheme.buttonTextStyle(),
+                ),
+                subtitle: Text(
+                  'Check your ranking among peers',
+                  style: STextTheme.subHeadLine().copyWith(fontSize: 12, color: SColor.background),
+                ),
+                trailing: Icon(Icons.arrow_forward_ios, size: 16, color: SColor.background),
+                onTap: () {
+                  Get.toNamed(RouteNames.leaderboard);
+                },
+              ),
+            ),
+
+            SizedBox(height: DynamicSize.small(),),
+
+            Container(
+              padding: EdgeInsets.symmetric(vertical: DynamicSize.small()),
+              decoration: BoxDecoration(
+                color: SColor.secondary,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: SColor.primaryLight.withOpacity(0.25), width: 1),
+                boxShadow: [
+                  BoxShadow(color: SColor.primary.withOpacity(0.05), blurRadius: 6, offset: Offset(0, 2)),
+                ],
+              ),
+              child: ListTile(
+                title: Text(
+                  'Exam',
+                  style: STextTheme.buttonTextStyle(),
+                ),
+                subtitle: Text(
+                  'Take a practice exam to test your knowledge',
+                  style: STextTheme.subHeadLine().copyWith(fontSize: 12, color: SColor.background),
+                ),
+                trailing: Icon(Icons.arrow_forward_ios, size: 16, color: SColor.background),
+                onTap: () {
+                  Get.to(ExamScreen());
+                },
+              ),
+            ),
+
+
+            Spacer(),
+
+            ListTile(
+              onTap: () async {
+                final Uri url = Uri.parse("https://www.facebook.com/groups/gazimizan");
+                if (await canLaunchUrl(url)) {
+                  await launchUrl(url, mode: LaunchMode.externalApplication);
+                } else {
+                  SSnackbar.showError("Could not open the Facebook page.");
+                }
+              },
+              leading: Image.network(
+                'https://upload.wikimedia.org/wikipedia/en/thumb/0/04/Facebook_f_logo_%282021%29.svg/3840px-Facebook_f_logo_%282021%29.svg.png',
+                width: 24,
+              ),
+              title: Text('Gazi Mizanur Rahman',style: STextTheme.subHeadLine().copyWith(fontSize: 16,fontWeight: FontWeight.w600,color: SColor.textPrimary)),
+            ),
+            ListTile(
+              onTap: () async {
+                final Uri url = Uri.parse("https://www.youtube.com/@BCSPreliminaryAnalysis");
+                if (await canLaunchUrl(url)) {
+                  await launchUrl(url, mode: LaunchMode.externalApplication);
+                } else {
+                  SSnackbar.showError("Could not open the YouTube channel.");
+                }
+              },
+              leading: Image.network(
+                'https://upload.wikimedia.org/wikipedia/commons/e/ef/Youtube_logo.png',
+                width: 24,
+              ),
+              title: Text('Youtube - BCS Preliminary Analysis',style: STextTheme.subHeadLine().copyWith(fontSize: 16,fontWeight: FontWeight.w600,color: SColor.textPrimary)),
+            ),
+            // Share this app Tile
+            ListTile(
+              onTap: () async {
+                PackageInfo packageInfo = await PackageInfo.fromPlatform();
+                String packageName = packageInfo.packageName; // এটা অটো আপনার App ID নিয়ে নিবে
+
+                String appLink = "https://play.google.com/store/apps/details?id=$packageName";
+                Share.share('Check out this amazing MCQ Analysis app: $appLink');
+              },
+              leading: Icon(Icons.share, size: 24, color: SColor.textPrimary),
+              title: Text('Share this app',style: STextTheme.subHeadLine().copyWith(fontSize: 16,fontWeight: FontWeight.w600,color: SColor.textPrimary)),
+            ),
+
+
+            ListTile(
+              onTap: () async {
+                PackageInfo packageInfo = await PackageInfo.fromPlatform();
+                String packageName = packageInfo.packageName;
+
+                final Uri url = Uri.parse("https://play.google.com/store/apps/details?id=$packageName");
+
+                if (await canLaunchUrl(url)) {
+                  await launchUrl(url, mode: LaunchMode.externalApplication);
+                } else {
+                  SSnackbar.showError("Could not open the Play Store page.");
+                }
+              },
+              leading: Icon(Icons.star_rate_outlined, size: 24, color: SColor.textPrimary),
+              title: Text('Rate this app',style: STextTheme.subHeadLine().copyWith(fontSize: 16,fontWeight: FontWeight.w600,color: SColor.textPrimary)),
+            ),
+
+            // Terms and Privacy Tile
+            ListTile(
+              onTap: (){
+                Get.toNamed(RouteNames.tramsAndPrivacy);
+              },
+              leading: Image.asset(IconPath.shildIcon,width: 24,height: 24,color: SColor.textPrimary,),
+              title: Text('Terms and Privacy Policy',style: STextTheme.subHeadLine().copyWith(fontSize: 16,fontWeight: FontWeight.w600,color: SColor.textPrimary)),
+            ),
+            Divider(color: SColor.borderColor,thickness: 1,),
+            ListTile(
+              onTap: (){
+                UserStatus.clearUserData();
+                UserStatus.setIsLoggedIn(false);
+                Get.offAllNamed(RouteNames.login);
+              },
+              leading: Image.asset(IconPath.exitIcon,width: 24,height: 24,color: SColor.textPrimary,),
+              title: Text('Log out',style: STextTheme.subHeadLine().copyWith(fontSize: 16,fontWeight: FontWeight.w600,color: SColor.textPrimary)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+

@@ -1,0 +1,112 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:mcqanalysis/feature/settings/controllers/user_info_controller.dart';
+import '../../../core/const/size_const/dynamic_size.dart';
+import '../../../core/theme/SColor.dart';
+import '../../../core/theme/text_theme.dart';
+import '../../auth/widgets/s_full_btn.dart';
+import '../../auth/widgets/s_text_field.dart';
+
+class UpdateProfileScreen extends StatelessWidget {
+  const UpdateProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final UserInfoController controller = Get.put(UserInfoController());
+
+    return Scaffold(
+      backgroundColor: SColor.surface,
+      appBar: AppBar(
+        backgroundColor: SColor.surface,
+        title: Text(
+          'Update Profile',
+          style: STextTheme.headLine().copyWith(color: SColor.textPrimary),
+        ),
+        centerTitle: true,
+      ),
+      body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding:
+        EdgeInsets.symmetric(horizontal: DynamicSize.horizontalLarge()),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(height: DynamicSize.large()),
+
+            /// ================= PROFILE IMAGE =================
+            Center(
+              child: Obx(() {
+                ImageProvider? imageProvider;
+
+                // Picked image
+                if (controller.imagePath.value.isNotEmpty) {
+                  imageProvider = FileImage(File(controller.imagePath.value));
+                }
+                // Network image
+                else if (controller.userInfoList.isNotEmpty &&
+                    controller.userInfoList.first.image.isNotEmpty) {
+                  imageProvider =
+                      NetworkImage(controller.userInfoList.first.image);
+                }
+
+                return GestureDetector(
+                  onTap: () => controller.pickImage(),
+                  child: CircleAvatar(
+                    radius: 50,
+                    backgroundColor: Colors.grey.shade200,
+                    backgroundImage: imageProvider,
+                    child: const Align(
+                      alignment: Alignment.bottomRight,
+                      child: Icon(Icons.camera_alt),
+                    ),
+                  ),
+                );
+              }),
+            ),
+
+            SizedBox(height: DynamicSize.large()),
+
+            /// ================= NAME FIELD =================
+            Obx(() {
+              return STextField(
+                labelText: 'Name',
+                hintText: 'Enter your full name',
+                keyboardType: TextInputType.name,
+                controller: controller.nameController.value,
+              );
+            }),
+
+            SizedBox(height: DynamicSize.medium()),
+
+            /// ================= PHONE FIELD =================
+            Obx(() {
+              return STextField(
+                labelText: 'Number',
+                hintText: 'Enter your phone number',
+                keyboardType: TextInputType.phone,
+                controller: controller.phoneController.value,
+              );
+            }),
+
+            SizedBox(height: DynamicSize.large()),
+
+            /// ================= UPDATE BUTTON =================
+            Obx(() {
+              return SFullBtn(
+                text: controller.isLoading.value
+                    ? 'Updating...'
+                    : 'Update Profile',
+                onPressed: (){
+                  if (!controller.isLoading.value) {
+                    controller.updateUserInfo();
+                  }
+                }
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,716 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_html/flutter_html.dart';
+import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
+import 'package:get/get.dart';
+import 'package:intl/intl.dart';
+import 'package:mcqanalysis/feature/exam/controllers/exams_controller.dart';
+import 'package:mcqanalysis/feature/home/screens/study_plan_screen.dart';
+import 'package:mcqanalysis/feature/home/widgets/banner_slider.dart';
+import 'package:mcqanalysis/feature/home/widgets/facebook_page_widget.dart';
+import 'package:mcqanalysis/feature/notifications/screens/notification_screen.dart';
+import '../../../core/theme/SColor.dart';
+import '../../../core/theme/text_theme.dart';
+import '../../../core/universal_widgets/s_snackbar.dart';
+import '../../exam/controllers/exam_controller.dart';
+import '../../exam/screens/exam_taking_screen.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../guidance/controllers/books_controller.dart';
+import '../../guidance/controllers/youtube_video_controller.dart';
+import '../../guidance/models/book_model.dart';
+import '../../guidance/models/video_link_model.dart';
+import '../controllers/study_plan_controller.dart';
+import '../widgets/facebook_group_widget.dart';
+import '../widgets/study_plan_card.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  // Controllers initialized once
+  late final ExamController _examController;
+  late final StudyPlanController _studyPlanController;
+  late final YoutubeVideoController _youtubeController;
+  late final BooksController _booksController;
+
+  final List<String> _reviewImages = const [
+    'https://www.gazimizanurrahman.com/wp-content/uploads/2024/03/Screenshot_27.png',
+    'https://www.gazimizanurrahman.com/wp-content/uploads/2024/04/WhatsApp-Image-2024-04-06-at-5.21.35-PM.jpeg',
+    'https://www.gazimizanurrahman.com/wp-content/uploads/2024/04/WhatsApp-Image-2024-04-06-at-5.21.56-PM.jpeg',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    // Use Get.put only once here, not inside build/Obx
+    Get.put(ExamsController());
+    _examController = Get.put(ExamController());
+    _studyPlanController = Get.put(StudyPlanController());
+    _youtubeController = Get.put(YoutubeVideoController());
+    _booksController = Get.put(BooksController());
+  }
+
+  // ─── Helpers ────────────────────────────────────────────────────────────────
+
+  Future<void> _launchURL(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri != null && uri.hasAbsolutePath && await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else {
+      SSnackbar.showError('Invalid URL: $url');
+    }
+  }
+
+  String? _youtubeThumbnail(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return null;
+    String? videoId;
+    if (uri.host == 'youtu.be') {
+      videoId = uri.pathSegments.firstOrNull;
+    } else if (uri.host.contains('youtube.com')) {
+      videoId = uri.queryParameters['v'];
+    }
+    return videoId != null
+        ? 'https://img.youtube.com/vi/$videoId/hqdefault.jpg'
+        : null;
+  }
+
+  // ─── Shared UI Primitives ───────────────────────────────────────────────────
+
+  Widget _sectionHeader(String title, IconData icon) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+      child: Row(
+        children: [
+          Icon(icon, color: SColor.primary, size: 16.r),
+          SizedBox(width: 8.w),
+          Text(
+            title,
+            style: STextTheme.subHeadLine()
+                .copyWith(fontSize: 14.sp, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _horizontalListShell({
+    required double height,
+    required int itemCount,
+    required Widget Function(BuildContext, int) itemBuilder,
+  }) {
+    return SizedBox(
+      height: height,
+      child: ListView.builder(
+        padding: EdgeInsets.symmetric(horizontal: 16.w),
+        scrollDirection: Axis.horizontal,
+        itemCount: itemCount,
+        itemBuilder: itemBuilder,
+      ),
+    );
+  }
+
+  Widget _card({
+    required Widget child,
+    double? width,
+    EdgeInsets margin = const EdgeInsets.only(right: 16),
+    BorderRadius? borderRadius,
+  }) {
+    return Container(
+      width: width,
+      margin: margin,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: borderRadius ?? BorderRadius.circular(12.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.2),
+            spreadRadius: 1.r,
+            blurRadius: 6.r,
+            offset: Offset(0, 2.h),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  Widget _loadingPlaceholder(double height) => SizedBox(
+    height: height,
+    child: const Center(child: CircularProgressIndicator()),
+  );
+
+  // ─── Section: Upcoming Exams ────────────────────────────────────────────────
+
+  Widget _upcomingExamsSection() {
+    return Obx(() {
+      if (_examController.isLoading.value) {
+        return _loadingPlaceholder(160.h);
+      }
+      if (_examController.upcomingExams.isEmpty) return const SizedBox.shrink();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionHeader('Upcoming Live Exams', Icons.event_available),
+          _horizontalListShell(
+            height: 160.h,
+            itemCount: _examController.upcomingExams.length,
+            itemBuilder: (_, index) {
+              final exam = _examController.upcomingExams[index];
+              final isStarted = exam.isStarted ?? false;
+              final isCompleted = exam.isCompleted ?? false;
+              final statusColor = isStarted
+                  ? Colors.green
+                  : (isCompleted ? Colors.grey : SColor.primary);
+              final statusText = isStarted
+                  ? 'Live Now'
+                  : (isCompleted ? 'Ended' : 'Upcoming');
+              final formattedTime = DateFormat('dd MMMM, hh:mm a').format(
+                DateTime.parse(exam.examDateTime.toString()).toLocal(),
+              );
+
+              return _card(
+                width: 330.w,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12.r),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        right: -20.w,
+                        top: -20.h,
+                        child: CircleAvatar(
+                          radius: 50.r,
+                          backgroundColor: statusColor.withOpacity(0.05),
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.all(20.r),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                _statusBadge(statusText, statusColor),
+                                Text(
+                                  '#${exam.examNumber}',
+                                  style: TextStyle(
+                                      color: Colors.grey.shade400,
+                                      fontSize: 9.sp),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 12.h),
+                            Text(
+                              exam.examName ?? 'N/A',
+                              style: STextTheme.subHeadLine().copyWith(
+                                  fontSize: 14.sp, fontWeight: FontWeight.bold),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            SizedBox(height: 12.h),
+                            Row(
+                              children: [
+                                _examInfoTile(Icons.timer_rounded,
+                                    '${exam.durationMinutes} Min'),
+                                SizedBox(width: 16.w),
+                                _examInfoTile(Icons.analytics_rounded,
+                                    '${exam.totalMarks} Marks'),
+                              ],
+                            ),
+                            const Spacer(),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 35.h,
+                              child: ElevatedButton(
+                                onPressed: isStarted
+                                    ? () => Get.to(
+                                      () => ExamTakingScreen(),
+                                  arguments: {
+                                    'examNumber': exam.examNumber
+                                  },
+                                )
+                                    : null,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: isStarted
+                                      ? SColor.primary
+                                      : Colors.grey.shade200,
+                                  foregroundColor: isStarted
+                                      ? Colors.white
+                                      : Colors.grey.shade500,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12.r)),
+                                ),
+                                child: Text(
+                                  isStarted
+                                      ? 'Enter Exam Hall'
+                                      : 'Starts at $formattedTime',
+                                  style: isStarted
+                                      ? TextStyle(
+                                      fontSize: 16.sp,
+                                      fontWeight: FontWeight.bold)
+                                      : TextStyle(
+                                      fontSize: 12.sp,
+                                      color: Colors.grey.shade600),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      );
+    });
+  }
+
+  Widget _statusBadge(String text, Color color) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(8.r),
+      ),
+      child: Text(
+        text,
+        style:
+        TextStyle(color: color, fontSize: 10.sp, fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+
+  Widget _examInfoTile(IconData icon, String label) {
+    return Row(
+      children: [
+        Icon(icon, size: 12.r, color: Colors.grey.shade600),
+        SizedBox(width: 4.w),
+        Text(label,
+            style: TextStyle(color: Colors.grey.shade700, fontSize: 12.sp)),
+      ],
+    );
+  }
+
+  // ─── Section: Study Plan ────────────────────────────────────────────────────
+
+  Widget _studyPlanSection() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            _sectionHeader('Study Plan', Icons.menu_book),
+            const Spacer(),
+            TextButton(
+              onPressed: () => Get.to(StudyPlanScreen()),
+              child: const Text('See All'),
+            ),
+          ],
+        ),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w),
+          child: Obx(() {
+            if (_studyPlanController.isLoading.value) {
+              return _loadingPlaceholder(80.h);
+            }
+            if (_studyPlanController.studyPlans.isEmpty) {
+              return const SizedBox.shrink();
+            }
+            return Column(
+              children: _studyPlanController.studyPlans.take(3).map((plan) {
+                return StudyPlanCard(
+                  plan: plan,
+                  onTap: () => _launchURL(plan.studyPlanUrl),
+                );
+              }).toList(),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+
+  // ─── Section: YouTube Videos ────────────────────────────────────────────────
+
+  Widget _videosSection() {
+    return Obx(() {
+      final videos = _youtubeController.videoList;
+
+      // Still loading
+      if (videos.isEmpty) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                _sectionHeader('Recommended Videos', Icons.menu_book),
+                const Spacer(),
+                TextButton(
+                  onPressed: (){
+                    _launchURL('https://www.youtube.com/@BCSPreliminaryAnalysis');
+                  },
+                  child: const Text('See All'),
+                ),
+              ],
+            ),
+            _loadingPlaceholder(200.h),
+          ],
+        );
+      }
+
+      // Loaded but first item has no title → treat as empty/error
+      if (videos.first.title.isEmpty) return const SizedBox.shrink();
+
+      // final displayCount = videos.length > 4 ? 4 : videos.length;
+      final displayCount = videos.length;
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _sectionHeader('Recommended Videos', Icons.menu_book),
+              const Spacer(),
+              TextButton(
+                onPressed: (){
+                  _launchURL('https://www.youtube.com/@BCSPreliminaryAnalysis');
+                },
+                child: const Text('See All'),
+              ),
+            ],
+          ),
+          _horizontalListShell(
+            height: 200.h,
+            itemCount: displayCount,
+            itemBuilder: (_, index) {
+              // Skip the first (index 0) video as per original logic
+              if (index == 0) return const SizedBox.shrink();
+              return _videoCard(videos[index]);
+            },
+          ),
+        ],
+      );
+    });
+  }
+
+  Widget _videoCard(VideoLinkModel video) {
+    final thumbnail = _youtubeThumbnail(video.url) ?? video.thambnailUrl;
+    return GestureDetector(
+      onTap: () => _launchURL(video.url),
+      child: _card(
+        width: 280.w,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius:
+                  BorderRadius.vertical(top: Radius.circular(12.r)),
+                  child: Image.network(
+                    thumbnail,
+                    width: double.infinity,
+                    height: 120.h,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      height: 140.h,
+                      color: Colors.grey[300],
+                      child: Icon(Icons.broken_image,
+                          size: 40.r, color: Colors.grey),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 8.h,
+                  right: 8.w,
+                  child: Container(
+                    padding: EdgeInsets.all(8.r),
+                    decoration: const BoxDecoration(
+                        color: Colors.red, shape: BoxShape.circle),
+                    child: Icon(Icons.play_arrow,
+                        color: Colors.white, size: 20.r),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: EdgeInsets.all(12.r),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    video.title,
+                    style: STextTheme.subHeadLine()
+                        .copyWith(fontSize: 12.sp, fontWeight: FontWeight.w600),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  SizedBox(height: 6.h),
+                  Text(
+                    video.description,
+                    style: TextStyle(fontSize: 13.sp, color: Colors.grey[600]),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── Section: Books ─────────────────────────────────────────────────────────
+
+  Widget _booksSection() {
+    return Obx(() {
+      final books = _booksController.bookList;
+
+      if (books.isEmpty) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                _sectionHeader('Book Recommendations', Icons.menu_book),
+                const Spacer(),
+                TextButton(
+                  onPressed: (){
+                    _launchURL('https://www.rokomari.com/book/author/69669/gazi-mizanur-rahman-bcs');
+                  },
+                  child: const Text('See All'),
+                ),
+              ],
+            ),
+            _loadingPlaceholder(300.h),
+          ],
+        );
+      }
+
+      if (books.first.title.isEmpty) return const SizedBox.shrink();
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _sectionHeader('Book Recommendations', Icons.menu_book),
+              const Spacer(),
+              TextButton(
+                onPressed: (){
+                  _launchURL('https://www.rokomari.com/book/author/69669/gazi-mizanur-rahman-bcs');
+                },
+                child: const Text('See All'),
+              ),
+            ],
+          ),
+          _horizontalListShell(
+            height: 290.h,
+            itemCount: books.length,
+            itemBuilder: (_, index) => _bookCard(books[index]),
+          ),
+        ],
+      );
+    });
+  }
+
+  Widget _bookCard(BookModel book) {
+    return _card(
+      width: 250.w,
+      margin: EdgeInsets.only(right: 16.w, bottom: 8.h),
+      borderRadius: BorderRadius.circular(12.r),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius:
+            BorderRadius.vertical(top: Radius.circular(12.r)),
+            child: Image.network(
+              book.thumbnailUrl,
+              width: double.infinity,
+              height: 150.h,
+              fit: BoxFit.fitWidth,
+              errorBuilder: (_, __, ___) => Container(
+                height: 160.h,
+                color: Colors.grey[300],
+                child: Icon(Icons.error, size: 50.r, color: Colors.red),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.all(12.r),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    book.title,
+                    style: STextTheme.subHeadLine()
+                        .copyWith(fontSize: 12.sp, fontWeight: FontWeight.w600),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    'Price ${book.price} BDT',
+                    style: TextStyle(
+                        fontSize: 10.sp,
+                        color: Colors.grey[600],
+                        fontStyle: FontStyle.italic),
+                  ),
+                  const Spacer(),
+                  Html(
+                    data: book.description,
+                    style: {
+                      'body': Style(
+                          fontSize: FontSize(12.sp),
+                          color: Colors.grey[700],
+                          maxLines: 2),
+                    },
+                  ),
+                  const Spacer(),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _launchURL(book.shopUrl),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: SColor.primary ?? Colors.blue,
+                        padding: EdgeInsets.symmetric(vertical: 8.h),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8.r)),
+                      ),
+                      icon: Icon(Icons.shopping_cart,
+                          size: 16.r, color: Colors.white),
+                      label: Text(
+                        'Buy Now',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Section: Reviews ───────────────────────────────────────────────────────
+
+  Widget _reviewsSection() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            _sectionHeader("Reader's Book Reviews", Icons.rate_review),
+            const Spacer(),
+            TextButton(
+              onPressed: () => _launchURL(
+                  'https://www.gazimizanurrahman.com/book-reviews/'),
+              child: const Text('See All'),
+            ),
+          ],
+        ),
+        _horizontalListShell(
+          height: 280.h,
+          itemCount: _reviewImages.length,
+          itemBuilder: (_, index) => Container(
+            width: 300.w,
+            margin: EdgeInsets.only(right: 12.w),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16.r),
+              image: DecorationImage(
+                image: NetworkImage(_reviewImages[index]),
+                fit: BoxFit.fitWidth,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ─── Build ──────────────────────────────────────────────────────────────────
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: SColor.surface,
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        backgroundColor: SColor.background,
+        elevation: 0,
+        toolbarHeight: 40.h,
+        title: Image.asset(
+          'assets/branding/full_logo.png',
+          height: 50.h,
+          fit: BoxFit.contain,
+          alignment: Alignment.center,
+        ),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_none, color: SColor.textSecondary),
+            onPressed: () {
+              Get.to(NotificationScreen());
+            },
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async => await Future.delayed(const Duration(seconds: 1)),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(height: 16.h),
+              const BannerSlider(),
+              SizedBox(height: 24.h),
+              _upcomingExamsSection(),
+              SizedBox(height: 24.h),
+              _studyPlanSection(),
+              SizedBox(height: 32.h),
+              _videosSection(),
+              SizedBox(height: 32.h),
+              _booksSection(),
+              SizedBox(height: 32.h),
+              _reviewsSection(),
+              SizedBox(height: 32.h),
+              FacebookGroupWidget(),
+              FacebookPageWidget(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Data Models ────────────────────────────────────────────────────────────
+
+class GuidanceTip {
+  final String title;
+  final String description;
+  final IconData icon;
+  final Color color;
+
+  const GuidanceTip({
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.color,
+  });
+}

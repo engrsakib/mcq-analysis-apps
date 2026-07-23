@@ -1,0 +1,94 @@
+name: mcqanalysis
+description: "ExamHub is a comprehensive exam preparation mobile application designed specifically for Bangladeshi students preparing for BCS (Bangladesh Civil Service) preliminary exams and other competitive examinations. The app provides a complete learning ecosystem with practice exams, video tutorials, study guidance, and performance tracking."
+publish_to: 'none'
+
+version: 1.0.3+3
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  intl: ^0.18.0
+  ## === Custom Splash Screen === ##
+  flutter_native_splash: ^2.4.6
+
+  ## === Google Fonts === ##
+  google_fonts: ^6.3.2
+
+  ## === State Management === ##
+  get: ^4.7.2
+
+  ## === HTTP Requests === ##
+  http: ^1.2.3
+
+  ## === Storage === ##
+  get_storage: ^2.1.1
+
+  youtube_player_flutter: ^9.1.3
+
+  url_launcher: ^6.3.2
+
+  ## === HTML Rendering === ##
+  flutter_html: ^3.0.0
+
+  ## === Image Handling === ##
+  image_picker: ^1.2.1
+  flutter_image_compress: ^2.4.0
+
+    ## === Firebase === ##
+  firebase_core: ^4.7.0
+  firebase_messaging: ^16.1.1
+
+  # PDF generation
+  pdf: ^3.10.8
+
+  # File saving
+  path_provider: ^2.1.2
+
+  # Open PDF after download
+  open_file: ^3.3.2
+  share_plus: ^12.0.2
+  package_info_plus: ^9.0.1
+  bangla_pdf_fixer: ^2.0.0
+
+  flutter_screenutil_plus: ^1.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter_icons:
+  android: true
+  image_path: "assets/branding/logo_icon.png"
+  remove_alpha_ios: true
+  adaptive_icon_background: "#ffffff"
+
+flutter:
+
+  uses-material-design: true
+
+  assets:
+     - assets/branding/
+     - assets/banner/
+     - assets/images/
+     - assets/icons/
+
+  fonts:
+    - family: LemonMilk
+      fonts:
+        - asset: assets/fonts/lemon_milk/Lemon_milk_bold.otf
+          weight: 900
+        - asset: assets/fonts/lemon_milk/Lemon_milk_medium.otf
+          weight: 500
+        - asset: assets/fonts/lemon_milk/lemon_milk_regular.otf
+          weight: 400
+
+    - family: SolaimanLipi
+      fonts:
+        - asset: assets/fonts/SolaimanLipi.ttf
+          weight: 400

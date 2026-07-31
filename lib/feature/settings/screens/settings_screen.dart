@@ -81,6 +81,7 @@ class SettingsScreen extends StatelessWidget {
                           color: SColor.textPrimary,
                         ),
                       ),
+
                     );
                   }
 
@@ -102,27 +103,30 @@ class SettingsScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    title: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            userInfoController.userInfoList.first.name,
-                            style: STextTheme.subHeadLine().copyWith(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: SColor.textPrimary,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: (){
-                            UserStatus.clearUserData();
-                            UserStatus.setIsLoggedIn(false);
-                            Get.offAllNamed(RouteNames.login);
-                          },
-                          icon: Image.asset(IconPath.exitIcon,width: 24,height: 24,color: SColor.textPrimary,),
-                        ),
-                      ],
+                    title: Text(
+                      userInfoController.userInfoList.first.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis, // নাম অনেক বড় হলে কেটে না গিয়ে ... দেখাবে
+                      style: STextTheme.subHeadLine().copyWith(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: SColor.textPrimary,
+                      ),
+                    ),
+                    trailing: IconButton(
+                      padding: EdgeInsets.zero, // অতিরিক্ত প্যাডিং তুলে দেওয়া হয়েছে
+                      constraints: const BoxConstraints(), // আইকনের ডিফল্ট সাইজ কমানো হয়েছে
+                      onPressed: () {
+                        UserStatus.clearUserData();
+                        UserStatus.setIsLoggedIn(false);
+                        Get.offAllNamed(RouteNames.login);
+                      },
+                      icon: Image.asset(
+                        IconPath.exitIcon,
+                        width: 24,
+                        height: 24,
+                        color: SColor.textPrimary,
+                      ),
                     ),
                     onTap: () {
                       Get.bottomSheet(
@@ -130,7 +134,7 @@ class SettingsScreen extends StatelessWidget {
                         isScrollControlled: true,
                       );
                     },
-                  );
+                  );;
                 },
             ),
             SizedBox(height: DynamicSize.small(),),

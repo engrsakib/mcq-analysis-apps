@@ -102,24 +102,24 @@ class StudyPlanCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: SColor.textSecondary, fontSize: 13),
                   ),
-                  SizedBox(height: DynamicSize.small()),
-
-                  // Footer: Plan Number & Created Date
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Plan #${plan.studyPlanNumber}',
-                        style: const TextStyle(
-                            fontSize: 12, color: SColor.textSecondary),
-                      ),
-                      Text(
-                        formattedDate,
-                        style: const TextStyle(
-                            fontSize: 12, color: SColor.textSecondary),
-                      ),
-                    ],
-                  ),
+                  // SizedBox(height: DynamicSize.small()),
+                  //
+                  // // Footer: Plan Number & Created Date
+                  // Row(
+                  //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  //   children: [
+                  //     Text(
+                  //       'Plan #${plan.studyPlanNumber}',
+                  //       style: const TextStyle(
+                  //           fontSize: 12, color: SColor.textSecondary),
+                  //     ),
+                  //     Text(
+                  //       formattedDate,
+                  //       style: const TextStyle(
+                  //           fontSize: 12, color: SColor.textSecondary),
+                  //     ),
+                  //   ],
+                  // ),
                 ],
               ),
             ),

@@ -4,6 +4,7 @@ import '../../../core/local_storage/user_status.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../../routing/route_name.dart';
 import '../services/auth_service.dart';
+import '../../settings/controllers/user_info_controller.dart';
 
 class LoginController extends GetxController {
   final AuthService _authService = Get.find<AuthService>();
@@ -24,6 +25,11 @@ class LoginController extends GetxController {
       UserStatus.setAccessToken(result['access_token']);
       UserStatus.setRefreshToken(result['refresh_token']);
       UserStatus.setIsLoggedIn(true);
+      
+      // Initialize and fetch user data immediately
+      final UserInfoController userInfoController = Get.put(UserInfoController());
+      await userInfoController.fetchUserInfo();
+      
       Get.offAllNamed(RouteNames.home);
     } catch (e) {
       // General error handling - in a production app, inspect the error details

@@ -281,45 +281,34 @@ class _ExamScreenState extends State<ExamScreen> {
             ),
           ),
 
-          (exam.isCompleted || exam.isSubmitted)
-          ? SizedBox.shrink()
-          : SizedBox(height: 10.h),
-
           /// Button
-          // (exam.isCompleted ||
-          //         exam.isSubmitted ||
-          //         exam.examDateTime.isBefore(DateTime.now()) == true)
-          // (exam.examDateTime.isBefore(DateTime.now()) == true)
-          //     ? SizedBox.shrink()
-              SizedBox(
-                  width: double.infinity,
-                  height: 35.h,
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      // 1. Show a loading state or just await the fetch
-                      await controller.fetchExam(exam.examNumber);
-
-                      // 2. Navigate only if the exam was successfully loaded
-                      if(controller.exam != null){
-                        Get.to(() => const ExamTakingScreen());
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: SColor.primary,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                    ),
-                    child: Text(
-                      'Start Exam',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  )
+          if (!exam.isCompleted && !exam.isSubmitted && exam.is_Started)
+            SizedBox(
+              width: double.infinity,
+              height: 35.h,
+              child: ElevatedButton(
+                onPressed: () async {
+                  await controller.fetchExam(exam.examNumber);
+                  if (controller.exam != null) {
+                    Get.to(() => const ExamTakingScreen(), arguments: {'examNumber': exam.examNumber});
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SColor.primary,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
                 ),
+                child: const Text(
+                  'Start Exam',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

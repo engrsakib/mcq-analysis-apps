@@ -963,6 +963,7 @@ class _WrittenReviewCard extends StatelessWidget {
 
           SizedBox(height: 8.h),
           Container(
+            width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
             decoration: BoxDecoration(
               color: Colors.blue.withOpacity(0.06),
@@ -974,7 +975,7 @@ class _WrittenReviewCard extends StatelessWidget {
                 Icon(Icons.info_outline, size: 13.r, color: Colors.blue),
                 SizedBox(width: 4.w),
                 Text(
-                  'Written answers are reviewed manually by the examiner',
+                  'Written answers are reviewed \nmanually by the examiner',
                   style: TextStyle(fontSize: 10.sp, color: Colors.blue),
                 ),
               ],

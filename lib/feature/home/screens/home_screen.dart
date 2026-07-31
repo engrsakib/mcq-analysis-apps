@@ -1,3 +1,4 @@
+import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
@@ -273,6 +274,49 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  Widget _examRecommendationSection() {
+    return Obx(() {
+      final exams = _examController.upcomingExams;
+
+      if (exams.isEmpty) return const SizedBox.shrink();
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionHeader('Exam Recommendations', Icons.quiz),
+          CarouselSlider.builder(
+            options: CarouselOptions(
+              height: 160.h,
+              autoPlay: true,
+              viewportFraction: 0.85,
+              enlargeCenterPage: true,
+            ),
+            itemCount: exams.length,
+            itemBuilder: (_, index, realIndex) {
+              final exam = exams[index];
+              return _card(
+                child: Padding(
+                  padding: EdgeInsets.all(16.r),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(exam.examName ?? 'Exam', style: TextStyle(fontWeight: FontWeight.bold)),
+                      Spacer(),
+                      ElevatedButton(
+                        onPressed: () => Get.to(() => ExamTakingScreen(), arguments: {'examNumber': exam.examNumber}),
+                        child: Text('Start'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      );
+    });
+  }
+
   Widget _statusBadge(String text, Color color) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
@@ -386,12 +430,15 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          _horizontalListShell(
-            height: 200.h,
+          CarouselSlider.builder(
+            options: CarouselOptions(
+              height: 200.h,
+              autoPlay: true,
+              viewportFraction: 0.7,
+              enlargeCenterPage: true,
+            ),
             itemCount: displayCount,
-            itemBuilder: (_, index) {
-              // Skip the first (index 0) video as per original logic
-              if (index == 0) return const SizedBox.shrink();
+            itemBuilder: (_, index, realIndex) {
               return _videoCard(videos[index]);
             },
           ),
@@ -417,10 +464,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Image.network(
                     thumbnail,
                     width: double.infinity,
-                    height: 120.h,
+                    height: 110.h,
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => Container(
-                      height: 140.h,
+                      height: 120.h,
                       color: Colors.grey[300],
                       child: Icon(Icons.broken_image,
                           size: 40.r, color: Colors.grey),
@@ -440,26 +487,33 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
-            Padding(
-              padding: EdgeInsets.all(12.r),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    video.title,
-                    style: STextTheme.subHeadLine()
-                        .copyWith(fontSize: 12.sp, fontWeight: FontWeight.w600),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  SizedBox(height: 6.h),
-                  Text(
-                    video.description,
-                    style: TextStyle(fontSize: 13.sp, color: Colors.grey[600]),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+            // Expanded ব্যবহার করা হলো যাতে টেক্সটগুলো যতটুকু জায়গা পায় ততটুকুতেই এডজাস্ট হয়
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.all(12.r),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      video.title,
+                      style: STextTheme.subHeadLine().copyWith(
+                          fontSize: 12.sp, fontWeight: FontWeight.w600),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    SizedBox(height: 6.h),
+                    // ফ্লেক্সিবল ব্যবহার করা হলো যাতে ওভারফ্লো না হয়
+                    Flexible(
+                      child: Text(
+                        video.description,
+                        style: TextStyle(
+                            fontSize: 11.sp, color: Colors.grey[600]), // ফন্ট সাইজ সামান্য কমানো হলো
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -512,10 +566,15 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          _horizontalListShell(
-            height: 290.h,
+          CarouselSlider.builder(
+            options: CarouselOptions(
+              height: 290.h,
+              autoPlay: true,
+              viewportFraction: 0.7,
+              enlargeCenterPage: true,
+            ),
             itemCount: books.length,
-            itemBuilder: (_, index) => _bookCard(books[index]),
+            itemBuilder: (_, index, realIndex) => _bookCard(books[index]),
           ),
         ],
       );
@@ -536,10 +595,10 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Image.network(
               book.thumbnailUrl,
               width: double.infinity,
-              height: 150.h,
+              height: 130.h,
               fit: BoxFit.fitWidth,
               errorBuilder: (_, __, ___) => Container(
-                height: 160.h,
+                height: 140.h,
                 color: Colors.grey[300],
                 child: Icon(Icons.error, size: 50.r, color: Colors.red),
               ),
@@ -547,18 +606,18 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Expanded(
             child: Padding(
-              padding: EdgeInsets.all(12.r),
+              padding: EdgeInsets.all(10.r), // প্যাডিং কমানো হয়েছে
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     book.title,
-                    style: STextTheme.subHeadLine()
-                        .copyWith(fontSize: 12.sp, fontWeight: FontWeight.w600),
+                    style: STextTheme.subHeadLine().copyWith(
+                        fontSize: 12.sp, fontWeight: FontWeight.w600),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  SizedBox(height: 4.h),
+                  SizedBox(height: 2.h),
                   Text(
                     'Price ${book.price} BDT',
                     style: TextStyle(
@@ -566,34 +625,41 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: Colors.grey[600],
                         fontStyle: FontStyle.italic),
                   ),
-                  const Spacer(),
-                  Html(
-                    data: book.description,
-                    style: {
-                      'body': Style(
-                          fontSize: FontSize(12.sp),
+                  // Html উইজেটটিকে Flexible করা হয়েছে
+                  Flexible(
+                    child: Html(
+                      data: book.description,
+                      style: {
+                        'body': Style(
+                          fontSize: FontSize(10.sp), // ফন্ট সাইজ কমানো হয়েছে
+                          margin: Margins.zero, // ডিফল্ট মার্জিন বাতিল করা হয়েছে
+                          padding: HtmlPaddings.zero,
                           color: Colors.grey[700],
-                          maxLines: 2),
-                    },
+                          maxLines: 2,
+                          textOverflow: TextOverflow.ellipsis, // ওভারফ্লো এলিপসিস যোগ করা হয়েছে
+                        ),
+                      },
+                    ),
                   ),
                   const Spacer(),
                   SizedBox(
                     width: double.infinity,
+                    height: 32.h, // বাটনের একটি ফিক্সড ছোট হাইট দেওয়া হয়েছে
                     child: ElevatedButton.icon(
                       onPressed: () => _launchURL(book.shopUrl),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: SColor.primary ?? Colors.blue,
-                        padding: EdgeInsets.symmetric(vertical: 8.h),
+                        padding: EdgeInsets.zero, // প্যাডিং জিরো করা হয়েছে
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8.r)),
                       ),
                       icon: Icon(Icons.shopping_cart,
-                          size: 16.r, color: Colors.white),
+                          size: 14.r, color: Colors.white),
                       label: Text(
                         'Buy Now',
                         style: TextStyle(
                             color: Colors.white,
-                            fontSize: 14.sp,
+                            fontSize: 12.sp,
                             fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -623,17 +689,21 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-        _horizontalListShell(
-          height: 280.h,
+        CarouselSlider.builder(
+          options: CarouselOptions(
+            height: 280.h,
+            autoPlay: true,
+            viewportFraction: 0.8,
+            enlargeCenterPage: true,
+          ),
           itemCount: _reviewImages.length,
-          itemBuilder: (_, index) => Container(
+          itemBuilder: (_, index, realIndex) => Container(
             width: 300.w,
-            margin: EdgeInsets.only(right: 12.w),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16.r),
               image: DecorationImage(
                 image: NetworkImage(_reviewImages[index]),
-                fit: BoxFit.fitWidth,
+                fit: BoxFit.cover,
               ),
             ),
           ),
@@ -682,6 +752,8 @@ class _HomeScreenState extends State<HomeScreen> {
               _upcomingExamsSection(),
               SizedBox(height: 24.h),
               _studyPlanSection(),
+              SizedBox(height: 24.h),
+              _examRecommendationSection(), // Added new section
               SizedBox(height: 32.h),
               _videosSection(),
               SizedBox(height: 32.h),

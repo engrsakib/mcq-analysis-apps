@@ -102,13 +102,27 @@ class SettingsScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    title: Text(
-                      userInfoController.userInfoList.first.name,
-                      style: STextTheme.subHeadLine().copyWith(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: SColor.textPrimary,
-                      ),
+                    title: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            userInfoController.userInfoList.first.name,
+                            style: STextTheme.subHeadLine().copyWith(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: SColor.textPrimary,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: (){
+                            UserStatus.clearUserData();
+                            UserStatus.setIsLoggedIn(false);
+                            Get.offAllNamed(RouteNames.login);
+                          },
+                          icon: Image.asset(IconPath.exitIcon,width: 24,height: 24,color: SColor.textPrimary,),
+                        ),
+                      ],
                     ),
                     onTap: () {
                       Get.bottomSheet(
@@ -255,16 +269,6 @@ class SettingsScreen extends StatelessWidget {
               },
               leading: Image.asset(IconPath.shildIcon,width: 24,height: 24,color: SColor.textPrimary,),
               title: Text('Terms and Privacy Policy',style: STextTheme.subHeadLine().copyWith(fontSize: 16,fontWeight: FontWeight.w600,color: SColor.textPrimary)),
-            ),
-            Divider(color: SColor.borderColor,thickness: 1,),
-            ListTile(
-              onTap: (){
-                UserStatus.clearUserData();
-                UserStatus.setIsLoggedIn(false);
-                Get.offAllNamed(RouteNames.login);
-              },
-              leading: Image.asset(IconPath.exitIcon,width: 24,height: 24,color: SColor.textPrimary,),
-              title: Text('Log out',style: STextTheme.subHeadLine().copyWith(fontSize: 16,fontWeight: FontWeight.w600,color: SColor.textPrimary)),
             ),
           ],
         ),

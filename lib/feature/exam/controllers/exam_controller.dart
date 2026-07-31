@@ -127,19 +127,23 @@ class ExamController extends GetxController {
     int wrong = 0;
     int mcqTotalMarks = 0;
     int mcqEarnedMarks = 0;
-    int answeredCount = 0; // Tracks actual answered questions
+    int totalCount = exam!.questions.length; // Count ALL questions
+    int unansweredCount = 0;
 
     final List<Map<String, dynamic>> writtenAnswers = [];
 
-    exam!.questions.asMap().forEach((i, q) {
-      if (answers.containsKey(i) && (answers[i] as String).trim().isNotEmpty) {
-        answeredCount++;
+    exam!.questions.forEach((q) {
+      final i = exam!.questions.indexOf(q);
+      final isAnswered = answers.containsKey(i) && (answers[i] as String).trim().isNotEmpty;
+      
+      if (!isAnswered) {
+        unansweredCount++;
       }
 
       if (q.answerType == 'mcq') {
         mcqTotalMarks += q.marks;
 
-        if (answers.containsKey(i)) {
+        if (isAnswered) {
           if (answers[i] == q.correctAnswer) {
             correct++;
             mcqEarnedMarks += q.marks;
@@ -148,22 +152,21 @@ class ExamController extends GetxController {
           }
         }
       } else {
-        // ✅ Written প্রশ্ন handle (FIXED)
-        final answerText = (answers[i] ?? '').toString().trim();
-
-        if (answerText.isNotEmpty) {
+        // ✅ Written প্রশ্ন handle
+        if (isAnswered) {
+          correct++; // Count answered written questions as correct
           writtenAnswers.add({
             "question": q.title,
-            "_id": q.id, // Changed questionId to _id
-            "answer": answerText,
+            "_id": q.id, 
+            "answer": answers[i].toString().trim(),
           });
         }
       }
     });
 
-    final int unanswered = exam!.questions.length - answeredCount;
     final int totalScore = exam!.totalMarks;
     final int score = mcqEarnedMarks;
+    final int unanswered = unansweredCount; 
 
     final payload = {
       "student_name": userInfoController.userInfoList.first.name,
@@ -171,10 +174,10 @@ class ExamController extends GetxController {
       "exam_number": exam!.examNumber,
       "total_score": totalScore,
       "score": score,
-      "totalQuestions": exam!.questions.length,
+      "totalQuestions": totalCount, // Count ALL questions
       "correctAnswers": correct,
       "wrongAnswers": wrong,
-      "unanswered": unanswered,
+      "unanswered": unanswered, 
       "is_cheated": false,
       "is_on_time": !autoSubmit,
       "writtenExam": writtenAnswers,

@@ -5,6 +5,7 @@ class ExamListModel {
   final DateTime examDateTime;
   final bool isCompleted;
   final bool isSubmitted;
+  final bool is_Started;
 
   ExamListModel({
     required this.id,
@@ -13,6 +14,7 @@ class ExamListModel {
     required this.examDateTime,
     required this.isCompleted,
     required this.isSubmitted,
+    required this.is_Started,
   });
 
   factory ExamListModel.fromJson(Map<String, dynamic> json) {
@@ -23,6 +25,7 @@ class ExamListModel {
       examDateTime: DateTime.parse(json['exam_date_time']),
       isCompleted: json['is_completed'] ?? false,
       isSubmitted: json['isSubmitted'] ?? false,
+      is_Started: json['is_started'] ?? false
     );
   }
 
@@ -34,6 +37,7 @@ class ExamListModel {
       'exam_date_time': examDateTime.toIso8601String(),
       'is_completed': isCompleted,
       'isSubmitted': isSubmitted,
+      'is_started': is_Started
     };
   }
 }

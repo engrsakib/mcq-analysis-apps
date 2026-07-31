@@ -55,6 +55,7 @@ dependencies:
   bangla_pdf_fixer: ^2.0.0
 
   flutter_screenutil_plus: ^1.5.0
+  carousel_slider: ^5.1.2
 
 dev_dependencies:
   flutter_test:

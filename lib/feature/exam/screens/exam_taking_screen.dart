@@ -20,22 +20,15 @@ class _ExamTakingScreenState
   Get.put(ExamController());
 
   @override
-  void initState() {
-    super.initState();
-
-    final examNumber =
-    Get.arguments['examNumber'] as int;
-
-    controller.fetchExam(examNumber);
+  void dispose() {
+    // REMOVE Get.delete<ExamController>();
+    // The controller is intentionally kept alive for the next exam.
+    // The timer is already being safely cancelled in the Controller's onClose & startTimer methods.
+    super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
-    // get examNumber form arguments'examNumber'
-    final examNumber = Get.arguments['examNumber'] as int;
-    controller.fetchExam(
-      examNumber
-    );
-
     return Obx(() {
       if (controller.isLoading.value) {
         return Scaffold(
@@ -45,6 +38,15 @@ class _ExamTakingScreenState
               color: SColor.primary,
               strokeWidth: 2.w,
             ),
+          ),
+        );
+      }
+
+      if (controller.exam == null) {
+        return Scaffold(
+          backgroundColor: Colors.white,
+          body: Center(
+            child: Text("Exam not found or failed to load.", style: TextStyle(color: Colors.red)),
           ),
         );
       }

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_app_bar.dart';
+import '../controllers/exam_controller.dart';
 import '../controllers/exams_controller.dart';
 import '../models/exam_list_model.dart';
 import 'exam_taking_screen.dart';
@@ -19,6 +20,7 @@ class ExamScreen extends StatefulWidget {
 
 class _ExamScreenState extends State<ExamScreen> {
   final ExamsController examController = Get.put(ExamsController());
+  final ExamController controller = Get.put(ExamController());
 
   final TextEditingController _searchController = TextEditingController();
 
@@ -240,7 +242,7 @@ class _ExamScreenState extends State<ExamScreen> {
 
           /// Attend Status
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
             decoration: BoxDecoration(
               color: (exam.isCompleted || exam.isSubmitted)
                   ? Colors.green.withOpacity(0.1)
@@ -254,25 +256,25 @@ class _ExamScreenState extends State<ExamScreen> {
                       ? Icons.check_circle
                       : Icons.pending_actions,
                   color: (exam.isCompleted || exam.isSubmitted) ? Colors.green : Colors.red,
-                  size: 18.r,
+                  size: 14.r,
                 ),
 
-                SizedBox(width: 8.w),
+                SizedBox(width: 4.w),
 
                 Text(
                   (exam.isCompleted && exam.isSubmitted)
                       ? "You have attended exam and It's completed."
                       : exam.isCompleted
-                      ? 'Exam Completed . No Retake Allowed'
+                      ? 'You already attended. Only 1st result will be considered.'
                       : exam.isSubmitted
-                      ? 'Already Submitted'
+                      ? 'You have submitted the exam. Result will be considered.'
                       : exam.examDateTime.isBefore(DateTime.now())
                       ? 'Exam Expired'
                       : 'Not Attended Yet',
                   style: TextStyle(
                     color: (exam.isCompleted || exam.isSubmitted) ? Colors.green : Colors.red,
                     fontWeight: FontWeight.w600,
-                    fontSize: 9.sp
+                    fontSize: 7.sp
                   ),
                 ),
               ],
@@ -284,23 +286,23 @@ class _ExamScreenState extends State<ExamScreen> {
           : SizedBox(height: 10.h),
 
           /// Button
-          (exam.isCompleted ||
-                  exam.isSubmitted ||
-                  exam.examDateTime.isBefore(DateTime.now()) == true)
-              ? SizedBox.shrink()
-              : SizedBox(
+          // (exam.isCompleted ||
+          //         exam.isSubmitted ||
+          //         exam.examDateTime.isBefore(DateTime.now()) == true)
+          // (exam.examDateTime.isBefore(DateTime.now()) == true)
+          //     ? SizedBox.shrink()
+              SizedBox(
                   width: double.infinity,
                   height: 35.h,
                   child: ElevatedButton(
-                    onPressed: () {
-                      Get.to(
-                        () => ExamTakingScreen(),
-                        arguments: {
-                          'examId': exam.id,
-                          'examName': exam.examName,
-                          'examNumber': exam.examNumber,
-                        },
-                      );
+                    onPressed: () async {
+                      // 1. Show a loading state or just await the fetch
+                      await controller.fetchExam(exam.examNumber);
+
+                      // 2. Navigate only if the exam was successfully loaded
+                      if(controller.exam != null){
+                        Get.to(() => const ExamTakingScreen());
+                      }
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: SColor.primary,
@@ -316,7 +318,7 @@ class _ExamScreenState extends State<ExamScreen> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ),
+                  )
                 ),
         ],
       ),

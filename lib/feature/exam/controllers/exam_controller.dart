@@ -30,13 +30,15 @@ class ExamController extends GetxController {
 
   // ── FETCH EXAM ───────────────────────────────────────────────────────────
   Future<void> fetchExam(int examNumber) async {
+
     try {
       isLoading.value = true;
       currentQuestionIndex.value = 0;
       answers.clear();
+      exam = null; // Explicitly clear old exam state
 
       final response = await ApiClient.get(
-        'exam/user/$examNumber',
+        'exam/$examNumber',
       );
 
       if (response.statusCode == 200) {
@@ -64,6 +66,7 @@ class ExamController extends GetxController {
       // UI clean up
       currentQuestionIndex.value = 0;
       answers.clear();
+      exam = null; // Explicitly clear old exam state
 
       final response = await ApiClient.get(
         'exam/upcoming',
@@ -115,7 +118,7 @@ class ExamController extends GetxController {
     update();
   }
 
-  // ── SUBMIT ───────────────────────────────────────────────────────────────
+    // ── SUBMIT ───────────────────────────────────────────────────────────────
   Future<void> submitExam({bool autoSubmit = false}) async {
     final UserInfoController userInfoController = Get.find<UserInfoController>();
     timer?.cancel();
@@ -124,10 +127,15 @@ class ExamController extends GetxController {
     int wrong = 0;
     int mcqTotalMarks = 0;
     int mcqEarnedMarks = 0;
+    int answeredCount = 0; // Tracks actual answered questions
 
     final List<Map<String, dynamic>> writtenAnswers = [];
 
     exam!.questions.asMap().forEach((i, q) {
+      if (answers.containsKey(i) && (answers[i] as String).trim().isNotEmpty) {
+        answeredCount++;
+      }
+
       if (q.answerType == 'mcq') {
         mcqTotalMarks += q.marks;
 
@@ -146,13 +154,14 @@ class ExamController extends GetxController {
         if (answerText.isNotEmpty) {
           writtenAnswers.add({
             "question": q.title,
+            "_id": q.id, // Changed questionId to _id
             "answer": answerText,
           });
         }
       }
     });
 
-    final int unanswered = exam!.questions.length - answers.length;
+    final int unanswered = exam!.questions.length - answeredCount;
     final int totalScore = exam!.totalMarks;
     final int score = mcqEarnedMarks;
 

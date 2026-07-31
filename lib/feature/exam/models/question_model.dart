@@ -28,6 +28,27 @@ class QuestionModel {
   });
 
   factory QuestionModel.fromJson(Map<String, dynamic> json) {
+    final options = json['answer']?['options'] != null
+        ? List<String>.from(json['answer']['options'])
+        : <String>[];
+    
+    final correctAnswerIndexString = json['answer']?['correctAnswer'];
+    String? correctAnswerText;
+    
+    if (correctAnswerIndexString != null && options.isNotEmpty) {
+      try {
+        // Adjusting 1-based index to 0-based index
+        final rawIndex = int.parse(correctAnswerIndexString.toString());
+        final index = rawIndex - 1; 
+        
+        if (index >= 0 && index < options.length) {
+          correctAnswerText = options[index];
+        }
+      } catch (e) {
+        print("Error parsing correctAnswer index: $e");
+      }
+    }
+
     return QuestionModel(
       id: json['_id'],
       questionId: json['questionId'],
@@ -37,10 +58,8 @@ class QuestionModel {
       answerType: json['answerType'],
       marks: json['marks'],
       mathFormula: json['mathFormula'],
-      options: json['answer']?['options'] != null
-          ? List<String>.from(json['answer']['options'])
-          : [],
-      correctAnswer: json['answer']?['correctAnswer'],
+      options: options,
+      correctAnswer: correctAnswerText,
       blanks: json['blanks'] ?? [],
     );
   }

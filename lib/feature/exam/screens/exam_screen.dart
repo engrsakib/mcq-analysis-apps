@@ -265,12 +265,13 @@ class _ExamScreenState extends State<ExamScreen> {
                   (exam.isCompleted && exam.isSubmitted)
                       ? "You have attended exam and It's completed."
                       : exam.isCompleted
-                      ? 'You already attended. Only 1st result will be considered.'
+                      ? 'Exam Is Completed. You can view your result.'
                       : exam.isSubmitted
-                      ? 'You have submitted the exam. Result will be considered.'
-                      : exam.examDateTime.isBefore(DateTime.now())
-                      ? 'Exam Expired'
-                      : 'Not Attended Yet',
+                      ? 'You already submitted the exam. 1st result will be considered.'
+                      : exam.is_Started
+                      ? 'You have attended the exam. Please submit it.'
+                      : 'Exam is not started yet. Please wait for the start time.',
+
                   style: TextStyle(
                     color: (exam.isCompleted || exam.isSubmitted) ? Colors.green : Colors.red,
                     fontWeight: FontWeight.w600,
@@ -281,28 +282,38 @@ class _ExamScreenState extends State<ExamScreen> {
             ),
           ),
 
+          SizedBox(height: 10.h),
+
           /// Button
-          if (!exam.isCompleted && !exam.isSubmitted && exam.is_Started)
+          if (exam.is_Started)
             SizedBox(
               width: double.infinity,
               height: 35.h,
               child: ElevatedButton(
-                onPressed: () async {
-                  await controller.fetchExam(exam.examNumber);
-                  if (controller.exam != null) {
-                    Get.to(() => const ExamTakingScreen(), arguments: {'examNumber': exam.examNumber});
-                  }
-                },
+                onPressed: exam.isCompleted
+                    ? null // Disable if already completed
+                    : () async {
+                        try {
+                          await controller.fetchExam(exam.examNumber);
+                          if (controller.exam != null) {
+                            Get.to(() => const ExamTakingScreen(), arguments: {'examNumber': exam.examNumber});
+                          } else {
+                            Get.snackbar("Error", "Failed to load exam data.", snackPosition: SnackPosition.BOTTOM);
+                          }
+                        } catch (e) {
+                          Get.snackbar("Error", "Something went wrong.", snackPosition: SnackPosition.BOTTOM);
+                        }
+                      },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: SColor.primary,
+                  backgroundColor: exam.isCompleted ? Colors.grey : SColor.primary,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                 ),
-                child: const Text(
-                  'Start Exam',
-                  style: TextStyle(
+                child: Text(
+                  exam.isCompleted ? 'Completed' : 'Start Exam',
+                  style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
                   ),

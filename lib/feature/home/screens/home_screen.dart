@@ -13,6 +13,7 @@ import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../exam/controllers/exam_controller.dart';
+import '../../exam/models/exam_list_model.dart';
 import '../../exam/screens/exam_taking_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../guidance/controllers/books_controller.dart';
@@ -31,6 +32,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final ExamsController examController = Get.put(ExamsController());
   // Controllers initialized once
   late final ExamController _examController;
   late final StudyPlanController _studyPlanController;
@@ -274,47 +276,215 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+// ─── Section: Exam Recommendations (Live & Upcoming) ──────────────────────
+
+// ─── Section: Exam Recommendations (All Exams) ──────────────────────
+
   Widget _examRecommendationSection() {
     return Obx(() {
-      final exams = _examController.upcomingExams;
+      // ExamsController থেকে সরাসরি ডাটা নেওয়া হচ্ছে, কোনো ফিল্টার নেই
+      final exams = examController.examList;
 
       if (exams.isEmpty) return const SizedBox.shrink();
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('Exam Recommendations', Icons.quiz),
-          CarouselSlider.builder(
-            options: CarouselOptions(
-              height: 160.h,
-              autoPlay: true,
-              viewportFraction: 0.85,
-              enlargeCenterPage: true,
-            ),
-            itemCount: exams.length,
-            itemBuilder: (_, index, realIndex) {
-              final exam = exams[index];
-              return _card(
-                child: Padding(
-                  padding: EdgeInsets.all(16.r),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(exam.examName ?? 'Exam', style: TextStyle(fontWeight: FontWeight.bold)),
-                      Spacer(),
-                      ElevatedButton(
-                        onPressed: () => Get.to(() => ExamTakingScreen(), arguments: {'examNumber': exam.examNumber}),
-                        child: Text('Start'),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
+          _sectionHeader('Available Exams', Icons.quiz),
+          _buildExamCarousel(exams),
+          SizedBox(height: 24.h),
         ],
       );
     });
+  }
+
+  Widget _buildExamCarousel(List<ExamListModel> exams) {
+    return CarouselSlider.builder(
+      options: CarouselOptions(
+        height: 180.h,
+        autoPlay: true,
+        viewportFraction: 0.85,
+        enlargeCenterPage: true,
+        enableInfiniteScroll: exams.length > 1,
+      ),
+      itemCount: exams.length,
+      itemBuilder: (_, index, realIndex) {
+        final exam = exams[index];
+        final formattedDate = DateFormat('dd MMM yyyy').format(exam.examDateTime);
+        final formattedTime = DateFormat('hh:mm a').format(exam.examDateTime);
+
+        // এক্সামের বর্তমান অবস্থা বের করা হচ্ছে
+        final isLive = exam.is_Started && !exam.isCompleted && !exam.isSubmitted;
+        final isDone = exam.isCompleted || exam.isSubmitted;
+
+        return Container(
+          width: double.infinity,
+          padding: EdgeInsets.all(16.r),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18.r),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.06),
+                blurRadius: 10.r,
+                offset: Offset(0, 4.h),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              /// Top Row (Icon & Title)
+              Row(
+                children: [
+                  Container(
+                    width: 45.r,
+                    height: 45.r,
+                    decoration: BoxDecoration(
+                      color: SColor.primary?.withOpacity(0.12) ?? Colors.blue.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(14.r),
+                    ),
+                    child: Center(
+                      child: Text(
+                        exam.examName.isNotEmpty
+                            ? exam.examName[0].toUpperCase()
+                            : 'E',
+                        style: TextStyle(
+                          fontSize: 20.sp,
+                          fontWeight: FontWeight.bold,
+                          color: SColor.primary ?? Colors.blue,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          exam.examName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: STextTheme.subHeadLine().copyWith(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Exam ID: #${exam.examNumber}',
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 10.sp,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Live / Done Badge
+                  if (isLive)
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.circle, color: Colors.red, size: 8.r),
+                          SizedBox(width: 4.w),
+                          Text(
+                            'LIVE',
+                            style: TextStyle(
+                              color: Colors.red,
+                              fontSize: 10.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (isDone)
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Text(
+                        'COMPLETED',
+                        style: TextStyle(
+                          color: Colors.green,
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+
+              const Spacer(),
+
+              /// Date & Time
+              Row(
+                children: [
+                  Icon(Icons.calendar_today_outlined, size: 14.r, color: Colors.blue),
+                  SizedBox(width: 6.w),
+                  Text(
+                    formattedDate,
+                    style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                  ),
+                  SizedBox(width: 16.w),
+                  Icon(Icons.access_time, size: 14.r, color: Colors.orange),
+                  SizedBox(width: 6.w),
+                  Text(
+                    formattedTime,
+                    style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                  ),
+                ],
+              ),
+
+              const Spacer(),
+
+              /// Action Button
+              SizedBox(
+                width: double.infinity,
+                height: 38.h,
+                child: ElevatedButton(
+                  onPressed: isLive
+                      ? () async {
+                    await _examController.fetchExam(exam.examNumber);
+                    if (_examController.exam != null) {
+                      Get.to(() => const ExamTakingScreen(), arguments: {'examNumber': exam.examNumber});
+                    }
+                  }
+                      : null, // লাইভ না হলে বাটন ডিসেবল থাকবে
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isLive ? SColor.primary : Colors.grey.shade200,
+                    foregroundColor: isLive ? Colors.white : Colors.grey.shade500,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  child: Text(
+                    isDone
+                        ? 'Already Attended'
+                        : isLive
+                        ? 'Start Exam'
+                        : 'Starts at $formattedTime',
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget _statusBadge(String text, Color color) {
@@ -722,10 +892,10 @@ class _HomeScreenState extends State<HomeScreen> {
         automaticallyImplyLeading: false,
         backgroundColor: SColor.background,
         elevation: 0,
-        toolbarHeight: 40.h,
+        toolbarHeight: 70.h,
         title: Image.asset(
           'assets/branding/full_logo.png',
-          height: 50.h,
+          height: 80.h,
           fit: BoxFit.contain,
           alignment: Alignment.center,
         ),

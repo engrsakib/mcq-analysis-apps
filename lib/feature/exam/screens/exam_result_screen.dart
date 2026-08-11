@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:bangla_pdf_fixer/bangla_pdf_fixer.dart';
 import '../../../core/theme/SColor.dart';
 import '../models/exam_model.dart';
+import '../widgets/math_formula_widget.dart';
 
 class ExamResultScreen extends StatelessWidget {
   const ExamResultScreen({super.key});
@@ -721,14 +722,16 @@ class _McqReviewCard extends StatelessWidget {
               ),
               SizedBox(width: 10.w),
               Expanded(
-                child: Text(
-                  question.title,
-                  style: TextStyle(
+                child: MathFormulaWidget(
+                  content: question.title,
+                  layout: MathContentLayout.auto,
+                  textStyle: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w600,
                     color: SColor.textPrimary,
                     height: 1.4,
                   ),
+                  formulaPadding: EdgeInsets.zero,
                 ),
               ),
               SizedBox(width: 8.w),
@@ -799,15 +802,17 @@ class _McqReviewCard extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      opt,
-                      style: TextStyle(
+                    child: MathFormulaWidget(
+                      content: opt,
+                      layout: MathContentLayout.auto,
+                      textStyle: TextStyle(
                         fontSize: 13.sp,
                         color: textColor,
                         fontWeight: isCorrectOpt || isUserOpt
                             ? FontWeight.w600
                             : FontWeight.w400,
                       ),
+                      formulaPadding: EdgeInsets.zero,
                     ),
                   ),
                   if (trailingIcon != null) trailingIcon,
@@ -883,14 +888,16 @@ class _WrittenReviewCard extends StatelessWidget {
               ),
               SizedBox(width: 10.w),
               Expanded(
-                child: Text(
-                  question.title,
-                  style: TextStyle(
+                child: MathFormulaWidget(
+                  content: question.title,
+                  layout: MathContentLayout.auto,
+                  textStyle: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w600,
                     color: SColor.textPrimary,
                     height: 1.4,
                   ),
+                  formulaPadding: EdgeInsets.zero,
                 ),
               ),
               Container(

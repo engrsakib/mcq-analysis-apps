@@ -5,7 +5,7 @@ import '../../../core/theme/SColor.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../controllers/exam_controller.dart';
 import '../models/question_model.dart';
-import '../widgets/latex_content_widget.dart';
+import '../widgets/math_formula_widget.dart';
 
 class ExamTakingScreen extends StatefulWidget {
   const ExamTakingScreen({super.key});
@@ -68,9 +68,11 @@ class _ExamTakingScreenState extends State<ExamTakingScreen> {
               ),
             ),
             SizedBox(height: 8.h),
-            LatexContentWidget(
+            MathFormulaWidget(
               content: formula,
+              layout: MathContentLayout.formulaBlock,
               textStyle: _bodyTextStyle(fontWeight: FontWeight.w600),
+              formulaPadding: EdgeInsets.symmetric(vertical: 6.h),
             ),
           ],
         ),
@@ -139,9 +141,11 @@ class _ExamTakingScreenState extends State<ExamTakingScreen> {
                   ),
                   SizedBox(width: 16.w),
                   Expanded(
-                    child: LatexContentWidget(
+                    child: MathFormulaWidget(
                       content: option,
+                      layout: MathContentLayout.singleLineFormula,
                       textStyle: _optionTextStyle(isSelected: isSelected),
+                      formulaPadding: EdgeInsets.zero,
                     ),
                   ),
                 ],
@@ -280,18 +284,22 @@ class _ExamTakingScreenState extends State<ExamTakingScreen> {
             ),
           ),
           SizedBox(height: 24.h),
-          LatexContentWidget(
+          MathFormulaWidget(
             content: question.title,
+            layout: MathContentLayout.auto,
             textStyle: _bodyTextStyle(),
+            formulaPadding: EdgeInsets.zero,
           ),
           if (question.description.trim().isNotEmpty) ...[
             SizedBox(height: 10.h),
-            LatexContentWidget(
+            MathFormulaWidget(
               content: question.description,
+              layout: MathContentLayout.auto,
               textStyle: _bodyTextStyle(
                 fontWeight: FontWeight.w400,
                 color: SColor.textSecondary,
               ),
+              formulaPadding: EdgeInsets.zero,
             ),
           ],
           SizedBox(height: 10.h),

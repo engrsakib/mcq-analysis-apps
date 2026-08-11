@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 import '../../../core/theme/SColor.dart';
+import '../../../core/utils/date_time_utils.dart';
 
 import '../controllers/exam_controller.dart';
 
@@ -89,7 +90,7 @@ class _ExamTakingScreenState
                   Icon(Icons.timer_outlined, size: 16.r, color: Colors.white),
                   SizedBox(width: 6.w),
                   Text(
-                    _formatTime(controller.remainingSeconds.value),
+                    DateTimeUtils.formatCountdown(controller.remainingSeconds.value),
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w600,
@@ -416,7 +417,4 @@ class _ExamTakingScreenState
       );
     });
   }
-
-  String _formatTime(int s) =>
-      "${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}";
 }

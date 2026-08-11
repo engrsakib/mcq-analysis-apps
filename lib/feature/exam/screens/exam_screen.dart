@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_app_bar.dart';
+import '../../../core/utils/date_time_utils.dart';
 import '../controllers/exam_controller.dart';
 import '../controllers/exams_controller.dart';
 import '../models/exam_list_model.dart';
@@ -152,9 +152,8 @@ class _ExamScreenState extends State<ExamScreen> {
   }
 
   Widget _buildExamCard(ExamListModel exam) {
-    final formattedDate = DateFormat('dd MMM yyyy').format(exam.examDateTime);
-
-    final formattedTime = DateFormat('hh:mm a').format(exam.examDateTime);
+    final formattedDate = DateTimeUtils.formatDate(exam.examDateTime);
+    final formattedTime = DateTimeUtils.formatTime(exam.examDateTime);
 
     return Container(
       margin: EdgeInsets.only(bottom: 14.h),

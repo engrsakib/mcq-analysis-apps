@@ -3,29 +3,356 @@ import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/utils/date_time_utils.dart';
-
 import '../controllers/exam_controller.dart';
+import '../models/question_model.dart';
+import '../widgets/latex_content_widget.dart';
 
 class ExamTakingScreen extends StatefulWidget {
   const ExamTakingScreen({super.key});
 
   @override
-  State<ExamTakingScreen> createState() =>
-      _ExamTakingScreenState();
+  State<ExamTakingScreen> createState() => _ExamTakingScreenState();
 }
 
-class _ExamTakingScreenState
-    extends State<ExamTakingScreen> {
-
-  final ExamController controller =
-  Get.put(ExamController());
+class _ExamTakingScreenState extends State<ExamTakingScreen> {
+  final ExamController controller = Get.put(ExamController());
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void dispose() {
-    // REMOVE Get.delete<ExamController>();
-    // The controller is intentionally kept alive for the next exam.
-    // The timer is already being safely cancelled in the Controller's onClose & startTimer methods.
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  TextStyle _bodyTextStyle({FontWeight? fontWeight, Color? color}) {
+    return TextStyle(
+      fontSize: 16.sp,
+      fontWeight: fontWeight ?? FontWeight.w500,
+      height: 1.5,
+      color: color ?? SColor.textPrimary,
+    );
+  }
+
+  TextStyle _optionTextStyle({required bool isSelected}) {
+    return TextStyle(
+      fontSize: 12.sp,
+      fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
+      color: isSelected ? SColor.primary : SColor.textPrimary,
+      height: 1.4,
+    );
+  }
+
+  Widget _buildMathFormula(QuestionModel question) {
+    final formula = question.mathFormula?.trim() ?? '';
+    if (formula.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: 16.h),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(14.r),
+        decoration: BoxDecoration(
+          color: SColor.surface,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(color: SColor.borderColor),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Formula',
+              style: TextStyle(
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w600,
+                color: SColor.textSecondary,
+              ),
+            ),
+            SizedBox(height: 8.h),
+            LatexContentWidget(
+              content: formula,
+              textStyle: _bodyTextStyle(fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMcqOptions(
+    ExamController ctrl,
+    QuestionModel question,
+    int questionIndex,
+  ) {
+    if (question.options.isEmpty) {
+      return Padding(
+        padding: EdgeInsets.only(top: 8.h),
+        child: Text(
+          'No options available for this question.',
+          style: TextStyle(fontSize: 12.sp, color: SColor.textSecondary),
+        ),
+      );
+    }
+
+    return Column(
+      children: question.options.map((option) {
+        final isSelected = ctrl.answers[questionIndex] == option;
+
+        return Padding(
+          padding: EdgeInsets.only(bottom: 10.h),
+          child: InkWell(
+            onTap: () => ctrl.selectMcq(questionIndex, option),
+            borderRadius: BorderRadius.circular(12.r),
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(14.r),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? SColor.primary.withOpacity(0.1)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(
+                  color: isSelected ? SColor.primary : SColor.borderColor,
+                  width: isSelected ? 2.w : 1.w,
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 20.r,
+                    height: 20.r,
+                    margin: EdgeInsets.only(top: 2.h),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isSelected
+                            ? SColor.primary
+                            : SColor.textSecondary.withOpacity(0.5),
+                        width: 2.w,
+                      ),
+                      color: isSelected ? SColor.primary : Colors.transparent,
+                    ),
+                    child: isSelected
+                        ? Icon(Icons.check_rounded,
+                            size: 14.r, color: Colors.white)
+                        : null,
+                  ),
+                  SizedBox(width: 16.w),
+                  Expanded(
+                    child: LatexContentWidget(
+                      content: option,
+                      textStyle: _optionTextStyle(isSelected: isSelected),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildWrittenAnswer(ExamController ctrl, int questionIndex) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: SColor.borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.all(16.r),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.edit_note_rounded,
+                        size: 16.r, color: SColor.textSecondary),
+                    SizedBox(width: 8.w),
+                    Text(
+                      'Your Answer',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w500,
+                        color: SColor.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 12.h),
+                TextFormField(
+                  key: ValueKey('written_$questionIndex'),
+                  initialValue: ctrl.answers[questionIndex]?.toString() ?? '',
+                  onChanged: (value) => ctrl.writeAnswer(questionIndex, value),
+                  maxLines: 6,
+                  style: TextStyle(fontSize: 12.sp, color: SColor.textPrimary),
+                  decoration: const InputDecoration(
+                    hintText: 'Type your answer here...',
+                    hintStyle: TextStyle(color: SColor.textSecondary),
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            height: 4.h,
+            decoration: BoxDecoration(
+              color: SColor.primary,
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(12.r),
+                bottomRight: Radius.circular(12.r),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuestionCard(
+    ExamController ctrl,
+    QuestionModel question,
+    int questionIndex,
+    int totalQuestions,
+  ) {
+    return Container(
+      margin: EdgeInsets.only(bottom: questionIndex < totalQuestions - 1 ? 16.h : 0),
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: SColor.borderColor.withOpacity(0.6)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 8.r,
+            offset: Offset(0, 2.h),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: EdgeInsets.all(16.r),
+            decoration: BoxDecoration(
+              color: SColor.primary.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(12.r),
+              border: Border.all(color: SColor.primary.withOpacity(0.1)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 30.r,
+                  height: 30.r,
+                  decoration: const BoxDecoration(
+                    color: SColor.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      '${questionIndex + 1}',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12.sp,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Text(
+                    'Question ${questionIndex + 1}',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w600,
+                      color: SColor.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 24.h),
+          LatexContentWidget(
+            content: question.title,
+            textStyle: _bodyTextStyle(),
+          ),
+          if (question.description.trim().isNotEmpty) ...[
+            SizedBox(height: 10.h),
+            LatexContentWidget(
+              content: question.description,
+              textStyle: _bodyTextStyle(
+                fontWeight: FontWeight.w400,
+                color: SColor.textSecondary,
+              ),
+            ),
+          ],
+          SizedBox(height: 10.h),
+          _buildMathFormula(question),
+          if (question.answerType == 'mcq')
+            _buildMcqOptions(ctrl, question, questionIndex),
+          if (question.answerType == 'written')
+            _buildWrittenAnswer(ctrl, questionIndex),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSubmitButton() {
+    return Padding(
+      padding: EdgeInsets.only(top: 8.h, bottom: 24.h),
+      child: SizedBox(
+        width: double.infinity,
+        child: ElevatedButton.icon(
+          onPressed: controller.submitExam,
+          icon: Icon(Icons.check_circle_rounded, size: 18.r),
+          label: const Text('Submit Exam'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: SColor.primary,
+            foregroundColor: Colors.white,
+            padding: EdgeInsets.symmetric(vertical: 16.h),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            elevation: 0,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuestionsFeed(ExamController ctrl, List<QuestionModel> questions) {
+    return Scrollbar(
+      controller: _scrollController,
+      thumbVisibility: true,
+      child: ListView.builder(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: EdgeInsets.all(20.r),
+        itemCount: questions.length + 1,
+        itemBuilder: (context, index) {
+          if (index == questions.length) {
+            return _buildSubmitButton();
+          }
+
+          return _buildQuestionCard(
+            ctrl,
+            questions[index],
+            index,
+            questions.length,
+          );
+        },
+      ),
+    );
   }
 
   @override
@@ -47,18 +374,19 @@ class _ExamTakingScreenState
         return Scaffold(
           backgroundColor: Colors.white,
           body: Center(
-            child: Text("Exam not found or failed to load.", style: TextStyle(color: Colors.red)),
+            child: Text(
+              'Exam not found or failed to load.',
+              style: TextStyle(color: Colors.red, fontSize: 14.sp),
+            ),
           ),
         );
       }
 
       final exam = controller.exam!;
-      final question = exam.questions[controller.currentQuestionIndex.value];
-      final totalQuestions = exam.questions.length;
-      final currentIndex = controller.currentQuestionIndex.value;
+      final questions = exam.questions;
 
       return Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: SColor.surface,
         appBar: AppBar(
           backgroundColor: SColor.primary,
           elevation: 0,
@@ -90,7 +418,8 @@ class _ExamTakingScreenState
                   Icon(Icons.timer_outlined, size: 16.r, color: Colors.white),
                   SizedBox(width: 6.w),
                   Text(
-                    DateTimeUtils.formatCountdown(controller.remainingSeconds.value),
+                    DateTimeUtils.formatCountdown(
+                        controller.remainingSeconds.value),
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w600,
@@ -102,317 +431,8 @@ class _ExamTakingScreenState
             ),
           ],
         ),
-        body: Column(
-          children: [
-            // Progress Bar
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-              decoration: BoxDecoration(
-                color: SColor.primary.withOpacity(0.05),
-                border: Border(
-                  bottom: BorderSide(color: SColor.borderColor.withOpacity(0.5)),
-                ),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Question ${currentIndex + 1}/$totalQuestions',
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w500,
-                          color: SColor.textSecondary,
-                        ),
-                      ),
-                      Text(
-                        '${((currentIndex + 1) / totalQuestions * 100).round()}%',
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w600,
-                          color: SColor.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 8.h),
-                  LinearProgressIndicator(
-                    value: (currentIndex + 1) / totalQuestions,
-                    backgroundColor: SColor.borderColor,
-                    color: SColor.primary,
-                    minHeight: 4.h,
-                    borderRadius: BorderRadius.circular(2.r),
-                  ),
-                ],
-              ),
-            ),
-
-            // Question Content
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.all(20.r),
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Question Header
-                      Container(
-                        padding: EdgeInsets.all(16.r),
-                        decoration: BoxDecoration(
-                          color: SColor.primary.withOpacity(0.08),
-                          borderRadius: BorderRadius.circular(12.r),
-                          border: Border.all(color: SColor.primary.withOpacity(0.1)),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 30.r,
-                              height: 30.r,
-                              decoration: BoxDecoration(
-                                color: SColor.primary,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Center(
-                                child: Text(
-                                  '${currentIndex + 1}',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 12.sp,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: 12.w),
-                            Expanded(
-                              child: Text(
-                                'Question ${currentIndex + 1}',
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  fontWeight: FontWeight.w600,
-                                  color: SColor.textPrimary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      SizedBox(height: 24.h),
-
-                      // Question Text
-                      Text(
-                        question.title,
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w500,
-                          height: 1.5,
-                          color: SColor.textPrimary,
-                        ),
-                      ),
-
-                      SizedBox(height: 10.h),
-
-                      // MCQ Options
-                      if (question.answerType == 'mcq')
-                        ...question.options.asMap().entries.map((entry) {
-                          final index = entry.key;
-                          final option = entry.value;
-                          final isSelected = controller.answers[controller.currentQuestionIndex.value] == option;
-
-                          return Padding(
-                            padding: EdgeInsets.only(bottom: 10.h),
-                            child: InkWell(
-                              onTap: () => controller.selectMcq(controller.currentQuestionIndex.value, option),
-                              borderRadius: BorderRadius.circular(12.r),
-                              child: Container(
-                                padding: EdgeInsets.all(14.r),
-                                decoration: BoxDecoration(
-                                  color: isSelected ? SColor.primary.withOpacity(0.1) : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(12.r),
-                                  border: Border.all(
-                                    color: isSelected ? SColor.primary : SColor.borderColor,
-                                    width: isSelected ? 2.w : 1.w,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 20.r,
-                                      height: 20.r,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: isSelected ? SColor.primary : SColor.textSecondary.withOpacity(0.5),
-                                          width: 2.w,
-                                        ),
-                                        color: isSelected ? SColor.primary : Colors.transparent,
-                                      ),
-                                      child: isSelected
-                                          ? Icon(
-                                        Icons.check_rounded,
-                                        size: 14.r,
-                                        color: Colors.white,
-                                      )
-                                          : null,
-                                    ),
-                                    SizedBox(width: 16.w),
-                                    Expanded(
-                                      child: Text(
-                                        option,
-                                        style: TextStyle(
-                                          fontSize: 12.sp,
-                                          fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
-                                          color: isSelected ? SColor.primary : SColor.textPrimary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        }),
-
-                      // Written Answer
-                      if (question.answerType == 'written')
-                        Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12.r),
-                            border: Border.all(color: SColor.borderColor),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: EdgeInsets.all(16.r),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          Icons.edit_note_rounded,
-                                          size: 16.r,
-                                          color: SColor.textSecondary,
-                                        ),
-                                        SizedBox(width: 8.w),
-                                        Text(
-                                          'Your Answer',
-                                          style: TextStyle(
-                                            fontSize: 12.sp,
-                                            fontWeight: FontWeight.w500,
-                                            color: SColor.textSecondary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    SizedBox(height: 12.h),
-                                    TextField(
-                                      onChanged: (v) => controller.writeAnswer(
-                                          controller.currentQuestionIndex.value, v),
-                                      maxLines: 6,
-                                      style: TextStyle(
-                                        fontSize: 12.sp,
-                                        color: SColor.textPrimary,
-                                      ),
-                                      decoration: InputDecoration(
-                                        hintText: "Type your answer here...",
-                                        hintStyle: TextStyle(color: SColor.textSecondary),
-                                        border: InputBorder.none,
-                                        contentPadding: EdgeInsets.zero,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                height: 4.h,
-                                decoration: BoxDecoration(
-                                  color: SColor.primary,
-                                  borderRadius: BorderRadius.only(
-                                    bottomLeft: Radius.circular(12.r),
-                                    bottomRight: Radius.circular(12.r),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            // Navigation Buttons
-            Container(
-              padding: EdgeInsets.all(18.r),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border(
-                  top: BorderSide(color: SColor.borderColor.withOpacity(0.5)),
-                ),
-              ),
-              child: Row(
-                children: [
-                  // Previous Button
-                  if (currentIndex > 0)
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => controller.currentQuestionIndex.value--,
-                        icon: Icon(Icons.arrow_back_ios_rounded, size: 16.r),
-                        label: Text('Previous'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: SColor.textSecondary,
-                          padding: EdgeInsets.symmetric(vertical: 16.h),
-                          side: BorderSide(color: SColor.borderColor),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12.r),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                  if (currentIndex > 0) SizedBox(width: 12.w),
-
-                  // Next/Submit Button
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        if (currentIndex < totalQuestions - 1) {
-                          controller.currentQuestionIndex.value++;
-                        } else {
-                          controller.submitExam();
-                        }
-                      },
-                      icon: Icon(
-                        currentIndex < totalQuestions - 1
-                            ? Icons.arrow_forward_ios_rounded
-                            : Icons.check_circle_rounded,
-                        size: 16.r,
-                      ),
-                      label: Text(
-                        currentIndex < totalQuestions - 1
-                            ? 'Next Question'
-                            : 'Submit Exam',
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: SColor.primary,
-                        foregroundColor: Colors.white,
-                        padding: EdgeInsets.symmetric(vertical: 16.h),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                        elevation: 0,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        body: GetBuilder<ExamController>(
+          builder: (ctrl) => _buildQuestionsFeed(ctrl, questions),
         ),
       );
     });

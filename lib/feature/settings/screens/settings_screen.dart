@@ -18,6 +18,39 @@ import '../widgets/profile_sheet.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
+  void _logout() {
+    UserStatus.clearUserData();
+    UserStatus.setIsLoggedIn(false);
+    Get.offAllNamed(RouteNames.login);
+  }
+
+  Widget _buildLogoutButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: OutlinedButton.icon(
+        onPressed: _logout,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          foregroundColor: SColor.error,
+          side: const BorderSide(color: SColor.error, width: 1.5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        icon: const Icon(Icons.logout_rounded, size: 22),
+        label: Text(
+          'Logout',
+          style: STextTheme.subHeadLine().copyWith(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: SColor.error,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
 
@@ -116,11 +149,7 @@ class SettingsScreen extends StatelessWidget {
                     trailing: IconButton(
                       padding: EdgeInsets.zero, // অতিরিক্ত প্যাডিং তুলে দেওয়া হয়েছে
                       constraints: const BoxConstraints(), // আইকনের ডিফল্ট সাইজ কমানো হয়েছে
-                      onPressed: () {
-                        UserStatus.clearUserData();
-                        UserStatus.setIsLoggedIn(false);
-                        Get.offAllNamed(RouteNames.login);
-                      },
+                      onPressed: _logout,
                       icon: Image.asset(
                         IconPath.exitIcon,
                         width: 24,
@@ -274,6 +303,10 @@ class SettingsScreen extends StatelessWidget {
               leading: Image.asset(IconPath.shildIcon,width: 24,height: 24,color: SColor.textPrimary,),
               title: Text('Terms and Privacy Policy',style: STextTheme.subHeadLine().copyWith(fontSize: 16,fontWeight: FontWeight.w600,color: SColor.textPrimary)),
             ),
+
+            SizedBox(height: DynamicSize.small()),
+
+            _buildLogoutButton(),
           ],
         ),
       ),

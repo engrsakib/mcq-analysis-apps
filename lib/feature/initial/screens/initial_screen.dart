@@ -5,7 +5,7 @@ import '../../exam/screens/exam_screen.dart';
 import '../../guidance/screens/guidance_screen.dart';
 import '../../home/screens/home_screen.dart';
 import '../../home/screens/study_plan_screen.dart';
-import '../../settings/screens/settings_screen.dart';
+import '../widgets/more_tab_shell.dart';
 import '../controllers/initial_controller.dart';
 
 class InitialScreen extends StatelessWidget {
@@ -18,7 +18,7 @@ class InitialScreen extends StatelessWidget {
     const ExamScreen(isGoBack: false),
     StudyPlanScreen(isGoBack: false),
     GuidanceScreen(),
-    const SettingsScreen(),
+    const MoreTabShell(),
   ];
 
   final List<NavigationItem> _navigationItems = const [

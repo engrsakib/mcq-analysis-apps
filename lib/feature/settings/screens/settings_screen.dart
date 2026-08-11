@@ -12,6 +12,7 @@ import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../exam/screens/exam_screen.dart';
 import '../../home/screens/study_plan_screen.dart';
+import '../../initial/controllers/initial_controller.dart';
 import '../controllers/user_info_controller.dart';
 import '../widgets/profile_sheet.dart';
 
@@ -198,7 +199,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 trailing: Icon(Icons.arrow_forward_ios, size: 16, color: SColor.background),
                 onTap: () {
-                  Get.toNamed(RouteNames.leaderboard);
+                  Get.find<InitialController>().openLeaderboard();
                 },
               ),
             ),

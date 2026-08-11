@@ -5,12 +5,15 @@ import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../auth/widgets/s_text_field.dart';
 import '../../exam/controllers/exams_controller.dart';
+import '../../initial/controllers/initial_controller.dart';
 import '../coltrollers/leaderboard_controller.dart';
 import '../widgets/leaderboard_podium.dart';
 import '../widgets/leaderboard_rank_card.dart';
 
 class LeaderBoardScreen extends StatefulWidget {
-  const LeaderBoardScreen({super.key});
+  final bool embedded;
+
+  const LeaderBoardScreen({super.key, this.embedded = false});
 
   @override
   State<LeaderBoardScreen> createState() => _LeaderBoardScreenState();
@@ -23,6 +26,14 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _handleBack() {
+    if (widget.embedded) {
+      Get.find<InitialController>().closeLeaderboard();
+    } else {
+      Get.back();
+    }
   }
 
   int _parseRank(dynamic rank) {
@@ -206,7 +217,7 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               IconButton(
-                onPressed: () => Get.back(),
+                onPressed: _handleBack,
                 icon: Icon(Icons.arrow_back_ios_new_rounded,
                     color: Colors.white, size: 20.r),
               ),

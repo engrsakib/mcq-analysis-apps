@@ -15,6 +15,7 @@ class InitialScreen extends StatelessWidget {
 
   final List<Widget> _screens = [
     const HomeScreen(),
+    const ExamScreen(isGoBack: false),
     StudyPlanScreen(isGoBack: false),
     GuidanceScreen(),
     const SettingsScreen(),
@@ -22,6 +23,7 @@ class InitialScreen extends StatelessWidget {
 
   final List<NavigationItem> _navigationItems = const [
     NavigationItem(icon: Icons.home_rounded, label: 'Home'),
+    NavigationItem(icon: Icons.quiz_rounded, label: 'Exam'),
     NavigationItem(icon: Icons.menu_book, label: 'Study Plan'),
     NavigationItem(icon: Icons.video_library_rounded, label: 'Guidance'),
     NavigationItem(icon: Icons.more_vert, label: 'More'),

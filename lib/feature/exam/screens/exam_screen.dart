@@ -12,7 +12,9 @@ import '../models/exam_list_model.dart';
 import 'exam_taking_screen.dart';
 
 class ExamScreen extends StatefulWidget {
-  const ExamScreen({super.key});
+  final bool isGoBack;
+
+  const ExamScreen({super.key, this.isGoBack = true});
 
   @override
   State<ExamScreen> createState() => _ExamScreenState();
@@ -46,10 +48,24 @@ class _ExamScreenState extends State<ExamScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: SColor.surface ?? Colors.grey.shade100,
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(30.h),
-        child: SAppBar(title: 'Exams'),
-      ),
+      appBar: widget.isGoBack
+          ? PreferredSize(
+              preferredSize: Size.fromHeight(30.h),
+              child: SAppBar(title: 'Exams'),
+            )
+          : AppBar(
+              backgroundColor: SColor.primary,
+              title: Text(
+                'Exams',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              centerTitle: true,
+              automaticallyImplyLeading: false,
+            ),
       body: Obx(() {
         return Column(
           children: [

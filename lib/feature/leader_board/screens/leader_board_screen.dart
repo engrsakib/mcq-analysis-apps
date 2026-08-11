@@ -218,8 +218,7 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
             children: [
               IconButton(
                 onPressed: _handleBack,
-                icon: Icon(Icons.arrow_back_ios_new_rounded,
-                    color: Colors.white, size: 20.r),
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
               ),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8.w),

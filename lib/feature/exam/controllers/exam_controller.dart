@@ -9,6 +9,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/const/string_const/api_endpoint.dart';
 import '../models/exam_model.dart';
 import '../screens/exam_result_screen.dart';
+import '../utils/exam_score_calculator.dart';
 
 class ExamController extends GetxController {
   ExamModel? exam;
@@ -159,68 +160,30 @@ class ExamController extends GetxController {
     timer?.cancel();
     print('[ExamController] submitExam proceeding | examNumber=${exam!.examNumber}');
 
-    int correct = 0;
-    int wrong = 0;
-    int mcqTotalMarks = 0;
-    int mcqEarnedMarks = 0;
-    int totalCount = exam!.questions.length; // Count ALL questions
-    int unansweredCount = 0;
-
-    final List<Map<String, dynamic>> writtenAnswers = [];
-
-    exam!.questions.forEach((q) {
-      final i = exam!.questions.indexOf(q);
-      final isAnswered = answers.containsKey(i) && (answers[i] as String).trim().isNotEmpty;
-      
-      if (!isAnswered) {
-        unansweredCount++;
-      }
-
-      if (q.answerType == 'mcq') {
-        mcqTotalMarks += q.marks;
-
-        if (isAnswered) {
-          if (answers[i] == q.correctAnswer) {
-            correct++;
-            mcqEarnedMarks += q.marks;
-          } else {
-            wrong++;
-          }
-        }
-      } else {
-        // ✅ Written প্রশ্ন handle
-        if (isAnswered) {
-          correct++; // Count answered written questions as correct
-          writtenAnswers.add({
-            "question": q.title,
-            "_id": q.id, 
-            "answer": answers[i].toString().trim(),
-          });
-        }
-      }
-    });
-
-    final int totalScore = exam!.totalMarks;
-    final int score = mcqEarnedMarks;
-    final int unanswered = unansweredCount; 
+    final result = ExamScoreCalculator.calculate(
+      questions: exam!.questions,
+      answers: answers,
+      negativeMarkPerWrong: exam!.negativeMarks,
+      totalScore: exam!.totalMarks,
+    );
 
     final payload = {
       "student_name": userInfoController.userInfoList.first.name,
       "student_phone": userInfoController.userInfoList.first.phoneNumber,
       "exam_number": exam!.examNumber,
-      "total_score": totalScore,
-      "score": score,
-      "totalQuestions": totalCount, // Count ALL questions
-      "correctAnswers": correct,
-      "wrongAnswers": wrong,
-      "unanswered": unanswered, 
+      "total_score": result.totalScore,
+      "score": result.finalScore,
+      "totalQuestions": result.totalQuestions,
+      "correctAnswers": result.correctAnswers,
+      "wrongAnswers": result.mcqWrong,
+      "unanswered": result.unanswered,
       "is_cheated": false,
       "is_on_time": !autoSubmit,
-      "writtenExam": writtenAnswers,
+      "writtenExam": result.writtenAnswers,
     };
 
     print("SUBMIT PAYLOAD => $payload");
-    print("WRITTEN ANSWERS => $writtenAnswers");
+    print("WRITTEN ANSWERS => ${result.writtenAnswers}");
 
     try {
       isLoading.value = true;
@@ -240,11 +203,14 @@ class ExamController extends GetxController {
           arguments: {
             'exam': exam!,
             'answers': Map<int, dynamic>.from(answers),
-            'correctAnswers': correct,
-            'wrongAnswers': wrong,
-            'unanswered': unanswered,
-            'score': score,
-            'total_score': totalScore,
+            'correctAnswers': result.correctAnswers,
+            'wrongAnswers': result.mcqWrong,
+            'unanswered': result.unanswered,
+            'score': result.finalScore,
+            'total_score': result.totalScore,
+            'raw_marks': result.rawMarks,
+            'negative_mark_per_wrong': result.negativeMarkPerWrong,
+            'total_deduction': result.totalDeduction,
             'is_on_time': !autoSubmit,
           },
         );

@@ -3,6 +3,7 @@ import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 import '../../../core/theme/SColor.dart';
 import '../models/exam_model.dart';
+import '../utils/exam_score_calculator.dart';
 import '../widgets/math_formula_widget.dart';
 
 class ExamResultScreen extends StatelessWidget {
@@ -18,8 +19,14 @@ class ExamResultScreen extends StatelessWidget {
     final int correctAnswers = args['correctAnswers'] as int;
     final int wrongAnswers = args['wrongAnswers'] as int;
     final int unanswered = args['unanswered'] as int;
-    final int score = args['score'] as int;
+    final double score = (args['score'] as num).toDouble();
     final int totalScore = args['total_score'] as int;
+    final double rawMarks =
+        (args['raw_marks'] as num?)?.toDouble() ?? score;
+    final double negativeMarkPerWrong =
+        (args['negative_mark_per_wrong'] as num?)?.toDouble() ?? 0;
+    final double totalDeduction =
+        (args['total_deduction'] as num?)?.toDouble() ?? 0;
     final bool isOnTime = args['is_on_time'] as bool;
 
     final double percentage =
@@ -57,6 +64,9 @@ class ExamResultScreen extends StatelessWidget {
               wrongAnswers: wrongAnswers,
               unanswered: unanswered,
               isOnTime: isOnTime,
+              rawMarks: rawMarks,
+              negativeMarkPerWrong: negativeMarkPerWrong,
+              totalDeduction: totalDeduction,
             ),
 
             SizedBox(height: 20.h),
@@ -102,13 +112,16 @@ class ExamResultScreen extends StatelessWidget {
 // ── Score Summary Card ───────────────────────────────────────────────────────
 class _ScoreCard extends StatelessWidget {
   final String examName;
-  final int score;
+  final double score;
   final int totalScore;
   final double percentage;
   final int correctAnswers;
   final int wrongAnswers;
   final int unanswered;
   final bool isOnTime;
+  final double rawMarks;
+  final double negativeMarkPerWrong;
+  final double totalDeduction;
 
   const _ScoreCard({
     required this.examName,
@@ -119,6 +132,9 @@ class _ScoreCard extends StatelessWidget {
     required this.wrongAnswers,
     required this.unanswered,
     required this.isOnTime,
+    required this.rawMarks,
+    required this.negativeMarkPerWrong,
+    required this.totalDeduction,
   });
 
   @override
@@ -175,7 +191,7 @@ class _ScoreCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '$score / $totalScore',
+                    '${ExamScoreCalculator.formatScore(score)} / $totalScore',
                     style: TextStyle(color: Colors.white70, fontSize: 13.sp),
                   ),
                 ],
@@ -202,6 +218,83 @@ class _ScoreCard extends StatelessWidget {
                 isOnTime ? Colors.greenAccent : Colors.redAccent,
               ),
             ],
+          ),
+
+          if (negativeMarkPerWrong > 0) ...[
+            SizedBox(height: 16.h),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(12.r),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(color: Colors.redAccent.withOpacity(0.4)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Negative Marking',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  _negativeRow('Raw marks', rawMarks),
+                  _negativeRow('Wrong answers', wrongAnswers.toDouble(),
+                      isCount: true),
+                  _negativeRow('Deduction per wrong', negativeMarkPerWrong),
+                  _negativeRow('Total deducted', totalDeduction,
+                      isDeduction: true),
+                  Divider(color: Colors.white24, height: 16.h),
+                  _negativeRow('Final score', score, isFinal: true),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _negativeRow(
+    String label,
+    double value, {
+    bool isCount = false,
+    bool isDeduction = false,
+    bool isFinal = false,
+  }) {
+    final display = isCount
+        ? value.toStringAsFixed(0)
+        : ExamScoreCalculator.formatScore(value);
+    final valueColor = isDeduction
+        ? Colors.redAccent
+        : isFinal
+            ? Colors.greenAccent
+            : Colors.white70;
+
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 2.h),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: isFinal ? Colors.white : Colors.white60,
+              fontSize: 12.sp,
+              fontWeight: isFinal ? FontWeight.w600 : FontWeight.normal,
+            ),
+          ),
+          Text(
+            display,
+            style: TextStyle(
+              color: valueColor,
+              fontSize: 12.sp,
+              fontWeight: isFinal ? FontWeight.bold : FontWeight.w500,
+            ),
           ),
         ],
       ),

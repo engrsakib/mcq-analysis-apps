@@ -44,6 +44,7 @@ dependencies:
 
   # PDF generation
   pdf: ^3.10.8
+  printing: ^5.13.4
 
   # File saving
   path_provider: ^2.1.2
@@ -52,7 +53,6 @@ dependencies:
   open_file: ^3.3.2
   share_plus: ^12.0.2
   package_info_plus: ^9.0.1
-  bangla_pdf_fixer: ^2.0.0
 
   flutter_screenutil_plus: ^1.5.0
   carousel_slider: ^5.1.2
@@ -79,6 +79,7 @@ flutter:
      - assets/banner/
      - assets/images/
      - assets/icons/
+     - assets/fonts/SolaimanLipi.ttf
 
   fonts:
     - family: LemonMilk

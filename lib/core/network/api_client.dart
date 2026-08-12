@@ -31,11 +31,17 @@ class ApiClient {
   }
 
   static Future<http.Response> post(String endpoint, {dynamic body}) async {
+    final url = '$baseUrl$endpoint';
+    print('[ApiClient] POST => $url');
+    print('[ApiClient] POST body => ${jsonEncode(body)}');
+
     final response = await http.post(
-      Uri.parse('$baseUrl$endpoint'),
+      Uri.parse(url),
       headers: _getHeaders(),
       body: jsonEncode(body),
     );
+
+    print('[ApiClient] POST response => ${response.statusCode} | ${response.body}');
     return _handleResponse(response);
   }
 

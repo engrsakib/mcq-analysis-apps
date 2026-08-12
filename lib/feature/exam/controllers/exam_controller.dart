@@ -120,8 +120,44 @@ class ExamController extends GetxController {
 
     // ── SUBMIT ───────────────────────────────────────────────────────────────
   Future<void> submitExam({bool autoSubmit = false}) async {
-    final UserInfoController userInfoController = Get.find<UserInfoController>();
+    print('[ExamController] submitExam called | autoSubmit=$autoSubmit');
+
+    if (exam == null) {
+      print('[ExamController] submitExam aborted: exam is null');
+      Get.snackbar(
+        'Error',
+        'Exam data is not loaded. Please reopen the exam.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
+
+    UserInfoController userInfoController;
+    if (Get.isRegistered<UserInfoController>()) {
+      userInfoController = Get.find<UserInfoController>();
+      print('[ExamController] UserInfoController found via Get.find');
+    } else {
+      userInfoController = Get.put(UserInfoController());
+      print('[ExamController] UserInfoController was missing — registered via Get.put');
+    }
+
+    if (userInfoController.userInfoList.isEmpty) {
+      print('[ExamController] submitExam aborted: userInfoList is empty — fetching profile');
+      await userInfoController.fetchUserInfo();
+    }
+
+    if (userInfoController.userInfoList.isEmpty) {
+      print('[ExamController] submitExam aborted: user profile still unavailable');
+      Get.snackbar(
+        'Error',
+        'User profile not loaded. Please try again from Settings.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
+
     timer?.cancel();
+    print('[ExamController] submitExam proceeding | examNumber=${exam!.examNumber}');
 
     int correct = 0;
     int wrong = 0;
@@ -188,13 +224,14 @@ class ExamController extends GetxController {
 
     try {
       isLoading.value = true;
+      print('[ExamController] Calling ApiClient.post results/ ...');
 
       final response = await ApiClient.post(
         'results/',
         body: payload,
       );
 
-      print('Submit response: ${response.statusCode} | ${response.body}');
+      print('[ExamController] Submit response: ${response.statusCode} | ${response.body}');
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         // ✅ Navigate to result screen
@@ -218,8 +255,9 @@ class ExamController extends GetxController {
           snackPosition: SnackPosition.BOTTOM,
         );
       }
-    } catch (e) {
-      print("Submit exam error: $e");
+    } catch (e, stackTrace) {
+      print('[ExamController] Submit exam error: $e');
+      print('[ExamController] Stack trace: $stackTrace');
 
       Get.snackbar(
         "Error",

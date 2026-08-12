@@ -319,7 +319,10 @@ class _ExamTakingScreenState extends State<ExamTakingScreen> {
       child: SizedBox(
         width: double.infinity,
         child: ElevatedButton.icon(
-          onPressed: controller.submitExam,
+          onPressed: () {
+            print('[ExamTakingScreen] Submit Exam button pressed');
+            controller.submitExam();
+          },
           icon: Icon(Icons.check_circle_rounded, size: 18.r),
           label: const Text('Submit Exam'),
           style: ElevatedButton.styleFrom(

@@ -42,5 +42,37 @@ void main() {
           MathContentUtils.resolveTextStyle(base, 'বাংলা টেক্সট');
       expect(styled.fontFamily, MathContentUtils.banglaFontFamily);
     });
+
+    test('detects mixed Bangla and English on one line', () {
+      const line = 'শিক্ষক নিবন্ধন Model Test-1 (Day 1, 2, 3)';
+      expect(MathContentUtils.hasMixedScripts(line), isTrue);
+      final segments = MathContentUtils.parseHybridContent(line);
+      expect(segments.length, 1);
+      expect(segments.first.content, line);
+    });
+
+    test('splits prose and inline LaTeX delimited with \$', () {
+      final segments = MathContentUtils.parseHybridContent(
+        r'Find $x^2 + y^2 = z^2$ value',
+      );
+      expect(segments.length, greaterThan(1));
+      expect(segments.any((s) => s.isMath), isTrue);
+      expect(segments.any((s) => !s.isMath), isTrue);
+    });
+
+    test('latexToPlainText converts common math to readable unicode', () {
+      expect(
+        MathContentUtils.latexToPlainText(r'$x^2 + y^2 = z^2$'),
+        contains('x'),
+      );
+      expect(
+        MathContentUtils.latexToPlainText(r'\alpha + \beta = \gamma'),
+        contains('α'),
+      );
+      expect(
+        MathContentUtils.latexToPlainText('বাংলা এবং English mixed'),
+        contains('বাংলা'),
+      );
+    });
   });
 }

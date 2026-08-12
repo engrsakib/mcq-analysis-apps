@@ -6,4 +6,6 @@ class APIEndpoin{
   static const String login = "${baseUrl}user/login";
   static const String register = "${baseUrl}user";
 
+  // Search //
+  static const String globalSearch = "search";
 }

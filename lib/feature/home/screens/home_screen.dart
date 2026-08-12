@@ -9,6 +9,7 @@ import 'package:mcqanalysis/feature/home/screens/study_plan_screen.dart';
 import 'package:mcqanalysis/feature/home/widgets/banner_slider.dart';
 import 'package:mcqanalysis/feature/home/widgets/facebook_page_widget.dart';
 import 'package:mcqanalysis/feature/notifications/screens/notification_screen.dart';
+import 'package:mcqanalysis/feature/search/screens/global_search_screen.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
@@ -901,6 +902,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         centerTitle: true,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.search, color: SColor.textSecondary),
+            onPressed: () => Get.to(() => const GlobalSearchScreen()),
+          ),
           IconButton(
             icon: const Icon(Icons.notifications_none, color: SColor.textSecondary),
             onPressed: () {

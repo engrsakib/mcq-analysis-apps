@@ -6,10 +6,9 @@ import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_app_bar.dart';
 import '../../../core/utils/date_time_utils.dart';
-import '../controllers/exam_controller.dart';
 import '../controllers/exams_controller.dart';
 import '../models/exam_list_model.dart';
-import 'exam_taking_screen.dart';
+import '../utils/exam_navigation_helper.dart';
 
 class ExamScreen extends StatefulWidget {
   final bool isGoBack;
@@ -22,7 +21,6 @@ class ExamScreen extends StatefulWidget {
 
 class _ExamScreenState extends State<ExamScreen> {
   final ExamsController examController = Get.put(ExamsController());
-  final ExamController controller = Get.put(ExamController());
 
   final TextEditingController _searchController = TextEditingController();
 
@@ -49,10 +47,7 @@ class _ExamScreenState extends State<ExamScreen> {
     return Scaffold(
       backgroundColor: SColor.surface ?? Colors.grey.shade100,
       appBar: widget.isGoBack
-          ? PreferredSize(
-              preferredSize: Size.fromHeight(30.h),
-              child: SAppBar(title: 'Exams'),
-            )
+          ? SAppBar(title: 'Exams')
           : AppBar(
               backgroundColor: SColor.primary,
               title: Text(
@@ -319,27 +314,10 @@ class _ExamScreenState extends State<ExamScreen> {
   }
 
   Future<void> _startExam(ExamListModel exam) async {
-    try {
-      await controller.fetchExam(exam.examNumber);
-      if (controller.exam != null) {
-        Get.to(
-          () => const ExamTakingScreen(),
-          arguments: {'examNumber': exam.examNumber},
-        );
-      } else {
-        Get.snackbar(
-          'Error',
-          'Failed to load exam data.',
-          snackPosition: SnackPosition.BOTTOM,
-        );
-      }
-    } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Something went wrong.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-    }
+    await ExamNavigationHelper.openExam(
+      exam.examNumber,
+      listItem: exam,
+    );
   }
 
   bool _isDoneStatus(ExamListModel exam) =>

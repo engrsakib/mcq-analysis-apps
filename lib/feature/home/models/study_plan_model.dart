@@ -25,7 +25,7 @@ class StudyPlanModel {
 
   factory StudyPlanModel.fromJson(Map<String, dynamic> json) {
     return StudyPlanModel(
-      id: json['id'] ?? '',
+      id: json['_id'] ?? json['id'] ?? '',
       studyPlanNumber: json['study_plan_number'] ?? 0,
       title: json['title'] ?? '',
       description: json['description'] ?? '',

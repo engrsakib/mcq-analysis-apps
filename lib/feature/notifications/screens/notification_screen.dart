@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
+import '../../../core/universal_widgets/s_app_bar.dart';
 import '../controllers/notification_controller.dart';
 import '../models/notification_model.dart';
 
@@ -15,47 +17,13 @@ class NotificationScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F7FB),
-      appBar: _buildAppBar(controller),
+      appBar: SAppBar(title: 'Notifications'),
       body: Obx(() {
         if (controller.isLoading.value) return _buildShimmerList();
         if (controller.hasError.value) return _buildError(controller);
         if (controller.notifications.isEmpty) return _buildEmpty();
         return _buildList(controller);
       }),
-    );
-  }
-
-  // ─── AppBar ────────────────────────────────────────────────────────────────
-
-  PreferredSizeWidget _buildAppBar(NotificationController controller) {
-    return AppBar(
-      backgroundColor: Colors.white,
-      elevation: 0,
-      centerTitle: false,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back_ios_new_rounded,
-            color: Colors.black87, size: 20),
-        onPressed: () => Get.back(),
-      ),
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Notifications',
-            style: STextTheme.subHeadLine().copyWith(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: Colors.black87,
-            ),
-          ),
-
-        ],
-      ),
-      actions: const [],
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1),
-        child: Container(height: 1, color: Colors.grey.shade100),
-      ),
     );
   }
 

@@ -22,10 +22,9 @@ class StudyPlanScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: SColor.background,
-      appBar: isGoBack == true ? PreferredSize(
-        preferredSize: Size.fromHeight(60.h),
-        child: SAppBar(title: 'Study Plans'),
-      ): AppBar(
+      appBar: isGoBack == true
+          ? SAppBar(title: 'Study Plans')
+          : AppBar(
         backgroundColor: SColor.primary,
         title: Text('Study Plans',style: TextStyle(
           color:Colors.white,

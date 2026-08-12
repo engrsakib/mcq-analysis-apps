@@ -259,38 +259,27 @@ class _ExamScreenState extends State<ExamScreen> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
             decoration: BoxDecoration(
-              color: (exam.isCompleted || exam.isSubmitted)
-                  ? Colors.green.withOpacity(0.1)
-                  : Colors.red.withOpacity(0.1),
+              color: _statusBackgroundColor(exam),
               borderRadius: BorderRadius.circular(10.r),
             ),
             child: Row(
               children: [
                 Icon(
-                  (exam.isCompleted || exam.isSubmitted)
-                      ? Icons.check_circle
-                      : Icons.pending_actions,
-                  color: (exam.isCompleted || exam.isSubmitted) ? Colors.green : Colors.red,
+                  _statusIcon(exam),
+                  color: _statusForegroundColor(exam),
                   size: 14.r,
                 ),
 
                 SizedBox(width: 4.w),
 
-                Text(
-                  (exam.isCompleted && exam.isSubmitted)
-                      ? "You have attended exam and It's completed."
-                      : exam.isCompleted
-                      ? 'Exam Is Completed. You can view your result.'
-                      : exam.isSubmitted
-                      ? 'You already submitted the exam. 1st result will be considered.'
-                      : exam.is_Started
-                      ? 'You have attended the exam. Please submit it.'
-                      : 'Exam is not started yet. Please wait for the start time.',
-
-                  style: TextStyle(
-                    color: (exam.isCompleted || exam.isSubmitted) ? Colors.green : Colors.red,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 7.sp
+                Expanded(
+                  child: Text(
+                    _statusText(exam),
+                    style: TextStyle(
+                      color: _statusForegroundColor(exam),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 7.sp,
+                    ),
                   ),
                 ),
               ],
@@ -305,29 +294,18 @@ class _ExamScreenState extends State<ExamScreen> {
               width: double.infinity,
               height: 35.h,
               child: ElevatedButton(
-                onPressed: exam.isCompleted
-                    ? null // Disable if already completed
-                    : () async {
-                        try {
-                          await controller.fetchExam(exam.examNumber);
-                          if (controller.exam != null) {
-                            Get.to(() => const ExamTakingScreen(), arguments: {'examNumber': exam.examNumber});
-                          } else {
-                            Get.snackbar("Error", "Failed to load exam data.", snackPosition: SnackPosition.BOTTOM);
-                          }
-                        } catch (e) {
-                          Get.snackbar("Error", "Something went wrong.", snackPosition: SnackPosition.BOTTOM);
-                        }
-                      },
+                onPressed:
+                    exam.isActionEnabled ? () => _startExam(exam) : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: exam.isCompleted ? Colors.grey : SColor.primary,
+                  backgroundColor:
+                      exam.isActionEnabled ? SColor.primary : Colors.grey,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                 ),
                 child: Text(
-                  exam.isCompleted ? 'Completed' : 'Start Exam',
+                  _actionButtonText(exam),
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
@@ -338,6 +316,85 @@ class _ExamScreenState extends State<ExamScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _startExam(ExamListModel exam) async {
+    try {
+      await controller.fetchExam(exam.examNumber);
+      if (controller.exam != null) {
+        Get.to(
+          () => const ExamTakingScreen(),
+          arguments: {'examNumber': exam.examNumber},
+        );
+      } else {
+        Get.snackbar(
+          'Error',
+          'Failed to load exam data.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      }
+    } catch (e) {
+      Get.snackbar(
+        'Error',
+        'Something went wrong.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    }
+  }
+
+  bool _isDoneStatus(ExamListModel exam) =>
+      exam.isCompleted || exam.isSubmitted;
+
+  Color _statusBackgroundColor(ExamListModel exam) {
+    if (exam.isPracticeMode && exam.isCompleted) {
+      return Colors.green.withOpacity(0.1);
+    }
+    return _isDoneStatus(exam)
+        ? Colors.green.withOpacity(0.1)
+        : Colors.red.withOpacity(0.1);
+  }
+
+  Color _statusForegroundColor(ExamListModel exam) {
+    if (exam.isPracticeMode && exam.isCompleted) {
+      return Colors.green;
+    }
+    return _isDoneStatus(exam) ? Colors.green : Colors.red;
+  }
+
+  IconData _statusIcon(ExamListModel exam) {
+    if (exam.isPracticeMode && exam.isCompleted) {
+      return Icons.check_circle;
+    }
+    return _isDoneStatus(exam) ? Icons.check_circle : Icons.pending_actions;
+  }
+
+  String _statusText(ExamListModel exam) {
+    if (exam.isPracticeMode && exam.isCompleted) {
+      return 'Exam Completed. You can practice again.';
+    }
+    if (exam.isCompleted && exam.isSubmitted) {
+      return "You have attended exam and It's completed.";
+    }
+    if (exam.isCompleted) {
+      return 'Exam Is Completed. You can view your result.';
+    }
+    if (exam.isSubmitted) {
+      return 'You already submitted the exam. 1st result will be considered.';
+    }
+    if (exam.is_Started) {
+      return 'You have attended the exam. Please submit it.';
+    }
+    return 'Exam is not started yet. Please wait for the start time.';
+  }
+
+  String _actionButtonText(ExamListModel exam) {
+    if (exam.isPracticeMode && exam.isCompleted) {
+      return 'Practice Again';
+    }
+    if (exam.isCompleted) {
+      return 'Completed';
+    }
+    return 'Start Exam';
   }
 
   Widget _buildInfoCard({

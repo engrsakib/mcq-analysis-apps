@@ -6,6 +6,7 @@ class ExamListModel {
   final bool isCompleted;
   final bool isSubmitted;
   final bool is_Started;
+  final bool isPracticeMode;
 
   ExamListModel({
     required this.id,
@@ -15,7 +16,15 @@ class ExamListModel {
     required this.isCompleted,
     required this.isSubmitted,
     required this.is_Started,
+    required this.isPracticeMode,
   });
+
+  /// Practice exams stay actionable after completion so users can retake them.
+  bool get canRetakeInPracticeMode => isPracticeMode && is_Started;
+
+  /// Whether the start/action button should be tappable.
+  bool get isActionEnabled =>
+      is_Started && (!isCompleted || isPracticeMode);
 
   factory ExamListModel.fromJson(Map<String, dynamic> json) {
     return ExamListModel(
@@ -25,7 +34,8 @@ class ExamListModel {
       examDateTime: DateTime.parse(json['exam_date_time']),
       isCompleted: json['is_completed'] ?? false,
       isSubmitted: json['isSubmitted'] ?? false,
-      is_Started: json['is_started'] ?? false
+      is_Started: json['is_started'] ?? false,
+      isPracticeMode: json['is_practice_mode'] ?? json['isPractice'] ?? false,
     );
   }
 
@@ -37,7 +47,8 @@ class ExamListModel {
       'exam_date_time': examDateTime.toIso8601String(),
       'is_completed': isCompleted,
       'isSubmitted': isSubmitted,
-      'is_started': is_Started
+      'is_started': is_Started,
+      'is_practice_mode': isPracticeMode,
     };
   }
 }

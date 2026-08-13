@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 
 import '../controllers/user_info_controller.dart';
 import '../screens/update_profile_screen.dart';
+import '../screens/change_password_screen.dart';
 
 class ProfileSheet extends StatelessWidget {
   const ProfileSheet({
@@ -132,6 +133,25 @@ class ProfileSheet extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
+              SizedBox(height: DynamicSize.medium()),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.lock_outline, color: SColor.primary),
+                title: Text(
+                  'Change Password',
+                  style: STextTheme.subHeadLine().copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: SColor.textPrimary,
+                  ),
+                ),
+                trailing: Icon(Icons.arrow_forward_ios,
+                    size: 16, color: SColor.textSecondary),
+                onTap: () {
+                  Get.back();
+                  Get.to(() => const ChangePasswordScreen());
+                },
               ),
               // SizedBox(height: DynamicSize.large()),
               // Row(

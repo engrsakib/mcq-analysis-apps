@@ -8,4 +8,7 @@ class APIEndpoin{
 
   // Search //
   static const String globalSearch = "search";
+
+  // User //
+  static const String changePassword = "user/change-password";
 }

@@ -7,6 +7,7 @@ import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../auth/widgets/s_full_btn.dart';
 import '../../auth/widgets/s_text_field.dart';
+import 'change_password_screen.dart';
 
 class UpdateProfileScreen extends StatelessWidget {
   const UpdateProfileScreen({super.key});
@@ -89,9 +90,21 @@ class UpdateProfileScreen extends StatelessWidget {
               );
             }),
 
-            SizedBox(height: DynamicSize.large()),
+            SizedBox(height: DynamicSize.medium()),
 
-            /// ================= UPDATE BUTTON =================
+            TextButton.icon(
+              onPressed: () => Get.to(() => const ChangePasswordScreen()),
+              icon: Icon(Icons.lock_outline, color: SColor.primary),
+              label: Text(
+                'Change Password',
+                style: STextTheme.subHeadLine().copyWith(
+                  color: SColor.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+
+            SizedBox(height: DynamicSize.large()),
             Obx(() {
               return SFullBtn(
                 text: controller.isLoading.value

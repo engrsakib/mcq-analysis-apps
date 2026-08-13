@@ -8,6 +8,7 @@ import 'package:mcqanalysis/feature/settings/controllers/user_info_controller.da
 import '../../../core/network/api_client.dart';
 import '../../../core/const/string_const/api_endpoint.dart';
 import '../models/exam_model.dart';
+import '../models/exam_list_model.dart';
 import '../screens/exam_result_screen.dart';
 import '../utils/exam_score_calculator.dart';
 
@@ -20,6 +21,8 @@ class ExamController extends GetxController {
   /// answers: question index -> selected answer (String for mcq/written)
   Map<int, dynamic> answers = {};
   RxList<UpcomingExamData> upcomingExams = <UpcomingExamData>[].obs;
+  RxList<ExamListModel> liveExams = <ExamListModel>[].obs;
+  RxBool isLiveLoading = false.obs;
 
   Timer? timer;
 
@@ -27,6 +30,7 @@ class ExamController extends GetxController {
   onInit() {
     super.onInit();
     fetchUpcommingExam();
+    fetchLiveExams();
   }
 
   // ── FETCH EXAM ───────────────────────────────────────────────────────────
@@ -93,6 +97,32 @@ class ExamController extends GetxController {
       Get.snackbar("Error", "Server error: ${e.toString()}");
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  Future<void> fetchLiveExams() async {
+    try {
+      isLiveLoading.value = true;
+
+      final response = await ApiClient.get(
+        'exam/user?page=1&limit=20&isLive=true',
+      );
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        final List data = responseData['data']['data'] ?? [];
+        liveExams.value =
+            data.map((e) => ExamListModel.fromJson(e)).toList();
+        print('Live exams fetched: ${liveExams.length}');
+      } else {
+        liveExams.clear();
+        print('Failed to fetch live exams. Status: ${response.statusCode}');
+      }
+    } catch (e) {
+      liveExams.clear();
+      print('Fetch live exams error: $e');
+    } finally {
+      isLiveLoading.value = false;
     }
   }
 

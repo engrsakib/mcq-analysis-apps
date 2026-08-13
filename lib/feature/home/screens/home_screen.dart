@@ -23,6 +23,7 @@ import '../../guidance/models/book_model.dart';
 import '../../guidance/models/video_link_model.dart';
 import '../controllers/study_plan_controller.dart';
 import '../widgets/facebook_group_widget.dart';
+import '../widgets/live_exam_section.dart';
 import '../widgets/study_plan_card.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -158,7 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('Upcoming Live Exams', Icons.event_available),
+          _sectionHeader('Upcoming Exams', Icons.event_available),
           _horizontalListShell(
             height: 160.h,
             itemCount: _examController.upcomingExams.length,
@@ -915,7 +916,12 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async => await Future.delayed(const Duration(seconds: 1)),
+        onRefresh: () async {
+          await Future.wait([
+            _examController.fetchLiveExams(),
+            _examController.fetchUpcommingExam(),
+          ]);
+        },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           child: Column(
@@ -923,6 +929,8 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               SizedBox(height: 16.h),
               const BannerSlider(),
+              SizedBox(height: 24.h),
+              const LiveExamSection(),
               SizedBox(height: 24.h),
               _upcomingExamsSection(),
               SizedBox(height: 24.h),

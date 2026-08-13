@@ -26,7 +26,7 @@ class InitialScreen extends StatelessWidget {
     NavigationItem(icon: Icons.quiz_rounded, label: 'Exam'),
     NavigationItem(icon: Icons.menu_book, label: 'Study Plan'),
     NavigationItem(icon: Icons.video_library_rounded, label: 'Guidance'),
-    NavigationItem(icon: Icons.more_vert, label: 'More'),
+    NavigationItem(icon: Icons.apps_rounded, label: 'More'),
   ];
 
   @override

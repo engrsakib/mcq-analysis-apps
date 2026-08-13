@@ -15,6 +15,7 @@ import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../exam/controllers/exam_controller.dart';
 import '../../exam/models/exam_list_model.dart';
+import '../../exam/screens/exam_screen.dart';
 import '../../exam/screens/exam_taking_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../guidance/controllers/books_controller.dart';
@@ -25,6 +26,8 @@ import '../controllers/study_plan_controller.dart';
 import '../widgets/facebook_group_widget.dart';
 import '../widgets/live_exam_section.dart';
 import '../widgets/study_plan_card.dart';
+import '../../exam-routine/controllers/exam_routine_controller.dart';
+import '../../exam-routine/widgets/exam_routine_section.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -38,6 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // Controllers initialized once
   late final ExamController _examController;
   late final StudyPlanController _studyPlanController;
+  late final ExamRoutineController _examRoutineController;
   late final YoutubeVideoController _youtubeController;
   late final BooksController _booksController;
 
@@ -54,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Get.put(ExamsController());
     _examController = Get.put(ExamController());
     _studyPlanController = Get.put(StudyPlanController());
+    _examRoutineController = Get.put(ExamRoutineController());
     _youtubeController = Get.put(YoutubeVideoController());
     _booksController = Get.put(BooksController());
   }
@@ -278,13 +283,10 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-// ─── Section: Exam Recommendations (Live & Upcoming) ──────────────────────
+// ─── Section: Previous Exams ────────────────────────────────────────────────
 
-// ─── Section: Exam Recommendations (All Exams) ──────────────────────
-
-  Widget _examRecommendationSection() {
+  Widget _previousExamsSection() {
     return Obx(() {
-      // ExamsController থেকে সরাসরি ডাটা নেওয়া হচ্ছে, কোনো ফিল্টার নেই
       final exams = examController.examList;
 
       if (exams.isEmpty) return const SizedBox.shrink();
@@ -292,9 +294,17 @@ class _HomeScreenState extends State<HomeScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('Available Exams', Icons.quiz),
+          Row(
+            children: [
+              _sectionHeader('Previous Exams', Icons.quiz),
+              const Spacer(),
+              TextButton(
+                onPressed: () => Get.to(() => const ExamScreen()),
+                child: const Text('See All'),
+              ),
+            ],
+          ),
           _buildExamCarousel(exams),
-          SizedBox(height: 24.h),
         ],
       );
     });
@@ -920,6 +930,8 @@ class _HomeScreenState extends State<HomeScreen> {
           await Future.wait([
             _examController.fetchLiveExams(),
             _examController.fetchUpcommingExam(),
+            examController.getExamList(),
+            _examRoutineController.fetchHomePreview(),
           ]);
         },
         child: SingleChildScrollView(
@@ -932,17 +944,19 @@ class _HomeScreenState extends State<HomeScreen> {
               SizedBox(height: 24.h),
               const LiveExamSection(),
               SizedBox(height: 24.h),
+              _previousExamsSection(),
+              SizedBox(height: 24.h),
               _upcomingExamsSection(),
               SizedBox(height: 24.h),
-              _studyPlanSection(),
+              const ExamRoutineSection(),
               SizedBox(height: 24.h),
-              _examRecommendationSection(), // Added new section
-              SizedBox(height: 32.h),
-              _videosSection(),
+              _studyPlanSection(),
               SizedBox(height: 32.h),
               _booksSection(),
               SizedBox(height: 32.h),
               _reviewsSection(),
+              SizedBox(height: 32.h),
+              _videosSection(),
               SizedBox(height: 32.h),
               FacebookGroupWidget(),
               FacebookPageWidget(),

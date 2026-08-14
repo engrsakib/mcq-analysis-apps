@@ -12,9 +12,25 @@ class SignupController extends GetxController {
   var errorMessage = ''.obs;
 
 
-  Future<void> signUp(String name, String phone,String password) async {
-    isLoading.value = true;
+  Future<void> signUp(
+    String name,
+    String phone,
+    String password,
+    String confirmPassword,
+  ) async {
     errorMessage.value = '';
+
+    if (name.isEmpty || phone.isEmpty || password.isEmpty || confirmPassword.isEmpty) {
+      SSnackbar.showError('Please fill in all fields.');
+      return;
+    }
+
+    if (password != confirmPassword) {
+      SSnackbar.showError('Passwords do not match.');
+      return;
+    }
+
+    isLoading.value = true;
 
     try {
       final response = await ApiClient.post(

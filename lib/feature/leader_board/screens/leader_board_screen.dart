@@ -63,17 +63,16 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
 
   List<Map<String, dynamic>> _remainingUsers(
     List<Map<String, dynamic>> list,
-  ) {
-    return list.where((user) => _parseRank(user['rank']) > 3).toList();
-  }
-
-  bool _isCurrentUserInList(
-    List<Map<String, dynamic>> list,
     LeaderBoardController controller,
   ) {
-    final current = controller.currentUser;
-    if (current == null) return false;
-    return list.any((u) => u['student_phone'] == current['student_phone']);
+    final currentPhone = controller.currentUser?['student_phone'];
+    return list.where((user) {
+      if (_parseRank(user['rank']) <= 3) return false;
+      if (currentPhone != null && user['student_phone'] == currentPhone) {
+        return false;
+      }
+      return true;
+    }).toList();
   }
 
   @override
@@ -105,9 +104,8 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
                   controller.currentUser?['student_phone']?.toString();
               final hasPodiumUsers =
                   list.any((u) => _parseRank(u['rank']) <= 3);
-              final remaining = _remainingUsers(list);
-              final showOrphanCurrentUser = controller.currentUser != null &&
-                  !_isCurrentUserInList(list, controller);
+              final remaining = _remainingUsers(list, controller);
+              final showCurrentUserSection = controller.currentUser != null;
 
               return RefreshIndicator(
                 color: SColor.primary,
@@ -124,7 +122,7 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
                           currentUserPhone: currentPhone,
                         ),
                       ),
-                    if (showOrphanCurrentUser)
+                    if (showCurrentUserSection)
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
@@ -176,7 +174,9 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
                           ),
                         ),
                       ),
-                    if (!hasPodiumUsers && remaining.isEmpty && !showOrphanCurrentUser)
+                    if (!hasPodiumUsers &&
+                        remaining.isEmpty &&
+                        !showCurrentUserSection)
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: _buildEmptyState(),

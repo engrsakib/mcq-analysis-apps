@@ -18,6 +18,7 @@ class SignupScreen extends StatelessWidget {
     final TextEditingController nameController = TextEditingController();
     final TextEditingController phoneController = TextEditingController();
     final TextEditingController passwordController = TextEditingController();
+    final TextEditingController retypePasswordController = TextEditingController();
 
     return Scaffold(
       backgroundColor: SColor.surface,
@@ -89,6 +90,15 @@ class SignupScreen extends StatelessWidget {
                 suffixIcon: Icon(Icons.visibility_off, color: SColor.borderColor),
                 changedSuffixIcon: Icon(Icons.visibility, color: SColor.textPrimary),
               ),
+              SizedBox(height: 14.h),
+              STextField(
+                labelText: 'Retype Password',
+                hintText: 'Re-enter your password',
+                obscureText: true,
+                controller: retypePasswordController,
+                suffixIcon: Icon(Icons.visibility_off, color: SColor.borderColor),
+                changedSuffixIcon: Icon(Icons.visibility, color: SColor.textPrimary),
+              ),
               SizedBox(height: 28.h),
 
               // === Login Button === //
@@ -102,6 +112,7 @@ class SignupScreen extends StatelessWidget {
                             nameController.text.trim(),
                             phoneController.text.trim(),
                             passwordController.text.trim(),
+                            retypePasswordController.text.trim(),
                           );
                         }
                       },

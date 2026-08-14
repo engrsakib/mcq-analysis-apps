@@ -1,9 +1,12 @@
+import 'package:flutter/material.dart' show Color;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../models/question_model.dart';
+import '../../utils/exam_score_calculator.dart';
 import 'exam_result_pdf_data.dart';
+import 'pdf_content_renderer.dart';
 import 'pdf_font_registry.dart';
 import 'pdf_math_renderer.dart';
 import 'pdf_rich_text_builder.dart';
@@ -17,10 +20,11 @@ class PdfLayoutWidgets {
   static const errorColor = PdfColor.fromInt(0xFFC62828);
   static const warningColor = PdfColor.fromInt(0xFFE65100);
   static const bgLight = PdfColor.fromInt(0xFFF5F5F5);
+  static const headerBlue = Color(0xFF1565C0);
 
   static pw.Widget pageHeader({
     required PdfFontRegistry fonts,
-    required String examName,
+    required pw.Widget examNameWidget,
     required int pageNumber,
     required int pageCount,
   }) {
@@ -37,14 +41,7 @@ class PdfLayoutWidgets {
       child: pw.Row(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Expanded(
-            child: PdfRichTextBuilder.build(
-              fonts: fonts,
-              content: examName,
-              fontSize: 9,
-              color: PdfColors.grey700,
-            ),
-          ),
+          pw.Expanded(child: examNameWidget),
           pw.SizedBox(width: 8),
           PdfRichTextBuilder.build(
             fonts: fonts,
@@ -85,10 +82,41 @@ class PdfLayoutWidgets {
     );
   }
 
-  static pw.Widget institutionalHeader({
+  static Future<pw.Widget> institutionalHeader({
     required PdfFontRegistry fonts,
     required ExamResultPdfData data,
-  }) {
+  }) async {
+    final examNameWidget = await PdfContentRenderer.renderPlainText(
+      fonts: fonts,
+      content: data.exam.examName,
+      fontSize: 13,
+      color: PdfColors.white,
+      backgroundColor: headerBlue,
+      align: pw.TextAlign.center,
+      maxWidth: 480,
+    );
+
+    final studentNameWidget = await PdfContentRenderer.renderPlainText(
+      fonts: fonts,
+      content: data.studentName,
+      fontSize: 10,
+      color: PdfColors.white,
+      backgroundColor: headerBlue,
+      maxWidth: 220,
+    );
+
+    pw.Widget? phoneWidget;
+    if (data.studentPhone != null && data.studentPhone!.isNotEmpty) {
+      phoneWidget = await PdfContentRenderer.renderPlainText(
+        fonts: fonts,
+        content: data.studentPhone!,
+        fontSize: 10,
+        color: PdfColors.white,
+        backgroundColor: headerBlue,
+        maxWidth: 220,
+      );
+    }
+
     return pw.Container(
       width: double.infinity,
       padding: const pw.EdgeInsets.all(20),
@@ -108,13 +136,7 @@ class PdfLayoutWidgets {
             align: pw.TextAlign.center,
           ),
           pw.SizedBox(height: 8),
-          PdfRichTextBuilder.build(
-            fonts: fonts,
-            content: data.exam.examName,
-            fontSize: 13,
-            color: PdfColors.white,
-            align: pw.TextAlign.center,
-          ),
+          examNameWidget,
           pw.SizedBox(height: 12),
           pw.Divider(color: PdfColors.white, height: 1),
           pw.SizedBox(height: 10),
@@ -127,24 +149,34 @@ class PdfLayoutWidgets {
             children: [
               pw.TableRow(
                 children: [
-                  _headerMetaCell(fonts, 'Student', data.studentName),
+                  _headerMetaCell(fonts, 'Student', studentNameWidget),
                   _headerMetaCell(
                     fonts,
                     'Exam No.',
-                    '${data.exam.examNumber}',
+                    PdfRichTextBuilder.build(
+                      fonts: fonts,
+                      content: '${data.exam.examNumber}',
+                      fontSize: 10,
+                      color: PdfColors.white,
+                    ),
                   ),
                 ],
               ),
               pw.TableRow(
                 children: [
-                  if (data.studentPhone != null && data.studentPhone!.isNotEmpty)
-                    _headerMetaCell(fonts, 'Phone', data.studentPhone!)
+                  if (phoneWidget != null)
+                    _headerMetaCell(fonts, 'Phone', phoneWidget)
                   else
                     pw.SizedBox(),
                   _headerMetaCell(
                     fonts,
                     'Date',
-                    DateFormat('dd MMM yyyy').format(DateTime.now()),
+                    PdfRichTextBuilder.build(
+                      fonts: fonts,
+                      content: DateFormat('dd MMM yyyy').format(DateTime.now()),
+                      fontSize: 10,
+                      color: PdfColors.white,
+                    ),
                   ),
                 ],
               ),
@@ -158,7 +190,7 @@ class PdfLayoutWidgets {
   static pw.Widget _headerMetaCell(
     PdfFontRegistry fonts,
     String label,
-    String value,
+    pw.Widget valueWidget,
   ) {
     return pw.Padding(
       padding: const pw.EdgeInsets.only(bottom: 6, right: 8),
@@ -172,12 +204,7 @@ class PdfLayoutWidgets {
             color: PdfColors.grey300,
           ),
           pw.SizedBox(height: 2),
-          PdfRichTextBuilder.build(
-            fonts: fonts,
-            content: value,
-            fontSize: 10,
-            color: PdfColors.white,
-          ),
+          valueWidget,
         ],
       ),
     );
@@ -197,7 +224,8 @@ class PdfLayoutWidgets {
             _statBox(
               fonts: fonts,
               label: 'Score',
-              value: '${data.score} / ${data.totalScore}',
+              value:
+                  '${ExamScoreCalculator.formatScore(data.score)} / ${data.totalScore}',
               color: primaryColor,
             ),
             pw.SizedBox(width: 10),
@@ -240,7 +268,94 @@ class PdfLayoutWidgets {
             ],
           ),
         ),
+        if (data.hasNegativeMarking) ...[
+          pw.SizedBox(height: 12),
+          _negativeMarkingSection(fonts: fonts, data: data),
+        ],
       ],
+    );
+  }
+
+  static pw.Widget _negativeMarkingSection({
+    required PdfFontRegistry fonts,
+    required ExamResultPdfData data,
+  }) {
+    return pw.Container(
+      width: double.infinity,
+      padding: const pw.EdgeInsets.all(14),
+      decoration: pw.BoxDecoration(
+        color: PdfColors.red50,
+        borderRadius: pw.BorderRadius.circular(8),
+        border: pw.Border.all(color: PdfColors.red200),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          PdfRichTextBuilder.build(
+            fonts: fonts,
+            content: 'Negative Marking',
+            fontSize: 12,
+            color: errorColor,
+            emphasize: true,
+          ),
+          pw.SizedBox(height: 8),
+          _negativeRow(
+            fonts,
+            'Raw marks',
+            ExamScoreCalculator.formatScore(data.rawMarks),
+          ),
+          _negativeRow(fonts, 'Wrong answers', '${data.wrongAnswers}'),
+          _negativeRow(
+            fonts,
+            'Deduction per wrong',
+            ExamScoreCalculator.formatScore(data.negativeMarkPerWrong),
+          ),
+          _negativeRow(
+            fonts,
+            'Total deducted',
+            '-${ExamScoreCalculator.formatScore(data.totalDeduction)}',
+            valueColor: errorColor,
+          ),
+          pw.Divider(color: PdfColors.red200, height: 14),
+          _negativeRow(
+            fonts,
+            'Final score',
+            ExamScoreCalculator.formatScore(data.score),
+            valueColor: primaryColor,
+            emphasize: true,
+          ),
+        ],
+      ),
+    );
+  }
+
+  static pw.Widget _negativeRow(
+    PdfFontRegistry fonts,
+    String label,
+    String value, {
+    PdfColor? valueColor,
+    bool emphasize = false,
+  }) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 2),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          PdfRichTextBuilder.build(
+            fonts: fonts,
+            content: label,
+            fontSize: 10,
+            color: PdfColors.grey800,
+          ),
+          PdfRichTextBuilder.build(
+            fonts: fonts,
+            content: value,
+            fontSize: 10,
+            color: valueColor ?? PdfColors.grey900,
+            emphasize: emphasize,
+          ),
+        ],
+      ),
     );
   }
 
@@ -361,6 +476,7 @@ class PdfLayoutWidgets {
       content: question.title,
       fontSize: 11,
       emphasize: true,
+      maxWidth: 480,
     );
 
     pw.Widget? formulaWidget;
@@ -370,6 +486,7 @@ class PdfLayoutWidgets {
         content: question.mathFormula!,
         fontSize: 10,
         color: PdfColors.blue900,
+        maxWidth: 480,
       );
     }
 
@@ -401,6 +518,7 @@ class PdfLayoutWidgets {
         fonts: fonts,
         content: option,
         fontSize: 10,
+        maxWidth: 420,
       );
 
       optionWidgets.add(
@@ -540,6 +658,7 @@ class PdfLayoutWidgets {
       content: '${question.title} [Written]',
       fontSize: 11,
       emphasize: true,
+      maxWidth: 480,
     );
 
     pw.Widget? descriptionRow;
@@ -668,6 +787,7 @@ class PdfLayoutWidgets {
       content: value,
       fontSize: 9,
       color: valueColor,
+      maxWidth: 460,
     );
 
     return pw.Padding(

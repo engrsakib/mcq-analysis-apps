@@ -1,11 +1,10 @@
+import 'package:flutter/material.dart' show Color, Colors;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../../core/utils/math_content_utils.dart';
-import 'pdf_content_parser.dart';
+import 'pdf_content_renderer.dart';
 import 'pdf_font_registry.dart';
-import 'pdf_math_image_capture.dart';
-import 'pdf_rich_text_builder.dart';
 
 class MathRenderResult {
   final String text;
@@ -17,7 +16,7 @@ class MathRenderResult {
   });
 }
 
-/// Phase 1: Unicode LaTeX formatting. Phase 2: widget-to-PNG image fallback.
+/// LaTeX formatting helpers + async render entry point.
 class PdfMathRenderer {
   PdfMathRenderer._();
 
@@ -68,7 +67,7 @@ class PdfMathRenderer {
     return text.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
-  /// Renders content — uses image fallback when Unicode conversion is insufficient.
+  /// Renders content — Bangla via screenshot, complex LaTeX via Math.tex PNG.
   static Future<pw.Widget> render({
     required PdfFontRegistry fonts,
     required String content,
@@ -76,56 +75,18 @@ class PdfMathRenderer {
     PdfColor color = PdfColors.black,
     bool emphasize = false,
     pw.TextAlign align = pw.TextAlign.start,
-  }) async {
-    final segments = PdfContentParser.parse(content);
-    if (segments.isEmpty) return pw.SizedBox.shrink();
-
-    if (!PdfContentParser.needsAnyImageFallback(segments)) {
-      return PdfRichTextBuilder.build(
-        fonts: fonts,
-        content: content,
-        fontSize: fontSize,
-        color: color,
-        emphasize: emphasize,
-        align: align,
-      );
-    }
-
-    final children = <pw.Widget>[];
-    for (final segment in segments) {
-      if (segment.needsImageFallback && segment.kind == SegmentKind.math) {
-        final png = await PdfMathImageCapture.capture(segment.raw);
-        if (png != null) {
-          children.add(
-            pw.Padding(
-              padding: const pw.EdgeInsets.symmetric(vertical: 4),
-              child: pw.Image(
-                pw.MemoryImage(png),
-                fit: pw.BoxFit.contain,
-              ),
-            ),
-          );
-          continue;
-        }
-      }
-
-      children.add(
-        PdfRichTextBuilder.buildFromSegments(
-          fonts: fonts,
-          segments: [segment],
-          fontSize: fontSize,
-          color: color,
-          emphasize: emphasize && segment.kind == SegmentKind.prose,
-          align: align,
-        ),
-      );
-    }
-
-    if (children.length == 1) return children.first;
-
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: children,
+    double maxWidth = 520,
+    Color backgroundColor = Colors.white,
+  }) {
+    return PdfContentRenderer.render(
+      fonts: fonts,
+      content: content,
+      fontSize: fontSize,
+      color: color,
+      backgroundColor: backgroundColor,
+      emphasize: emphasize,
+      align: align,
+      maxWidth: maxWidth,
     );
   }
 }

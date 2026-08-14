@@ -1,8 +1,27 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mcqanalysis/feature/exam/services/pdf/pdf_bangla_text_utils.dart';
 import 'package:mcqanalysis/feature/exam/services/pdf/pdf_content_parser.dart';
 import 'package:mcqanalysis/feature/exam/services/pdf/pdf_math_renderer.dart';
 
 void main() {
+  group('PdfBanglaTextUtils', () {
+    test('leaves English-only text unchanged', () {
+      const input = 'Model Test-1 (Day 1, 2, 3)';
+      expect(PdfBanglaTextUtils.prepareForPdf(input), input);
+    });
+
+    test('flags Bangla strings for image capture', () {
+      expect(PdfBanglaTextUtils.needsImageCapture('শিক্ষক'), isTrue);
+      expect(PdfBanglaTextUtils.needsImageCapture('Model Test'), isFalse);
+    });
+
+    test('handles reph conjuncts without throwing', () {
+      for (final word in ['শ্রবণ', 'পাঠক', 'পরিষ্কার', 'কালো', 'শিক্ষক', 'চর্চাপদ']) {
+        expect(PdfBanglaTextUtils.needsImageCapture(word), isTrue);
+      }
+    });
+  });
+
   group('PdfContentParser', () {
     test('mixed Bangla and English stays a single prose segment', () {
       const line = 'শিক্ষক নিবন্ধন Model Test-1 (Day 1, 2, 3)';

@@ -27,6 +27,9 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
   late final double negativeMarkPerWrong;
   late final double totalDeduction;
   late final bool isOnTime;
+  bool _isGeneratingPdf = false;
+
+  bool get _pdfActionsEnabled => !_isGeneratingPdf;
 
   @override
   void initState() {
@@ -67,13 +70,18 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
       correctAnswers: correctAnswers,
       wrongAnswers: wrongAnswers,
       unanswered: unanswered,
-      score: score.round(),
+      score: score,
       totalScore: totalScore,
       isOnTime: isOnTime,
+      rawMarks: rawMarks,
+      negativeMarkPerWrong: negativeMarkPerWrong,
+      totalDeduction: totalDeduction,
     );
   }
 
   Future<void> _showPdfOptions(BuildContext context) async {
+    if (!_pdfActionsEnabled) return;
+
     if (Get.isRegistered<UserInfoController>()) {
       final userInfo = Get.find<UserInfoController>();
       if (userInfo.userInfoList.isEmpty) {
@@ -102,19 +110,25 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
                       Icon(Icons.picture_as_pdf_rounded, color: SColor.primary),
                   title: const Text('Save / Share PDF'),
                   subtitle: const Text('Download or share the result sheet'),
-                  onTap: () async {
-                    Navigator.pop(sheetContext);
-                    await _exportPdf(context, pdfData, share: true);
-                  },
+                  enabled: _pdfActionsEnabled,
+                  onTap: _pdfActionsEnabled
+                      ? () async {
+                          Navigator.pop(sheetContext);
+                          await _exportPdf(context, pdfData, share: true);
+                        }
+                      : null,
                 ),
                 ListTile(
                   leading: Icon(Icons.print_rounded, color: SColor.primary),
                   title: const Text('Print PDF'),
                   subtitle: const Text('Open print preview'),
-                  onTap: () async {
-                    Navigator.pop(sheetContext);
-                    await _exportPdf(context, pdfData, share: false);
-                  },
+                  enabled: _pdfActionsEnabled,
+                  onTap: _pdfActionsEnabled
+                      ? () async {
+                          Navigator.pop(sheetContext);
+                          await _exportPdf(context, pdfData, share: false);
+                        }
+                      : null,
                 ),
               ],
             ),
@@ -129,6 +143,36 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
     ExamResultPdfData pdfData, {
     required bool share,
   }) async {
+    if (!context.mounted || _isGeneratingPdf) return;
+
+    setState(() => _isGeneratingPdf = true);
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: Center(
+          child: Card(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 28.w, vertical: 24.h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(),
+                  SizedBox(height: 16.h),
+                  const Text('Generating PDF…'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
     try {
       if (share) {
         await ExamResultPdfService.sharePdf(pdfData);
@@ -159,6 +203,13 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
           ),
         );
       }
+    } finally {
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+      if (mounted) {
+        setState(() => _isGeneratingPdf = false);
+      }
     }
   }
 
@@ -184,7 +235,8 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
         automaticallyImplyLeading: false,
         actions: [
           TextButton.icon(
-            onPressed: () => _showPdfOptions(context),
+            onPressed:
+                _pdfActionsEnabled ? () => _showPdfOptions(context) : null,
             icon: Icon(Icons.download_rounded, color: Colors.white, size: 20.r),
             label: Text(
               'PDF',
@@ -252,7 +304,7 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showPdfOptions(context),
+        onPressed: _pdfActionsEnabled ? () => _showPdfOptions(context) : null,
         backgroundColor: SColor.primary,
         icon: const Icon(Icons.picture_as_pdf_rounded, color: Colors.white),
         label: Text(

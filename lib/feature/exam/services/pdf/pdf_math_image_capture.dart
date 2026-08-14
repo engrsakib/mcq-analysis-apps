@@ -1,9 +1,9 @@
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:screenshot/screenshot.dart';
 
 import '../../../../core/utils/math_content_utils.dart';
 
@@ -27,33 +27,9 @@ class PdfMathImageCapture {
       final prepared = MathContentUtils.prepareLatexForRender(latex);
       if (prepared.isEmpty) return null;
 
-      final repaintBoundary = RenderRepaintBoundary();
-
-      final views = ui.PlatformDispatcher.instance.views;
-      if (views.isEmpty) return null;
-      final view = views.first;
-
-      final renderView = RenderView(
-        view: view,
-        child: RenderPositionedBox(
-          alignment: Alignment.centerLeft,
-          child: repaintBoundary,
-        ),
-        configuration: ViewConfiguration(
-          physicalConstraints: BoxConstraints(maxWidth: maxWidth),
-          logicalConstraints: BoxConstraints(maxWidth: maxWidth),
-          devicePixelRatio: view.devicePixelRatio,
-        ),
-      );
-
-      final pipelineOwner = PipelineOwner();
-      pipelineOwner.rootNode = renderView;
-      renderView.prepareInitialFrame();
-
-      final buildOwner = BuildOwner(focusManager: FocusManager());
-      final rootElement = RenderObjectToWidgetAdapter<RenderBox>(
-        container: repaintBoundary,
-        child: Directionality(
+      final controller = ScreenshotController();
+      final png = await controller.captureFromWidget(
+        Directionality(
           textDirection: TextDirection.ltr,
           child: Container(
             color: Colors.white,
@@ -70,26 +46,25 @@ class PdfMathImageCapture {
             ),
           ),
         ),
-      ).attachToRenderTree(buildOwner);
+        delay: const Duration(milliseconds: 20),
+        pixelRatio: 2.0,
+      );
 
-      buildOwner.buildScope(rootElement);
-      buildOwner.finalizeTree();
-      pipelineOwner
-        ..flushLayout()
-        ..flushCompositingBits()
-        ..flushPaint();
-
-      final image = await repaintBoundary.toImage(pixelRatio: 2.0);
-      final byteData =
-          await image.toByteData(format: ui.ImageByteFormat.png);
-      if (byteData == null) return null;
-
-      final png = byteData.buffer.asUint8List();
       _cache[key] = png;
       return png;
     } catch (_) {
       return null;
     }
+  }
+
+  /// Returns a PDF image widget for the given LaTeX string, or null on failure.
+  static Future<pw.Widget?> latexToPdfImage(
+    String latex, {
+    double maxWidth = 480,
+  }) async {
+    final png = await capture(latex, maxWidth: maxWidth);
+    if (png == null) return null;
+    return pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.contain);
   }
 
   static void clearCache() => _cache.clear();

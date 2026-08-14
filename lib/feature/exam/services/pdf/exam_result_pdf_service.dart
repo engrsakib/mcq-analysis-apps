@@ -6,14 +6,22 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'exam_result_pdf_data.dart';
+import 'pdf_bangla_text_capture.dart';
+import 'pdf_content_renderer.dart';
 import 'pdf_font_registry.dart';
 import 'pdf_layout_widgets.dart';
+import 'pdf_math_image_capture.dart';
 
 /// Orchestrates exam result PDF generation, printing, and sharing.
 class ExamResultPdfService {
   ExamResultPdfService._();
 
+  static bool _isGenerating = false;
+
   static Future<Uint8List> generatePdfBytes(ExamResultPdfData data) async {
+    PdfBanglaTextCapture.clearCache();
+    PdfMathImageCapture.clearCache();
+
     final fonts = await PdfFontRegistry.load();
     final pdf = pw.Document(
       title: 'Exam Result - ${data.exam.examName}',
@@ -24,6 +32,19 @@ class ExamResultPdfService {
 
     final generatedAt =
         DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
+
+    final examNameHeaderWidget = await PdfContentRenderer.renderPlainText(
+      fonts: fonts,
+      content: data.exam.examName,
+      fontSize: 9,
+      color: PdfColors.grey700,
+      maxWidth: 400,
+    );
+
+    final institutionalHeader = await PdfLayoutWidgets.institutionalHeader(
+      fonts: fonts,
+      data: data,
+    );
 
     final questionWidgets = await Future.wait(
       data.exam.questions.asMap().entries.map(
@@ -43,7 +64,7 @@ class ExamResultPdfService {
         theme: fonts.theme,
         header: (context) => PdfLayoutWidgets.pageHeader(
           fonts: fonts,
-          examName: data.exam.examName,
+          examNameWidget: examNameHeaderWidget,
           pageNumber: context.pageNumber,
           pageCount: context.pagesCount,
         ),
@@ -54,7 +75,7 @@ class ExamResultPdfService {
           pageCount: context.pagesCount,
         ),
         build: (context) => [
-          PdfLayoutWidgets.institutionalHeader(fonts: fonts, data: data),
+          institutionalHeader,
           pw.SizedBox(height: 18),
           PdfLayoutWidgets.summarySection(fonts: fonts, data: data),
           pw.SizedBox(height: 22),
@@ -69,15 +90,30 @@ class ExamResultPdfService {
   }
 
   static Future<void> printPdf(ExamResultPdfData data) async {
-    await Printing.layoutPdf(
-      name: _fileName(data),
-      onLayout: (_) => generatePdfBytes(data),
-    );
+    if (_isGenerating) return;
+
+    _isGenerating = true;
+    try {
+      final bytes = await generatePdfBytes(data);
+      await Printing.layoutPdf(
+        name: _fileName(data),
+        onLayout: (_) async => bytes,
+      );
+    } finally {
+      _isGenerating = false;
+    }
   }
 
   static Future<void> sharePdf(ExamResultPdfData data) async {
-    final bytes = await generatePdfBytes(data);
-    await Printing.sharePdf(bytes: bytes, filename: _fileName(data));
+    if (_isGenerating) return;
+
+    _isGenerating = true;
+    try {
+      final bytes = await generatePdfBytes(data);
+      await Printing.sharePdf(bytes: bytes, filename: _fileName(data));
+    } finally {
+      _isGenerating = false;
+    }
   }
 
   static String _fileName(ExamResultPdfData data) {

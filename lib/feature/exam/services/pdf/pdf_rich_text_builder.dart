@@ -4,7 +4,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'pdf_content_parser.dart';
 import 'pdf_font_registry.dart';
 
-/// Unified RichText builder — all spans share SolaimanLipi metrics.
+/// Builds native pw.Text widgets for English-only PDF lines.
 class PdfRichTextBuilder {
   PdfRichTextBuilder._();
 
@@ -45,7 +45,8 @@ class PdfRichTextBuilder {
       return pw.Text(
         combined,
         textAlign: align,
-        style: fonts.style(
+        style: _textStyle(
+          fonts: fonts,
           fontSize: fontSize,
           color: color,
           emphasize: emphasize,
@@ -60,17 +61,33 @@ class PdfRichTextBuilder {
           final isMath = segment.kind == SegmentKind.math;
           return pw.TextSpan(
             text: segment.displayText,
-            style: fonts
-                .style(
-                  fontSize: isMath ? fontSize * 0.95 : fontSize,
-                  color: color,
-                  emphasize: emphasize && !isMath,
-                  fontStyle:
-                      isMath ? pw.FontStyle.italic : pw.FontStyle.normal,
-                ),
+            style: _textStyle(
+              fonts: fonts,
+              fontSize: isMath ? fontSize * 0.95 : fontSize,
+              color: color,
+              emphasize: emphasize && !isMath,
+              fontStyle:
+                  isMath ? pw.FontStyle.italic : pw.FontStyle.normal,
+            ),
           );
         }).toList(),
       ),
+    );
+  }
+
+  static pw.TextStyle _textStyle({
+    required PdfFontRegistry fonts,
+    required double fontSize,
+    required PdfColor color,
+    bool emphasize = false,
+    pw.FontStyle fontStyle = pw.FontStyle.normal,
+  }) {
+    return pw.TextStyle(
+      font: fonts.bangla,
+      fontSize: emphasize ? fontSize * 1.08 : fontSize,
+      color: color,
+      fontWeight: pw.FontWeight.normal,
+      fontStyle: fontStyle,
     );
   }
 }

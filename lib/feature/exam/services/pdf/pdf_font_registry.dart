@@ -4,14 +4,13 @@ import 'package:pdf/widgets.dart' as pw;
 
 /// Loads and caches SolaimanLipi for PDF export.
 ///
-/// All PDF text must use [bangla] as the primary font. Helvetica is only
-/// registered as [fontFallback] for missing glyphs — never as primary on
-/// mixed Bangla/English lines.
+/// All PDF text must use [bangla] as the primary font. Do not attach Helvetica
+/// as [fontFallback] on Bangla lines — it breaks conjunct shaping in the pdf
+/// engine.
 class PdfFontRegistry {
-  PdfFontRegistry._(this.bangla, this._fallback);
+  PdfFontRegistry._(this.bangla);
 
   final pw.Font bangla;
-  final pw.Font _fallback;
 
   static const primaryAsset = 'assets/fonts/SolaimanLipi.ttf';
 
@@ -20,9 +19,9 @@ class PdfFontRegistry {
   static Future<PdfFontRegistry> load() async {
     if (_cache != null) return _cache!;
 
-    final bytes = await rootBundle.load(primaryAsset);
-    final bangla = pw.Font.ttf(bytes);
-    _cache = PdfFontRegistry._(bangla, pw.Font.helvetica());
+    final fontData = await rootBundle.load(primaryAsset);
+    final banglaFont = pw.Font.ttf(fontData);
+    _cache = PdfFontRegistry._(banglaFont);
     return _cache!;
   }
 
@@ -36,7 +35,7 @@ class PdfFontRegistry {
         boldItalic: bangla,
       );
 
-  /// Standard style — always [FontWeight.normal] to preserve Bengali shaping.
+  /// Standard style — always [FontWeight.normal] to preserve Bengali glyphs.
   pw.TextStyle style({
     double fontSize = 11,
     PdfColor color = PdfColors.black,
@@ -45,7 +44,6 @@ class PdfFontRegistry {
   }) {
     return pw.TextStyle(
       font: bangla,
-      fontFallback: [_fallback],
       fontSize: emphasize ? fontSize * 1.08 : fontSize,
       color: color,
       fontWeight: pw.FontWeight.normal,

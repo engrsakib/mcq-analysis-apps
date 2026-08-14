@@ -2,35 +2,170 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 import '../../../core/theme/SColor.dart';
+import '../../settings/controllers/user_info_controller.dart';
 import '../models/exam_model.dart';
+import '../services/exam_result_pdf_service.dart';
 import '../utils/exam_score_calculator.dart';
 import '../widgets/math_formula_widget.dart';
 
-class ExamResultScreen extends StatelessWidget {
+class ExamResultScreen extends StatefulWidget {
   const ExamResultScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    // Arguments from ExamController.submitExam()
+  State<ExamResultScreen> createState() => _ExamResultScreenState();
+}
+
+class _ExamResultScreenState extends State<ExamResultScreen> {
+  late final ExamModel exam;
+  late final Map<int, dynamic> answers;
+  late final int correctAnswers;
+  late final int wrongAnswers;
+  late final int unanswered;
+  late final double score;
+  late final int totalScore;
+  late final double rawMarks;
+  late final double negativeMarkPerWrong;
+  late final double totalDeduction;
+  late final bool isOnTime;
+
+  @override
+  void initState() {
+    super.initState();
     final Map<String, dynamic> args = Get.arguments as Map<String, dynamic>;
 
-    final ExamModel exam = args['exam'] as ExamModel;
-    final Map<int, dynamic> answers = args['answers'] as Map<int, dynamic>;
-    final int correctAnswers = args['correctAnswers'] as int;
-    final int wrongAnswers = args['wrongAnswers'] as int;
-    final int unanswered = args['unanswered'] as int;
-    final double score = (args['score'] as num).toDouble();
-    final int totalScore = args['total_score'] as int;
-    final double rawMarks =
-        (args['raw_marks'] as num?)?.toDouble() ?? score;
-    final double negativeMarkPerWrong =
+    exam = args['exam'] as ExamModel;
+    answers = args['answers'] as Map<int, dynamic>;
+    correctAnswers = args['correctAnswers'] as int;
+    wrongAnswers = args['wrongAnswers'] as int;
+    unanswered = args['unanswered'] as int;
+    score = (args['score'] as num).toDouble();
+    totalScore = args['total_score'] as int;
+    rawMarks = (args['raw_marks'] as num?)?.toDouble() ?? score;
+    negativeMarkPerWrong =
         (args['negative_mark_per_wrong'] as num?)?.toDouble() ?? 0;
-    final double totalDeduction =
-        (args['total_deduction'] as num?)?.toDouble() ?? 0;
-    final bool isOnTime = args['is_on_time'] as bool;
+    totalDeduction = (args['total_deduction'] as num?)?.toDouble() ?? 0;
+    isOnTime = args['is_on_time'] as bool;
+  }
 
+  ExamResultPdfData _buildPdfData() {
+    String studentName = 'Student';
+    String? studentPhone;
+
+    if (Get.isRegistered<UserInfoController>()) {
+      final userInfo = Get.find<UserInfoController>();
+      if (userInfo.userInfoList.isNotEmpty) {
+        studentName = userInfo.userInfoList.first.name;
+        studentPhone = userInfo.userInfoList.first.phoneNumber;
+      }
+    }
+
+    return ExamResultPdfData(
+      exam: exam,
+      answers: answers,
+      studentName: studentName,
+      studentPhone: studentPhone,
+      correctAnswers: correctAnswers,
+      wrongAnswers: wrongAnswers,
+      unanswered: unanswered,
+      score: score.round(),
+      totalScore: totalScore,
+      isOnTime: isOnTime,
+    );
+  }
+
+  Future<void> _showPdfOptions(BuildContext context) async {
+    if (Get.isRegistered<UserInfoController>()) {
+      final userInfo = Get.find<UserInfoController>();
+      if (userInfo.userInfoList.isEmpty) {
+        await userInfo.fetchUserInfo();
+      }
+    }
+
+    if (!context.mounted) return;
+
+    final pdfData = _buildPdfData();
+
+    showModalBottomSheet<void>(
+      context: context,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 12.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading:
+                      Icon(Icons.picture_as_pdf_rounded, color: SColor.primary),
+                  title: const Text('Save / Share PDF'),
+                  subtitle: const Text('Download or share the result sheet'),
+                  onTap: () async {
+                    Navigator.pop(sheetContext);
+                    await _exportPdf(context, pdfData, share: true);
+                  },
+                ),
+                ListTile(
+                  leading: Icon(Icons.print_rounded, color: SColor.primary),
+                  title: const Text('Print PDF'),
+                  subtitle: const Text('Open print preview'),
+                  onTap: () async {
+                    Navigator.pop(sheetContext);
+                    await _exportPdf(context, pdfData, share: false);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _exportPdf(
+    BuildContext context,
+    ExamResultPdfData pdfData, {
+    required bool share,
+  }) async {
+    try {
+      if (share) {
+        await ExamResultPdfService.sharePdf(pdfData);
+      } else {
+        await ExamResultPdfService.printPdf(pdfData);
+      }
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              share ? 'PDF ready to save or share' : 'Print preview opened',
+            ),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8.r),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to generate PDF: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final double percentage =
-    totalScore > 0 ? (score / totalScore * 100) : 0.0;
+        totalScore > 0 ? (score / totalScore * 100) : 0.0;
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
@@ -47,14 +182,26 @@ class ExamResultScreen extends StatelessWidget {
         ),
         centerTitle: true,
         automaticallyImplyLeading: false,
+        actions: [
+          TextButton.icon(
+            onPressed: () => _showPdfOptions(context),
+            icon: Icon(Icons.download_rounded, color: Colors.white, size: 20.r),
+            label: Text(
+              'PDF',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 14.sp,
+              ),
+            ),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(16.r),
         child: Column(
-          crossAxisAlignment://crossAxisAlignment
-          CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Score Card ──────────────────────────────────────────────
             _ScoreCard(
               examName: exam.examName,
               score: score,
@@ -71,7 +218,6 @@ class ExamResultScreen extends StatelessWidget {
 
             SizedBox(height: 20.h),
 
-            // ── Question Review ──────────────────────────────────────────
             Text(
               'Question Review',
               style: TextStyle(
@@ -105,6 +251,20 @@ class ExamResultScreen extends StatelessWidget {
           ],
         ),
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showPdfOptions(context),
+        backgroundColor: SColor.primary,
+        icon: const Icon(Icons.picture_as_pdf_rounded, color: Colors.white),
+        label: Text(
+          'Download Result PDF',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+            fontSize: 14.sp,
+          ),
+        ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
     );
   }
 }

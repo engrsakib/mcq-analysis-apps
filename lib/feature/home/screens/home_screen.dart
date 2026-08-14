@@ -17,6 +17,7 @@ import '../../exam/controllers/exam_controller.dart';
 import '../../exam/models/exam_list_model.dart';
 import '../../exam/screens/exam_screen.dart';
 import '../../exam/screens/exam_taking_screen.dart';
+import '../../exam/utils/exam_navigation_helper.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../guidance/controllers/books_controller.dart';
 import '../../guidance/controllers/youtube_video_controller.dart';
@@ -287,7 +288,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _previousExamsSection() {
     return Obx(() {
-      final exams = examController.examList;
+      final exams = examController.examList
+          .where((exam) => exam.isCompleted || exam.isSubmitted)
+          .toList();
 
       if (exams.isEmpty) return const SizedBox.shrink();
 
@@ -325,9 +328,11 @@ class _HomeScreenState extends State<HomeScreen> {
         final formattedDate = DateFormat('dd MMM yyyy').format(exam.examDateTime);
         final formattedTime = DateFormat('hh:mm a').format(exam.examDateTime);
 
-        // এক্সামের বর্তমান অবস্থা বের করা হচ্ছে
-        final isLive = exam.is_Started && !exam.isCompleted && !exam.isSubmitted;
+        // Exam state for action button and badges
+        final isLive = exam.isCurrentlyLive;
         final isDone = exam.isCompleted || exam.isSubmitted;
+        final canAttend = exam.isActionEnabled;
+        final isPracticeAvailable = exam.isPracticeMode && exam.isCompleted;
 
         return Container(
           width: double.infinity,
@@ -416,6 +421,22 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     )
+                  else if (isPracticeAvailable)
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                      decoration: BoxDecoration(
+                        color: Colors.purple.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Text(
+                        'PRACTICE',
+                        style: TextStyle(
+                          color: Colors.purple,
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    )
                   else if (isDone)
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
@@ -463,28 +484,30 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 height: 38.h,
                 child: ElevatedButton(
-                  onPressed: isLive
-                      ? () async {
-                    await _examController.fetchExam(exam.examNumber);
-                    if (_examController.exam != null) {
-                      Get.to(() => const ExamTakingScreen(), arguments: {'examNumber': exam.examNumber});
-                    }
-                  }
-                      : null, // লাইভ না হলে বাটন ডিসেবল থাকবে
+                  onPressed: canAttend
+                      ? () => ExamNavigationHelper.openExam(
+                            exam.examNumber,
+                            listItem: exam,
+                          )
+                      : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isLive ? SColor.primary : Colors.grey.shade200,
-                    foregroundColor: isLive ? Colors.white : Colors.grey.shade500,
+                    backgroundColor:
+                        canAttend ? SColor.primary : Colors.grey.shade200,
+                    foregroundColor:
+                        canAttend ? Colors.white : Colors.grey.shade500,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                   ),
                   child: Text(
-                    isDone
-                        ? 'Already Attended'
-                        : isLive
-                        ? 'Start Exam'
-                        : 'Starts at $formattedTime',
+                    isPracticeAvailable
+                        ? 'Practice Again'
+                        : isDone
+                            ? 'Already Attended'
+                            : isLive
+                                ? 'Start Exam'
+                                : 'Starts at $formattedTime',
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.bold,

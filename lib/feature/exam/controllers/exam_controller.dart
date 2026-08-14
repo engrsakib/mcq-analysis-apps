@@ -43,7 +43,7 @@ class ExamController extends GetxController {
       exam = null; // Explicitly clear old exam state
 
       final response = await ApiClient.get(
-        'exam/$examNumber',
+        'exam/user/$examNumber',
       );
 
       if (response.statusCode == 200) {

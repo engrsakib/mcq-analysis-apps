@@ -26,8 +26,9 @@ class ExamsController extends GetxController {
   Future<void> getExamList ({String search = ''}) async {
     try{
       isLoading.value = true;
+      final encodedSearch = Uri.encodeQueryComponent(search);
       final response = await ApiClient.get(
-        'exam/user?page=1&limit=100&searchTerm=$search'
+        'exam/user?page=1&limit=100&searchTerm=$encodedSearch&subject=Model Test',
       );
 
       print('Response status code for exam list: ${response.statusCode}');

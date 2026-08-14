@@ -1,0 +1,39 @@
+const String defaultExamSubject = 'Model Test';
+
+const List<String> examSubjects = [
+  defaultExamSubject,
+  'Bangla Grammar',
+  'Bangla Literature',
+  'English Grammar',
+  'English Literature',
+  'Math : Arithmetics',
+  'Math : Algebra',
+  'Math : Geometry',
+  'GK : Bangladesh',
+  'GK : International',
+  'Science',
+  'ICT',
+];
+
+const List<String> subjectiveExamSubjects = [
+  'Bangla Grammar',
+  'Bangla Literature',
+  'English Grammar',
+  'English Literature',
+  'Math : Arithmetics',
+  'Math : Algebra',
+  'Math : Geometry',
+  'GK : Bangladesh',
+  'GK : International',
+  'Science',
+  'ICT',
+];
+
+bool isModelTestSubject(String? subject) {
+  final normalized = (subject ?? defaultExamSubject).trim();
+  return normalized.isEmpty || normalized == defaultExamSubject;
+}
+
+bool isSubjectiveExamSubject(String? subject) {
+  return !isModelTestSubject(subject);
+}

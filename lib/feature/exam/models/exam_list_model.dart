@@ -2,6 +2,7 @@ class ExamListModel {
   final String id;
   final int examNumber;
   final String examName;
+  final String subject;
   final DateTime examDateTime;
   final bool isCompleted;
   final bool isSubmitted;
@@ -15,6 +16,7 @@ class ExamListModel {
     required this.id,
     required this.examNumber,
     required this.examName,
+    required this.subject,
     required this.examDateTime,
     required this.isCompleted,
     required this.isSubmitted,
@@ -35,11 +37,17 @@ class ExamListModel {
   bool get isCurrentlyLive =>
       isLive || (is_Started && !isCompleted && !isSubmitted);
 
+  bool get isModelTest =>
+      subject.trim().isEmpty || subject.trim() == 'Model Test';
+
+  bool get isSubjectiveExam => !isModelTest;
+
   factory ExamListModel.fromJson(Map<String, dynamic> json) {
     return ExamListModel(
       id: json['_id'] ?? '',
       examNumber: json['exam_number'] ?? 0,
       examName: json['exam_name'] ?? '',
+      subject: json['subject'] ?? 'Model Test',
       examDateTime: DateTime.parse(json['exam_date_time']),
       isCompleted: json['is_completed'] ?? false,
       isSubmitted: json['isSubmitted'] ?? false,
@@ -56,6 +64,7 @@ class ExamListModel {
       '_id': id,
       'exam_number': examNumber,
       'exam_name': examName,
+      'subject': subject,
       'exam_date_time': examDateTime.toIso8601String(),
       'is_completed': isCompleted,
       'isSubmitted': isSubmitted,

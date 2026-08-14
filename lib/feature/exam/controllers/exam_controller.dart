@@ -74,7 +74,7 @@ class ExamController extends GetxController {
       exam = null; // Explicitly clear old exam state
 
       final response = await ApiClient.get(
-        'exam/upcoming',
+        'exam/upcoming?subject=Model Test',
       );
 
       final responseData = jsonDecode(response.body);
@@ -105,7 +105,7 @@ class ExamController extends GetxController {
       isLiveLoading.value = true;
 
       final response = await ApiClient.get(
-        'exam/user?page=1&limit=20&isLive=true',
+        'exam/user?page=1&limit=20&isLive=true&subject=Model Test',
       );
 
       if (response.statusCode == 200) {

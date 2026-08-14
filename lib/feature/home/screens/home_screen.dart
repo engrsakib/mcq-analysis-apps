@@ -15,7 +15,9 @@ import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../exam/controllers/exam_controller.dart';
 import '../../exam/models/exam_list_model.dart';
+import '../../exam/controllers/subjective_exams_controller.dart';
 import '../../exam/screens/exam_screen.dart';
+import '../../exam/screens/subjective_exam_screen.dart';
 import '../../exam/screens/exam_taking_screen.dart';
 import '../../exam/utils/exam_navigation_helper.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -39,6 +41,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final ExamsController examController = Get.put(ExamsController());
+  final SubjectiveExamsController subjectiveExamController =
+      Get.put(SubjectiveExamsController());
   // Controllers initialized once
   late final ExamController _examController;
   late final StudyPlanController _studyPlanController;
@@ -57,6 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     // Use Get.put only once here, not inside build/Obx
     Get.put(ExamsController());
+    Get.put(SubjectiveExamsController());
     _examController = Get.put(ExamController());
     _studyPlanController = Get.put(StudyPlanController());
     _examRoutineController = Get.put(ExamRoutineController());
@@ -289,7 +294,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _previousExamsSection() {
     return Obx(() {
       final exams = examController.examList
-          .where((exam) => exam.isCompleted || exam.isSubmitted)
+          .where(
+            (exam) =>
+                exam.isModelTest &&
+                (exam.isCompleted || exam.isSubmitted),
+          )
           .toList();
 
       if (exams.isEmpty) return const SizedBox.shrink();
@@ -313,7 +322,35 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  Widget _buildExamCarousel(List<ExamListModel> exams) {
+  Widget _subjectivePracticeSection() {
+    return Obx(() {
+      final exams = subjectiveExamController.homePreviewExams;
+
+      if (exams.isEmpty) return const SizedBox.shrink();
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _sectionHeader('Subjective Practice', Icons.menu_book_outlined),
+              const Spacer(),
+              TextButton(
+                onPressed: () => Get.to(() => const SubjectiveExamScreen()),
+                child: const Text('See All'),
+              ),
+            ],
+          ),
+          _buildExamCarousel(exams, showSubjectLabel: true),
+        ],
+      );
+    });
+  }
+
+  Widget _buildExamCarousel(
+    List<ExamListModel> exams, {
+    bool showSubjectLabel = false,
+  }) {
     return CarouselSlider.builder(
       options: CarouselOptions(
         height: 180.h,
@@ -388,6 +425,19 @@ class _HomeScreenState extends State<HomeScreen> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
+                        if (showSubjectLabel) ...[
+                          SizedBox(height: 2.h),
+                          Text(
+                            exam.subject,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.purple.shade700,
+                              fontSize: 10.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                         Text(
                           'Exam ID: #${exam.examNumber}',
                           style: TextStyle(
@@ -954,6 +1004,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _examController.fetchLiveExams(),
             _examController.fetchUpcommingExam(),
             examController.getExamList(),
+            subjectiveExamController.getExamList(),
             _examRoutineController.fetchHomePreview(),
           ]);
         },
@@ -974,6 +1025,8 @@ class _HomeScreenState extends State<HomeScreen> {
               const ExamRoutineSection(),
               SizedBox(height: 24.h),
               _studyPlanSection(),
+              SizedBox(height: 24.h),
+              _subjectivePracticeSection(),
               SizedBox(height: 32.h),
               _booksSection(),
               SizedBox(height: 32.h),

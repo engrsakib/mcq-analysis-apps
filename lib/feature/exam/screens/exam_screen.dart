@@ -33,11 +33,14 @@ class _ExamScreenState extends State<ExamScreen> {
   }
 
   List<ExamListModel> get filteredExams {
+    final modelTestExams =
+        examController.examList.where((exam) => exam.isModelTest).toList();
+
     if (_searchQuery.isEmpty) {
-      return examController.examList;
+      return modelTestExams;
     }
 
-    return examController.examList.where((exam) {
+    return modelTestExams.where((exam) {
       return exam.examName.toLowerCase().contains(_searchQuery.toLowerCase());
     }).toList();
   }

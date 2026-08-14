@@ -6,7 +6,8 @@ class InitialController extends GetxController {
   var currentIndex = 0.obs;
   var showLeaderboard = false.obs;
 
-  static const int moreTabIndex = 4;
+  static const int practiceTabIndex = 2;
+  static const int moreTabIndex = 5;
 
   void onPageChanged(int index) {
     currentIndex.value = index;

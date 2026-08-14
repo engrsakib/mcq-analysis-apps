@@ -10,7 +10,7 @@ class SubjectiveExamsController extends GetxController {
   RxBool isLoading = false.obs;
   RxList<ExamListModel> examList = <ExamListModel>[].obs;
   RxString searchTerm = ''.obs;
-  RxString selectedSubject = 'All'.obs;
+  RxList<String> selectedSubjects = <String>[].obs;
   Timer? _debounce;
 
   @override
@@ -36,7 +36,10 @@ class SubjectiveExamsController extends GetxController {
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
         final List data = responseData['data']['data'];
-        examList.value = data.map((e) => ExamListModel.fromJson(e)).toList();
+        examList.value = data
+            .map((e) => ExamListModel.fromJson(e))
+            .where((exam) => exam.isSubjectiveExam)
+            .toList();
       } else {
         examList.clear();
       }
@@ -55,34 +58,28 @@ class SubjectiveExamsController extends GetxController {
     });
   }
 
-  void setSubjectFilter(String subject) {
-    selectedSubject.value = subject;
+  void setSelectedSubjects(List<String> subjects) {
+    selectedSubjects.assignAll(subjects);
   }
 
-  List<String> get availableSubjects {
-    final subjects = examList
-        .map((exam) => exam.subject.trim())
-        .where((subject) => subject.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
-    return ['All', ...subjects];
+  void clearSubjectFilter() {
+    selectedSubjects.clear();
   }
 
   List<ExamListModel> get filteredExams {
-    var exams = examList.toList();
+    var exams = examList.where((exam) => exam.isSubjectiveExam).toList();
 
-    if (selectedSubject.value != 'All') {
-      exams = exams.where((exam) => exam.subject == selectedSubject.value).toList();
+    if (selectedSubjects.isNotEmpty) {
+      final selected = selectedSubjects.toSet();
+      exams = exams.where((exam) => selected.contains(exam.subject)).toList();
     }
 
     return exams;
   }
 
   List<ExamListModel> get homePreviewExams {
-    return examList
-        .where((exam) => exam.isCompleted || exam.isSubmitted)
-        .take(5)
-        .toList();
+    final exams = examList.where((exam) => exam.isSubjectiveExam).toList()
+      ..sort((a, b) => b.examDateTime.compareTo(a.examDateTime));
+    return exams.take(5).toList();
   }
 }

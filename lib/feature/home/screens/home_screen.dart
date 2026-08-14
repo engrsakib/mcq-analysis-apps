@@ -17,7 +17,6 @@ import '../../exam/controllers/exam_controller.dart';
 import '../../exam/models/exam_list_model.dart';
 import '../../exam/controllers/subjective_exams_controller.dart';
 import '../../exam/screens/exam_screen.dart';
-import '../../exam/screens/subjective_exam_screen.dart';
 import '../../exam/screens/exam_taking_screen.dart';
 import '../../exam/utils/exam_navigation_helper.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -31,6 +30,7 @@ import '../widgets/live_exam_section.dart';
 import '../widgets/study_plan_card.dart';
 import '../../exam-routine/controllers/exam_routine_controller.dart';
 import '../../exam-routine/widgets/exam_routine_section.dart';
+import '../../initial/controllers/initial_controller.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -325,8 +325,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _subjectivePracticeSection() {
     return Obx(() {
       final exams = subjectiveExamController.homePreviewExams;
-
-      if (exams.isEmpty) return const SizedBox.shrink();
+      final isLoading = subjectiveExamController.isLoading.value;
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,12 +335,32 @@ class _HomeScreenState extends State<HomeScreen> {
               _sectionHeader('Subjective Practice', Icons.menu_book_outlined),
               const Spacer(),
               TextButton(
-                onPressed: () => Get.to(() => const SubjectiveExamScreen()),
+                onPressed: () {
+                  Get.find<InitialController>()
+                      .onTap(InitialController.practiceTabIndex);
+                },
                 child: const Text('See All'),
               ),
             ],
           ),
-          _buildExamCarousel(exams, showSubjectLabel: true),
+          if (isLoading)
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 24.h),
+              child: const Center(child: CircularProgressIndicator()),
+            )
+          else if (exams.isEmpty)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+              child: Text(
+                'No subjective exams yet. Open Practice from the menu to browse subjects.',
+                style: TextStyle(
+                  color: Colors.grey.shade600,
+                  fontSize: 13.sp,
+                ),
+              ),
+            )
+          else
+            _buildExamCarousel(exams, showSubjectLabel: true),
         ],
       );
     });

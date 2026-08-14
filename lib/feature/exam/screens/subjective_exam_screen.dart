@@ -9,9 +9,12 @@ import '../../../core/utils/date_time_utils.dart';
 import '../controllers/subjective_exams_controller.dart';
 import '../models/exam_list_model.dart';
 import '../utils/exam_navigation_helper.dart';
+import '../widgets/subjective_subject_filter.dart';
 
 class SubjectiveExamScreen extends StatefulWidget {
-  const SubjectiveExamScreen({super.key});
+  final bool isGoBack;
+
+  const SubjectiveExamScreen({super.key, this.isGoBack = true});
 
   @override
   State<SubjectiveExamScreen> createState() => _SubjectiveExamScreenState();
@@ -51,7 +54,21 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: SColor.surface ?? Colors.grey.shade100,
-      appBar: SAppBar(title: 'Subjective Practice'),
+      appBar: widget.isGoBack
+          ? SAppBar(title: 'Subjective Practice')
+          : AppBar(
+              backgroundColor: SColor.primary,
+              title: Text(
+                'Subjective Practice',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              centerTitle: true,
+              automaticallyImplyLeading: false,
+            ),
       body: Obx(() {
         return Column(
           children: [
@@ -89,37 +106,7 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
                     ),
                   ),
                   SizedBox(height: 12.h),
-                  SizedBox(
-                    height: 38.h,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: examController.availableSubjects.length,
-                      separatorBuilder: (_, __) => SizedBox(width: 8.w),
-                      itemBuilder: (_, index) {
-                        final subject = examController.availableSubjects[index];
-                        final isSelected =
-                            examController.selectedSubject.value == subject;
-
-                        return FilterChip(
-                          label: Text(subject),
-                          selected: isSelected,
-                          onSelected: (_) {
-                            examController.setSubjectFilter(subject);
-                          },
-                          selectedColor: Colors.white,
-                          checkmarkColor: SColor.primary,
-                          labelStyle: TextStyle(
-                            color: isSelected ? SColor.primary : Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          backgroundColor: Colors.white.withOpacity(0.15),
-                          side: BorderSide(
-                            color: isSelected ? Colors.white : Colors.white54,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                  const SubjectiveSubjectFilter(),
                 ],
               ),
             ),

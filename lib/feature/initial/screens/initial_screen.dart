@@ -2,20 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/theme/SColor.dart';
 import '../../exam/screens/exam_screen.dart';
+import '../../exam/screens/subjective_exam_screen.dart';
 import '../../guidance/screens/guidance_screen.dart';
 import '../../home/screens/home_screen.dart';
 import '../../home/screens/study_plan_screen.dart';
 import '../widgets/more_tab_shell.dart';
 import '../controllers/initial_controller.dart';
+import '../../exam/controllers/subjective_exams_controller.dart';
 
 class InitialScreen extends StatelessWidget {
-  InitialScreen({super.key});
-  
+  InitialScreen({super.key}) {
+    Get.put(SubjectiveExamsController());
+  }
+
   final InitialController controller = Get.put(InitialController());
 
   final List<Widget> _screens = [
     const HomeScreen(),
     const ExamScreen(isGoBack: false),
+    const SubjectiveExamScreen(isGoBack: false),
     StudyPlanScreen(isGoBack: false),
     GuidanceScreen(),
     const MoreTabShell(),
@@ -24,6 +29,7 @@ class InitialScreen extends StatelessWidget {
   final List<NavigationItem> _navigationItems = const [
     NavigationItem(icon: Icons.home_rounded, label: 'Home'),
     NavigationItem(icon: Icons.quiz_rounded, label: 'Exam'),
+    NavigationItem(icon: Icons.fact_check_rounded, label: 'Practice'),
     NavigationItem(icon: Icons.menu_book, label: 'Study Plan'),
     NavigationItem(icon: Icons.video_library_rounded, label: 'Guidance'),
     NavigationItem(icon: Icons.apps_rounded, label: 'More'),

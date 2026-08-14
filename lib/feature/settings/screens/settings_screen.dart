@@ -222,12 +222,49 @@ class SettingsScreen extends StatelessWidget {
                   style: STextTheme.buttonTextStyle(),
                 ),
                 subtitle: Text(
-                  'Take a practice exam to test your knowledge',
+                  'Take a model test exam',
                   style: STextTheme.subHeadLine().copyWith(fontSize: 12, color: SColor.background),
                 ),
                 trailing: Icon(Icons.arrow_forward_ios, size: 16, color: SColor.background),
                 onTap: () {
-                  Get.to(ExamScreen());
+                  Get.find<InitialController>().onTap(1);
+                },
+              ),
+            ),
+
+            SizedBox(height: DynamicSize.small(),),
+
+            Container(
+              padding: EdgeInsets.symmetric(vertical: DynamicSize.small()),
+              decoration: BoxDecoration(
+                color: const Color(0xFF6A1B9A),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF6A1B9A).withOpacity(0.25), width: 1),
+                boxShadow: [
+                  BoxShadow(color: SColor.primary.withOpacity(0.05), blurRadius: 6, offset: Offset(0, 2)),
+                ],
+              ),
+              child: ListTile(
+                leading: Container(
+                  padding: EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.fact_check_rounded, color: Colors.white, size: 24),
+                ),
+                title: Text(
+                  'Subjective Practice',
+                  style: STextTheme.buttonTextStyle(),
+                ),
+                subtitle: Text(
+                  'Practice Bangla, English, Math, GK, Science & ICT',
+                  style: STextTheme.subHeadLine().copyWith(fontSize: 12, color: SColor.background),
+                ),
+                trailing: Icon(Icons.arrow_forward_ios, size: 16, color: SColor.background),
+                onTap: () {
+                  Get.find<InitialController>()
+                      .onTap(InitialController.practiceTabIndex);
                 },
               ),
             ),

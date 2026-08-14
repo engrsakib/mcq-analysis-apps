@@ -27,6 +27,17 @@ class PdfContentParser {
 
     final hybrid = MathContentUtils.parseHybridContent(trimmed);
     if (hybrid.isEmpty) {
+      if (MathContentUtils.isFormulaLine(trimmed)) {
+        return [
+          PdfContentSegment(
+            kind: SegmentKind.math,
+            raw: trimmed,
+            displayText: trimmed,
+            needsImageFallback: true,
+          ),
+        ];
+      }
+
       final formatted = PdfMathRenderer.formatForPdf(trimmed);
       return [
         PdfContentSegment(
@@ -40,12 +51,11 @@ class PdfContentParser {
 
     return hybrid.map((segment) {
       if (segment.isMath) {
-        final formatted = PdfMathRenderer.formatForPdf(segment.content);
         return PdfContentSegment(
           kind: SegmentKind.math,
           raw: segment.content,
-          displayText: formatted.text,
-          needsImageFallback: formatted.needsImageFallback,
+          displayText: segment.content,
+          needsImageFallback: true,
         );
       }
 

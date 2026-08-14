@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mcqanalysis/feature/exam/models/exam_model.dart';
+import 'package:mcqanalysis/feature/exam/services/pdf/exam_result_pdf_data.dart';
 import 'package:mcqanalysis/feature/exam/services/pdf/pdf_bangla_text_utils.dart';
 import 'package:mcqanalysis/feature/exam/services/pdf/pdf_content_parser.dart';
 import 'package:mcqanalysis/feature/exam/services/pdf/pdf_math_renderer.dart';
@@ -40,10 +42,19 @@ void main() {
       expect(segments.any((s) => s.kind == SegmentKind.math), isTrue);
     });
 
-    test('splits prose and LaTeX with \\( \\) delimiters', () {
-      final segments = PdfContentParser.parse(r'Find \(x^2 + y^2 = z^2\) value');
-      expect(segments.length, greaterThan(1));
-      expect(PdfContentParser.hasMathSegments(segments), isTrue);
+    test('flags all math segments for LaTeX image rendering', () {
+      final segments = PdfContentParser.parse(r'Find $x^2 + y^2 = z^2$ value');
+      final mathSegments =
+          segments.where((s) => s.kind == SegmentKind.math).toList();
+      expect(mathSegments, isNotEmpty);
+      expect(mathSegments.every((s) => s.needsImageFallback), isTrue);
+    });
+
+    test('treats standalone formula lines as math segments', () {
+      final segments = PdfContentParser.parse(r'\frac{a}{b} = c');
+      expect(segments.length, 1);
+      expect(segments.first.kind, SegmentKind.math);
+      expect(segments.first.needsImageFallback, isTrue);
     });
   });
 
@@ -62,6 +73,41 @@ void main() {
     test('looksLikeUnrenderedLatex detects backslash commands', () {
       expect(PdfMathRenderer.looksLikeUnrenderedLatex(r'\frac{a}{b}'), isTrue);
       expect(PdfMathRenderer.looksLikeUnrenderedLatex('বাংলা text'), isFalse);
+    });
+  });
+
+  group('ExamResultPdfData', () {
+    test('computes verified negative marking totals', () {
+      final data = ExamResultPdfData(
+        exam: ExamModel(
+          id: '1',
+          examName: 'Test',
+          examNumber: 1,
+          examDateTime: DateTime(2026, 1, 1),
+          durationMinutes: 60,
+          totalMarks: 10,
+          negativeMarks: 0.25,
+          isStarted: true,
+          isCompleted: true,
+          isPublished: true,
+          questions: [],
+        ),
+        answers: {},
+        studentName: 'Student',
+        correctAnswers: 8,
+        wrongAnswers: 4,
+        unanswered: 2,
+        score: 7,
+        totalScore: 10,
+        isOnTime: true,
+        rawMarks: 8,
+        negativeMarkPerWrong: 0.25,
+        totalDeduction: 1,
+      );
+
+      expect(data.computedTotalDeduction, 1.0);
+      expect(data.computedFinalScore, 7.0);
+      expect(data.deductionFormula, '4 × 0.25 = 1');
     });
   });
 }

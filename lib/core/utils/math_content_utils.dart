@@ -311,7 +311,17 @@ class MathContentUtils {
         .replaceAll('÷', r'\div')
         .replaceAll('≠', r'\neq')
         .replaceAll('≤', r'\leq')
-        .replaceAll('≥', r'\geq');
+        .replaceAll('≥', r'\geq')
+        .replaceAll('±', r'\pm')
+        .replaceAll('∞', r'\infty')
+        .replaceAll('∂', r'\partial')
+        .replaceAll('∇', r'\nabla')
+        .replaceAll('√', r'\sqrt')
+        .replaceAll('→', r'\rightarrow')
+        .replaceAll('←', r'\leftarrow')
+        .replaceAll('⇒', r'\Rightarrow')
+        .replaceAll('≈', r'\approx')
+        .replaceAll('≡', r'\equiv');
   }
 
   static TextStyle resolveTextStyle(TextStyle base, String content) {

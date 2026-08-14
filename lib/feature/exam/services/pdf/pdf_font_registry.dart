@@ -28,26 +28,40 @@ class PdfFontRegistry {
   /// Clears cached fonts (useful in tests).
   static void resetCache() => _cache = null;
 
-  pw.ThemeData get theme => pw.ThemeData.withFont(
-        base: bangla,
-        bold: bangla,
-        italic: bangla,
-        boldItalic: bangla,
-      );
+  static const bodyFontSize = 10.0;
 
-  /// Standard style — always [FontWeight.normal] to preserve Bengali glyphs.
+  /// Safe [pw.TextStyle] for PDF widgets — always sets [color] explicitly.
   pw.TextStyle style({
-    double fontSize = 11,
+    double fontSize = bodyFontSize,
     PdfColor color = PdfColors.black,
     bool emphasize = false,
     pw.FontStyle fontStyle = pw.FontStyle.normal,
   }) {
     return pw.TextStyle(
+      inherit: true,
       font: bangla,
       fontSize: emphasize ? fontSize * 1.08 : fontSize,
       color: color,
       fontWeight: pw.FontWeight.normal,
       fontStyle: fontStyle,
+    );
+  }
+
+  pw.ThemeData get theme {
+    final base = pw.ThemeData.withFont(
+      base: bangla,
+      bold: bangla,
+      italic: bangla,
+      boldItalic: bangla,
+    );
+    // Partial override with inherit:true merges into the full theme style safely.
+    return base.copyWith(
+      defaultTextStyle: pw.TextStyle(
+        inherit: true,
+        font: bangla,
+        fontSize: bodyFontSize,
+        color: PdfColors.black,
+      ),
     );
   }
 }

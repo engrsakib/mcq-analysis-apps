@@ -83,9 +83,13 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
     if (!_pdfActionsEnabled) return;
 
     if (Get.isRegistered<UserInfoController>()) {
-      final userInfo = Get.find<UserInfoController>();
-      if (userInfo.userInfoList.isEmpty) {
-        await userInfo.fetchUserInfo();
+      try {
+        final userInfo = Get.find<UserInfoController>();
+        if (userInfo.userInfoList.isEmpty) {
+          await userInfo.fetchUserInfo();
+        }
+      } catch (_) {
+        // PDF can still generate with default student name.
       }
     }
 

@@ -1,4 +1,5 @@
 import '../../models/exam_model.dart';
+import '../../utils/exam_score_calculator.dart';
 
 /// Data required to build an exam result PDF.
 class ExamResultPdfData {
@@ -32,8 +33,22 @@ class ExamResultPdfData {
     this.totalDeduction = 0,
   }) : rawMarks = rawMarks ?? score;
 
+  /// Verified deduction: wrong MCQ count × per-wrong penalty.
+  double get computedTotalDeduction => wrongAnswers * negativeMarkPerWrong;
+
+  /// Final score derived from raw marks minus verified deduction.
+  double get computedFinalScore =>
+      (rawMarks - computedTotalDeduction).clamp(0, double.infinity).toDouble();
+
+  double get displayScore =>
+      hasNegativeMarking ? computedFinalScore : score;
+
   double get percentage =>
-      totalScore > 0 ? (score / totalScore * 100) : 0.0;
+      totalScore > 0 ? (displayScore / totalScore * 100) : 0.0;
 
   bool get hasNegativeMarking => negativeMarkPerWrong > 0;
+
+  String get deductionFormula =>
+      '$wrongAnswers × ${ExamScoreCalculator.formatScore(negativeMarkPerWrong)} = '
+      '${ExamScoreCalculator.formatScore(computedTotalDeduction)}';
 }

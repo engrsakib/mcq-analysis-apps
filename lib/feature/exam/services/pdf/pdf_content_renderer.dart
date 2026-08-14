@@ -5,7 +5,9 @@ import 'package:pdf/widgets.dart' as pw;
 import 'pdf_bangla_text_capture.dart';
 import 'pdf_bangla_text_utils.dart';
 import 'pdf_content_parser.dart';
+import 'pdf_debug_log.dart';
 import 'pdf_font_registry.dart';
+import 'pdf_image_embed.dart';
 import 'pdf_math_image_capture.dart';
 import 'pdf_rich_text_builder.dart';
 
@@ -17,74 +19,129 @@ class PdfContentRenderer {
   static Future<pw.Widget> renderPlainText({
     required PdfFontRegistry fonts,
     required String content,
-    double fontSize = 11,
+    double fontSize = 10,
     PdfColor color = PdfColors.black,
-    Color backgroundColor = Colors.white,
+    Color backgroundColor = Colors.transparent,
     bool emphasize = false,
     pw.TextAlign align = pw.TextAlign.start,
     double maxWidth = 520,
+    double? maxHeight,
+  }) async {
+    final parts = await renderPlainTextParts(
+      fonts: fonts,
+      content: content,
+      fontSize: fontSize,
+      color: color,
+      backgroundColor: backgroundColor,
+      emphasize: emphasize,
+      align: align,
+      maxWidth: maxWidth,
+      maxHeight: maxHeight,
+    );
+    if (parts.isEmpty) return pw.SizedBox.shrink();
+    if (parts.length == 1) return parts.first;
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      mainAxisSize: pw.MainAxisSize.min,
+      children: parts,
+    );
+  }
+
+  static Future<List<pw.Widget>> renderPlainTextParts({
+    required PdfFontRegistry fonts,
+    required String content,
+    double fontSize = 10,
+    PdfColor color = PdfColors.black,
+    Color backgroundColor = Colors.transparent,
+    bool emphasize = false,
+    pw.TextAlign align = pw.TextAlign.start,
+    double maxWidth = 520,
+    double? maxHeight,
   }) async {
     final trimmed = content.trim();
-    if (trimmed.isEmpty) return pw.SizedBox.shrink();
+    if (trimmed.isEmpty) return const [];
 
     if (PdfBanglaTextUtils.needsImageCapture(trimmed)) {
       final image = await PdfBanglaTextCapture.textToPdfImage(
         trimmed,
         maxWidth: maxWidth,
+        maxHeight: maxHeight,
         fontSize: fontSize * (emphasize ? 1.08 : 1),
         color: color,
         backgroundColor: backgroundColor,
         emphasize: emphasize,
         align: align,
       );
-      if (image != null) return image;
+      if (image != null) return [image];
     }
 
-    return PdfRichTextBuilder.build(
-      fonts: fonts,
-      content: trimmed,
-      fontSize: fontSize,
-      color: color,
-      emphasize: emphasize,
-      align: align,
-    );
+    return [
+      PdfRichTextBuilder.build(
+        fonts: fonts,
+        content: trimmed,
+        fontSize: fontSize,
+        color: color,
+        emphasize: emphasize,
+        align: align,
+      ),
+    ];
   }
 
   /// Renders exam content that may contain Bangla prose and/or LaTeX math.
   static Future<pw.Widget> render({
     required PdfFontRegistry fonts,
     required String content,
-    double fontSize = 11,
+    double fontSize = 10,
     PdfColor color = PdfColors.black,
-    Color backgroundColor = Colors.white,
+    Color backgroundColor = Colors.transparent,
     bool emphasize = false,
     pw.TextAlign align = pw.TextAlign.start,
     double maxWidth = 520,
+    double? maxHeight,
+  }) async {
+    final parts = await renderParts(
+      fonts: fonts,
+      content: content,
+      fontSize: fontSize,
+      color: color,
+      backgroundColor: backgroundColor,
+      emphasize: emphasize,
+      align: align,
+      maxWidth: maxWidth,
+      maxHeight: maxHeight,
+    );
+    if (parts.isEmpty) return pw.SizedBox.shrink();
+    if (parts.length == 1) return parts.first;
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      mainAxisSize: pw.MainAxisSize.min,
+      children: parts,
+    );
+  }
+
+  /// Flat segment list — each part stays within [maxHeight] budget.
+  static Future<List<pw.Widget>> renderParts({
+    required PdfFontRegistry fonts,
+    required String content,
+    double fontSize = 10,
+    PdfColor color = PdfColors.black,
+    Color backgroundColor = Colors.transparent,
+    bool emphasize = false,
+    pw.TextAlign align = pw.TextAlign.start,
+    double maxWidth = 520,
+    double? maxHeight,
   }) async {
     final trimmed = content.trim();
-    if (trimmed.isEmpty) return pw.SizedBox.shrink();
+    if (trimmed.isEmpty) return const [];
 
     final segments = PdfContentParser.parse(trimmed);
-    if (segments.isEmpty) return pw.SizedBox.shrink();
+    if (segments.isEmpty) return const [];
 
     final hasMath = PdfContentParser.hasMathSegments(segments);
     final needsLatexImages = PdfContentParser.needsAnyImageFallback(segments);
 
     if (!hasMath && PdfBanglaTextUtils.needsImageCapture(trimmed)) {
-      final image = await PdfBanglaTextCapture.textToPdfImage(
-        trimmed,
-        maxWidth: maxWidth,
-        fontSize: fontSize * (emphasize ? 1.08 : 1),
-        color: color,
-        backgroundColor: backgroundColor,
-        emphasize: emphasize,
-        align: align,
-      );
-      if (image != null) return image;
-    }
-
-    if (!hasMath && !needsLatexImages) {
-      return renderPlainText(
+      return renderPlainTextParts(
         fonts: fonts,
         content: trimmed,
         fontSize: fontSize,
@@ -93,30 +150,67 @@ class PdfContentRenderer {
         emphasize: emphasize,
         align: align,
         maxWidth: maxWidth,
+        maxHeight: maxHeight,
       );
     }
 
-    final children = <pw.Widget>[];
-    for (final segment in segments) {
-      final widget = await _renderSegment(
+    if (!hasMath && !needsLatexImages) {
+      return renderPlainTextParts(
         fonts: fonts,
-        segment: segment,
+        content: trimmed,
         fontSize: fontSize,
         color: color,
         backgroundColor: backgroundColor,
         emphasize: emphasize,
         align: align,
         maxWidth: maxWidth,
+        maxHeight: maxHeight,
       );
-      children.add(widget);
     }
 
-    if (children.length == 1) return children.first;
+    final segmentCount = segments.length;
+    final perSegmentMax = _perSegmentMaxHeight(maxHeight, segmentCount);
 
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: children,
-    );
+    // #region agent log
+    if (segmentCount > 1) {
+      PdfDebugLog.log(
+        hypothesisId: 'C',
+        location: 'pdf_content_renderer.dart:renderParts',
+        message: 'Multi-segment content split',
+        data: {
+          'segmentCount': segmentCount,
+          'maxHeight': maxHeight,
+          'perSegmentMax': perSegmentMax,
+          'preview': trimmed.length > 60
+              ? '${trimmed.substring(0, 60)}…'
+              : trimmed,
+        },
+      );
+    }
+    // #endregion
+
+    final parts = <pw.Widget>[];
+    for (final segment in segments) {
+      parts.add(
+        await _renderSegment(
+          fonts: fonts,
+          segment: segment,
+          fontSize: fontSize,
+          color: color,
+          backgroundColor: backgroundColor,
+          emphasize: emphasize,
+          align: align,
+          maxWidth: maxWidth,
+          maxHeight: perSegmentMax,
+        ),
+      );
+    }
+    return parts;
+  }
+
+  static double? _perSegmentMaxHeight(double? maxHeight, int segmentCount) {
+    if (maxHeight == null || segmentCount <= 1) return maxHeight;
+    return (maxHeight / segmentCount).clamp(14.0, PdfImageEmbed.pageSafeImageHeight);
   }
 
   static Future<pw.Widget> _renderSegment({
@@ -128,17 +222,21 @@ class PdfContentRenderer {
     required bool emphasize,
     required pw.TextAlign align,
     required double maxWidth,
+    double? maxHeight,
   }) async {
     if (segment.kind == SegmentKind.math) {
-      if (segment.needsImageFallback) {
-        final image =
-            await PdfMathImageCapture.latexToPdfImage(segment.raw);
-        if (image != null) {
-          return pw.Padding(
-            padding: const pw.EdgeInsets.symmetric(vertical: 4),
-            child: image,
-          );
-        }
+      final image = await PdfMathImageCapture.latexToPdfImage(
+        segment.raw,
+        maxWidth: maxWidth,
+        maxHeight: maxHeight,
+        fontSize: fontSize,
+        color: color,
+      );
+      if (image != null) {
+        return pw.Padding(
+          padding: const pw.EdgeInsets.symmetric(vertical: 1),
+          child: image,
+        );
       }
 
       return PdfRichTextBuilder.buildFromSegments(
@@ -156,6 +254,7 @@ class PdfContentRenderer {
       final image = await PdfBanglaTextCapture.textToPdfImage(
         prose,
         maxWidth: maxWidth,
+        maxHeight: maxHeight,
         fontSize: fontSize * (emphasize ? 1.08 : 1),
         color: color,
         backgroundColor: backgroundColor,
@@ -164,7 +263,7 @@ class PdfContentRenderer {
       );
       if (image != null) {
         return pw.Padding(
-          padding: const pw.EdgeInsets.only(bottom: 2),
+          padding: const pw.EdgeInsets.only(bottom: 1),
           child: image,
         );
       }

@@ -11,7 +11,7 @@ class PdfRichTextBuilder {
   static pw.Widget build({
     required PdfFontRegistry fonts,
     required String content,
-    double fontSize = 11,
+    double fontSize = 10,
     PdfColor color = PdfColors.black,
     bool emphasize = false,
     pw.TextAlign align = pw.TextAlign.start,
@@ -30,7 +30,7 @@ class PdfRichTextBuilder {
   static pw.Widget buildFromSegments({
     required PdfFontRegistry fonts,
     required List<PdfContentSegment> segments,
-    double fontSize = 11,
+    double fontSize = 10,
     PdfColor color = PdfColors.black,
     bool emphasize = false,
     pw.TextAlign align = pw.TextAlign.start,
@@ -45,8 +45,7 @@ class PdfRichTextBuilder {
       return pw.Text(
         combined,
         textAlign: align,
-        style: _textStyle(
-          fonts: fonts,
+        style: fonts.style(
           fontSize: fontSize,
           color: color,
           emphasize: emphasize,
@@ -61,8 +60,7 @@ class PdfRichTextBuilder {
           final isMath = segment.kind == SegmentKind.math;
           return pw.TextSpan(
             text: segment.displayText,
-            style: _textStyle(
-              fonts: fonts,
+            style: fonts.style(
               fontSize: isMath ? fontSize * 0.95 : fontSize,
               color: color,
               emphasize: emphasize && !isMath,
@@ -72,22 +70,6 @@ class PdfRichTextBuilder {
           );
         }).toList(),
       ),
-    );
-  }
-
-  static pw.TextStyle _textStyle({
-    required PdfFontRegistry fonts,
-    required double fontSize,
-    required PdfColor color,
-    bool emphasize = false,
-    pw.FontStyle fontStyle = pw.FontStyle.normal,
-  }) {
-    return pw.TextStyle(
-      font: fonts.bangla,
-      fontSize: emphasize ? fontSize * 1.08 : fontSize,
-      color: color,
-      fontWeight: pw.FontWeight.normal,
-      fontStyle: fontStyle,
     );
   }
 }

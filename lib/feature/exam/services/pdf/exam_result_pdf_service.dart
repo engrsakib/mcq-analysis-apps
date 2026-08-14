@@ -8,6 +8,7 @@ import 'package:printing/printing.dart';
 import 'exam_result_pdf_data.dart';
 import 'pdf_bangla_text_capture.dart';
 import 'pdf_content_renderer.dart';
+import 'pdf_debug_log.dart';
 import 'pdf_font_registry.dart';
 import 'pdf_layout_widgets.dart';
 import 'pdf_math_image_capture.dart';
@@ -22,6 +23,15 @@ class ExamResultPdfService {
     PdfBanglaTextCapture.clearCache();
     PdfMathImageCapture.clearCache();
 
+    // #region agent log
+    PdfDebugLog.log(
+      hypothesisId: 'ALL',
+      location: 'exam_result_pdf_service.dart:start',
+      message: 'PDF generation started',
+      data: {'questionCount': data.exam.questions.length},
+    );
+    // #endregion
+
     final fonts = await PdfFontRegistry.load();
     final pdf = pw.Document(
       title: 'Exam Result - ${data.exam.examName}',
@@ -33,41 +43,44 @@ class ExamResultPdfService {
     final generatedAt =
         DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
 
-    final examNameHeaderWidget = await PdfContentRenderer.renderPlainText(
-      fonts: fonts,
-      content: data.exam.examName,
-      fontSize: 9,
-      color: PdfColors.grey700,
-      maxWidth: 400,
-    );
-
-    final institutionalHeader = await PdfLayoutWidgets.institutionalHeader(
+    final headerParts = await PdfLayoutWidgets.institutionalHeaderParts(
       fonts: fonts,
       data: data,
     );
 
-    final questionWidgets = await Future.wait(
+    final questionParts = await Future.wait(
       data.exam.questions.asMap().entries.map(
-            (entry) => PdfLayoutWidgets.questionBlock(
+            (entry) => PdfLayoutWidgets.questionBlockParts(
               fonts: fonts,
               index: entry.key,
               question: entry.value,
               userAnswer: data.answers[entry.key]?.toString(),
+              negativeMarkPerWrong: data.negativeMarkPerWrong,
             ),
           ),
     );
 
+    final flatQuestionCount =
+        questionParts.fold<int>(0, (sum, parts) => sum + parts.length);
+
+    // #region agent log
+    PdfDebugLog.log(
+      hypothesisId: 'D',
+      location: 'exam_result_pdf_service.dart:widgets-built',
+      message: 'Widgets built, starting save',
+      data: {
+        'questionCount': data.exam.questions.length,
+        'flatWidgetCount': flatQuestionCount,
+        'headerParts': headerParts.length,
+      },
+    );
+    // #endregion
+
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.fromLTRB(36, 40, 36, 48),
+        margin: const pw.EdgeInsets.fromLTRB(28, 24, 28, 28),
         theme: fonts.theme,
-        header: (context) => PdfLayoutWidgets.pageHeader(
-          fonts: fonts,
-          examNameWidget: examNameHeaderWidget,
-          pageNumber: context.pageNumber,
-          pageCount: context.pagesCount,
-        ),
         footer: (context) => PdfLayoutWidgets.pageFooter(
           fonts: fonts,
           generatedAt: generatedAt,
@@ -75,18 +88,42 @@ class ExamResultPdfService {
           pageCount: context.pagesCount,
         ),
         build: (context) => [
-          institutionalHeader,
-          pw.SizedBox(height: 18),
-          PdfLayoutWidgets.summarySection(fonts: fonts, data: data),
-          pw.SizedBox(height: 22),
-          PdfLayoutWidgets.sectionTitle(fonts, 'Question & Answer Sheet'),
+          ...headerParts,
           pw.SizedBox(height: 10),
-          ...questionWidgets,
+          ...PdfLayoutWidgets.summarySectionParts(fonts: fonts, data: data),
+          pw.SizedBox(height: 12),
+          PdfLayoutWidgets.sectionTitle(fonts, 'Question & Answer Sheet'),
+          pw.SizedBox(height: 6),
+          ...questionParts.expand((parts) => parts),
         ],
       ),
     );
 
-    return pdf.save();
+    try {
+      final bytes = await pdf.save();
+      // #region agent log
+      PdfDebugLog.log(
+        hypothesisId: 'ALL',
+        location: 'exam_result_pdf_service.dart:save-ok',
+        message: 'PDF save succeeded',
+        data: {'byteLength': bytes.length},
+      );
+      // #endregion
+      return bytes;
+    } catch (e, st) {
+      // #region agent log
+      PdfDebugLog.log(
+        hypothesisId: 'ALL',
+        location: 'exam_result_pdf_service.dart:save-fail',
+        message: 'PDF save failed',
+        data: {
+          'error': e.toString(),
+          'stack': st.toString().split('\n').take(8).join(' | '),
+        },
+      );
+      // #endregion
+      rethrow;
+    }
   }
 
   static Future<void> printPdf(ExamResultPdfData data) async {

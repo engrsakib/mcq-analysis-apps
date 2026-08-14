@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:screenshot/screenshot.dart';
 
 import '../../../../core/utils/math_content_utils.dart';
+import 'pdf_image_embed.dart';
 
 /// Renders Bangla text via Flutter [Text] + SolaimanLipi and captures PNG bytes.
 ///
@@ -19,7 +20,7 @@ class PdfBanglaTextCapture {
   static Future<Uint8List?> capture(
     String text, {
     double maxWidth = 520,
-    double fontSize = 14,
+    double fontSize = 10,
     PdfColor color = PdfColors.black,
     Color backgroundColor = Colors.white,
     bool emphasize = false,
@@ -38,10 +39,12 @@ class PdfBanglaTextCapture {
         Directionality(
           textDirection: TextDirection.ltr,
           child: Material(
-            color: backgroundColor,
+            type: MaterialType.transparency,
+            color: Colors.transparent,
             child: Container(
+              color: Colors.transparent,
               constraints: BoxConstraints(maxWidth: maxWidth),
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+              padding: EdgeInsets.zero,
               child: Text(
                 text,
                 textAlign: textAlign,
@@ -50,14 +53,14 @@ class PdfBanglaTextCapture {
                   fontSize: fontSize,
                   color: _toFlutterColor(color),
                   fontWeight: emphasize ? FontWeight.w600 : FontWeight.normal,
-                  height: 1.35,
+                  height: 1.15,
                 ),
               ),
             ),
           ),
         ),
         delay: const Duration(milliseconds: 20),
-        pixelRatio: 2.0,
+        pixelRatio: PdfImageEmbed.capturePixelRatio,
       );
 
       _cache[key] = png;
@@ -70,11 +73,12 @@ class PdfBanglaTextCapture {
   static Future<pw.Widget?> textToPdfImage(
     String text, {
     double maxWidth = 520,
-    double fontSize = 14,
+    double fontSize = 10,
     PdfColor color = PdfColors.black,
     Color backgroundColor = Colors.white,
     bool emphasize = false,
     pw.TextAlign align = pw.TextAlign.start,
+    double? maxHeight,
   }) async {
     final png = await capture(
       text,
@@ -86,7 +90,7 @@ class PdfBanglaTextCapture {
       textAlign: _toFlutterAlign(align),
     );
     if (png == null) return null;
-    return pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.contain);
+    return PdfImageEmbed.fromPng(png, maxWidth: maxWidth, maxHeight: maxHeight);
   }
 
   static Color _toFlutterColor(PdfColor color) {

@@ -71,12 +71,13 @@ class PdfMathRenderer {
   static Future<pw.Widget> render({
     required PdfFontRegistry fonts,
     required String content,
-    double fontSize = 11,
+    double fontSize = 10,
     PdfColor color = PdfColors.black,
     bool emphasize = false,
     pw.TextAlign align = pw.TextAlign.start,
     double maxWidth = 520,
-    Color backgroundColor = Colors.white,
+    double? maxHeight,
+    Color backgroundColor = Colors.transparent,
   }) {
     return PdfContentRenderer.render(
       fonts: fonts,
@@ -87,6 +88,31 @@ class PdfMathRenderer {
       emphasize: emphasize,
       align: align,
       maxWidth: maxWidth,
+      maxHeight: maxHeight,
+    );
+  }
+
+  static Future<List<pw.Widget>> renderParts({
+    required PdfFontRegistry fonts,
+    required String content,
+    double fontSize = 10,
+    PdfColor color = PdfColors.black,
+    bool emphasize = false,
+    pw.TextAlign align = pw.TextAlign.start,
+    double maxWidth = 520,
+    double? maxHeight,
+    Color backgroundColor = Colors.transparent,
+  }) {
+    return PdfContentRenderer.renderParts(
+      fonts: fonts,
+      content: content,
+      fontSize: fontSize,
+      color: color,
+      backgroundColor: backgroundColor,
+      emphasize: emphasize,
+      align: align,
+      maxWidth: maxWidth,
+      maxHeight: maxHeight,
     );
   }
 }

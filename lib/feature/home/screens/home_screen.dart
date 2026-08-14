@@ -12,6 +12,7 @@ import 'package:mcqanalysis/feature/notifications/screens/notification_screen.da
 import 'package:mcqanalysis/feature/search/screens/global_search_screen.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
+import '../../../core/utils/date_time_utils.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../exam/controllers/exam_controller.dart';
 import '../../exam/models/exam_list_model.dart';
@@ -332,7 +333,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           Row(
             children: [
-              _sectionHeader('Subjective Practice', Icons.menu_book_outlined),
+              _sectionHeader('Subjective Model Test', Icons.menu_book_outlined),
               const Spacer(),
               TextButton(
                 onPressed: () {
@@ -352,7 +353,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
               child: Text(
-                'No subjective exams yet. Open Practice from the menu to browse subjects.',
+                'No subjective model tests yet. Open Subjective Model Test from the menu to browse subjects.',
                 style: TextStyle(
                   color: Colors.grey.shade600,
                   fontSize: 13.sp,
@@ -381,8 +382,8 @@ class _HomeScreenState extends State<HomeScreen> {
       itemCount: exams.length,
       itemBuilder: (_, index, realIndex) {
         final exam = exams[index];
-        final formattedDate = DateFormat('dd MMM yyyy').format(exam.examDateTime);
-        final formattedTime = DateFormat('hh:mm a').format(exam.examDateTime);
+        final formattedDate = DateTimeUtils.formatDate(exam.examDateTime);
+        final formattedTime = DateTimeUtils.formatTime(exam.examDateTime);
 
         // Exam state for action button and badges
         final isLive = exam.isCurrentlyLive;
@@ -708,6 +709,7 @@ class _HomeScreenState extends State<HomeScreen> {
             options: CarouselOptions(
               height: 200.h,
               autoPlay: true,
+              autoPlayInterval: const Duration(seconds: 2),
               viewportFraction: 0.7,
               enlargeCenterPage: true,
             ),
@@ -844,6 +846,7 @@ class _HomeScreenState extends State<HomeScreen> {
             options: CarouselOptions(
               height: 290.h,
               autoPlay: true,
+              autoPlayInterval: const Duration(seconds: 2),
               viewportFraction: 0.7,
               enlargeCenterPage: true,
             ),

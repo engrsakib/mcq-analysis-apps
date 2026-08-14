@@ -13,6 +13,7 @@ import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../exam/screens/exam_screen.dart';
 import '../../home/screens/study_plan_screen.dart';
 import '../../initial/controllers/initial_controller.dart';
+import '../../announcements/screens/announcement_archive_screen.dart';
 import '../controllers/user_info_controller.dart';
 import '../widgets/profile_sheet.dart';
 
@@ -69,9 +70,11 @@ class SettingsScreen extends StatelessWidget {
         centerTitle: true,
         automaticallyImplyLeading: false,
       ),
-      body: Padding(
+      body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
         padding: EdgeInsets.all(DynamicSize.large()),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Profile Tile
             Obx(
@@ -209,6 +212,58 @@ class SettingsScreen extends StatelessWidget {
             Container(
               padding: EdgeInsets.symmetric(vertical: DynamicSize.small()),
               decoration: BoxDecoration(
+                color: const Color(0xFFE65100),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFFE65100).withOpacity(0.25),
+                  width: 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: SColor.primary.withOpacity(0.05),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.campaign_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                ),
+                title: Text(
+                  'Announcements',
+                  style: STextTheme.buttonTextStyle(),
+                ),
+                subtitle: Text(
+                  'View all announcements',
+                  style: STextTheme.subHeadLine().copyWith(
+                    fontSize: 12,
+                    color: SColor.background,
+                  ),
+                ),
+                trailing: Icon(
+                  Icons.arrow_forward_ios,
+                  size: 16,
+                  color: SColor.background,
+                ),
+                onTap: () => Get.to(() => const AnnouncementArchiveScreen()),
+              ),
+            ),
+
+            SizedBox(height: DynamicSize.small(),),
+
+            Container(
+              padding: EdgeInsets.symmetric(vertical: DynamicSize.small()),
+              decoration: BoxDecoration(
                 color: SColor.secondary,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: SColor.primaryLight.withOpacity(0.25), width: 1),
@@ -254,11 +309,11 @@ class SettingsScreen extends StatelessWidget {
                   child: const Icon(Icons.fact_check_rounded, color: Colors.white, size: 24),
                 ),
                 title: Text(
-                  'Subjective Practice',
+                  'Subjective Model Test',
                   style: STextTheme.buttonTextStyle(),
                 ),
                 subtitle: Text(
-                  'Practice Bangla, English, Math, GK, Science & ICT',
+                  'Bangla, English, Math, GK, Science & ICT model tests',
                   style: STextTheme.subHeadLine().copyWith(fontSize: 12, color: SColor.background),
                 ),
                 trailing: Icon(Icons.arrow_forward_ios, size: 16, color: SColor.background),
@@ -270,7 +325,7 @@ class SettingsScreen extends StatelessWidget {
             ),
 
 
-            Spacer(),
+            SizedBox(height: DynamicSize.medium()),
 
             ListTile(
               onTap: () async {
@@ -345,6 +400,7 @@ class SettingsScreen extends StatelessWidget {
             SizedBox(height: DynamicSize.small()),
 
             _buildLogoutButton(),
+            SizedBox(height: DynamicSize.small()),
           ],
         ),
       ),

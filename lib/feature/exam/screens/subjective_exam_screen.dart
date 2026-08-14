@@ -55,11 +55,11 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
     return Scaffold(
       backgroundColor: SColor.surface ?? Colors.grey.shade100,
       appBar: widget.isGoBack
-          ? SAppBar(title: 'Subjective Practice')
+          ? SAppBar(title: 'Subjective Model Test')
           : AppBar(
               backgroundColor: SColor.primary,
               title: Text(
-                'Subjective Practice',
+                'Subjective Model Test',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 20.sp,
@@ -89,7 +89,7 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
                         examController.searchExams(value);
                       },
                       decoration: InputDecoration(
-                        hintText: 'Search subjective exams...',
+                        hintText: 'Search subjective model tests...',
                         border: InputBorder.none,
                         prefixIcon: Icon(Icons.search, color: SColor.primary),
                         suffixIcon: _searchQuery.isNotEmpty
@@ -115,7 +115,7 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  '${filteredExams.length} Subjective Exams Available',
+                  '${filteredExams.length} Subjective Model Tests Available',
                   style: TextStyle(
                     color: Colors.grey.shade700,
                     fontWeight: FontWeight.w500,
@@ -402,7 +402,7 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
           Icon(Icons.menu_book_outlined, size: 80.r, color: Colors.grey.shade300),
           SizedBox(height: 16.h),
           Text(
-            'No Subjective Exams Found',
+            'No Subjective Model Tests Found',
             style: STextTheme.subHeadLine().copyWith(
               fontSize: 18.sp,
               color: Colors.grey.shade700,

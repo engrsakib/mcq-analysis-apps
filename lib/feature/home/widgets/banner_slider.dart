@@ -27,7 +27,7 @@ class _BannerSliderState extends State<BannerSlider> {
   }
 
   void _startAutoScroll() {
-    _timer = Timer.periodic(const Duration(seconds: 3), (Timer timer) {
+    _timer = Timer.periodic(const Duration(seconds: 2), (Timer timer) {
       if (_bannerController.hasClients) {
         if (_currentBannerIndex < bannerImages.length - 1) {
           _currentBannerIndex++;

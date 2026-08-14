@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../announcements/controllers/announcement_controller.dart';
 
 class InitialController extends GetxController {
   final PageController pageController = PageController();
@@ -36,6 +37,14 @@ class InitialController extends GetxController {
 
   void closeLeaderboard() {
     showLeaderboard.value = false;
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
+    if (Get.isRegistered<AnnouncementController>()) {
+      AnnouncementController.to.checkAndShowUnreadModal();
+    }
   }
 
   @override

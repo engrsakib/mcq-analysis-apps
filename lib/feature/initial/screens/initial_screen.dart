@@ -9,10 +9,12 @@ import '../../home/screens/study_plan_screen.dart';
 import '../widgets/more_tab_shell.dart';
 import '../controllers/initial_controller.dart';
 import '../../exam/controllers/subjective_exams_controller.dart';
+import '../../announcements/controllers/announcement_controller.dart';
 
 class InitialScreen extends StatelessWidget {
   InitialScreen({super.key}) {
     Get.put(SubjectiveExamsController());
+    Get.put(AnnouncementController());
   }
 
   final InitialController controller = Get.put(InitialController());
@@ -29,7 +31,7 @@ class InitialScreen extends StatelessWidget {
   final List<NavigationItem> _navigationItems = const [
     NavigationItem(icon: Icons.home_rounded, label: 'Home'),
     NavigationItem(icon: Icons.quiz_rounded, label: 'Exam'),
-    NavigationItem(icon: Icons.fact_check_rounded, label: 'Practice'),
+    NavigationItem(icon: Icons.fact_check_rounded, label: 'Sub. Model Test'),
     NavigationItem(icon: Icons.menu_book, label: 'Study Plan'),
     NavigationItem(icon: Icons.video_library_rounded, label: 'Guidance'),
     NavigationItem(icon: Icons.apps_rounded, label: 'More'),

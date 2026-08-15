@@ -854,8 +854,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 _sectionHeader('Book Recommendations', Icons.menu_book),
                 const Spacer(),
                 TextButton(
-                  onPressed: (){
-                    _launchURL('https://www.rokomari.com/book/author/69669/gazi-mizanur-rahman-bcs');
+                  onPressed: () {
+                    Get.find<InitialController>().onTap(InitialController.booksTabIndex);
                   },
                   child: const Text('See All'),
                 ),
@@ -876,8 +876,8 @@ class _HomeScreenState extends State<HomeScreen> {
               _sectionHeader('Book Recommendations', Icons.menu_book),
               const Spacer(),
               TextButton(
-                onPressed: (){
-                  _launchURL('https://www.rokomari.com/book/author/69669/gazi-mizanur-rahman-bcs');
+                onPressed: () {
+                  Get.find<InitialController>().onTap(InitialController.booksTabIndex);
                 },
                 child: const Text('See All'),
               ),

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/SColor.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
+import '../../exam/screens/exam_screen.dart';
 import '../../initial/controllers/initial_controller.dart';
 
 class BannerSlider extends StatefulWidget {
@@ -56,7 +57,7 @@ class _BannerSliderState extends State<BannerSlider> {
     switch (index) {
       case 0:
         if (Get.isRegistered<InitialController>()) {
-          Get.find<InitialController>().onTap(1);
+          Get.to(() => const ExamScreen());
         } else {
           SSnackbar.showError('Exam screen is unavailable right now.');
         }
@@ -64,7 +65,7 @@ class _BannerSliderState extends State<BannerSlider> {
       case 1:
         if (Get.isRegistered<InitialController>()) {
           Get.find<InitialController>()
-              .onTap(InitialController.practiceTabIndex);
+              .onTap(InitialController.examTabIndex);
         } else {
           SSnackbar.showError('Subjective exams screen is unavailable right now.');
         }

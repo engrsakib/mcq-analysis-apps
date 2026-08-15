@@ -282,7 +282,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 trailing: Icon(Icons.arrow_forward_ios, size: 16, color: SColor.background),
                 onTap: () {
-                  Get.find<InitialController>().onTap(1);
+                  Get.to(() => const ExamScreen());
                 },
               ),
             ),
@@ -319,7 +319,7 @@ class SettingsScreen extends StatelessWidget {
                 trailing: Icon(Icons.arrow_forward_ios, size: 16, color: SColor.background),
                 onTap: () {
                   Get.find<InitialController>()
-                      .onTap(InitialController.practiceTabIndex);
+                      .onTap(InitialController.examTabIndex);
                 },
               ),
             ),

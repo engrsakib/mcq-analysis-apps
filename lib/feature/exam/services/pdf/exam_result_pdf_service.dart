@@ -7,11 +7,11 @@ import 'package:printing/printing.dart';
 
 import 'exam_result_pdf_data.dart';
 import 'pdf_bangla_text_capture.dart';
-import 'pdf_content_renderer.dart';
 import 'pdf_debug_log.dart';
 import 'pdf_font_registry.dart';
 import 'pdf_layout_widgets.dart';
 import 'pdf_math_image_capture.dart';
+import 'pdf_two_column_layout.dart';
 
 /// Orchestrates exam result PDF generation, printing, and sharing.
 class ExamResultPdfService {
@@ -43,25 +43,15 @@ class ExamResultPdfService {
     final generatedAt =
         DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
 
-    final headerParts = await PdfLayoutWidgets.institutionalHeaderParts(
+    final headerParts = await PdfTwoColumnLayout.examReportHeaderParts(
       fonts: fonts,
       data: data,
     );
 
-    final questionParts = await Future.wait(
-      data.exam.questions.asMap().entries.map(
-            (entry) => PdfLayoutWidgets.questionBlockParts(
-              fonts: fonts,
-              index: entry.key,
-              question: entry.value,
-              userAnswer: data.answers[entry.key]?.toString(),
-              negativeMarkPerWrong: data.negativeMarkPerWrong,
-            ),
-          ),
+    final questionSheet = await PdfTwoColumnLayout.buildQuestionSheet(
+      fonts: fonts,
+      data: data,
     );
-
-    final flatQuestionCount =
-        questionParts.fold<int>(0, (sum, parts) => sum + parts.length);
 
     // #region agent log
     PdfDebugLog.log(
@@ -70,7 +60,7 @@ class ExamResultPdfService {
       message: 'Widgets built, starting save',
       data: {
         'questionCount': data.exam.questions.length,
-        'flatWidgetCount': flatQuestionCount,
+        'questionSheetWidgets': questionSheet.length,
         'headerParts': headerParts.length,
       },
     );
@@ -89,12 +79,8 @@ class ExamResultPdfService {
         ),
         build: (context) => [
           ...headerParts,
-          pw.SizedBox(height: 10),
-          ...PdfLayoutWidgets.summarySectionParts(fonts: fonts, data: data),
           pw.SizedBox(height: 12),
-          PdfLayoutWidgets.sectionTitle(fonts, 'Question & Answer Sheet'),
-          pw.SizedBox(height: 6),
-          ...questionParts.expand((parts) => parts),
+          ...questionSheet,
         ],
       ),
     );

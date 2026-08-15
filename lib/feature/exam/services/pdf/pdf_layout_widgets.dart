@@ -332,6 +332,12 @@ class PdfLayoutWidgets {
     );
   }
 
+  static pw.Widget negativeMarkingSection({
+    required PdfFontRegistry fonts,
+    required ExamResultPdfData data,
+  }) =>
+      _negativeMarkingSection(fonts: fonts, data: data);
+
   static pw.Widget _negativeMarkingSection({
     required PdfFontRegistry fonts,
     required ExamResultPdfData data,

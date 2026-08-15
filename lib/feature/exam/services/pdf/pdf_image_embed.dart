@@ -97,6 +97,9 @@ class PdfImageEmbed {
       widthPt = widthPt * scale;
     }
 
+    widthPt = widthPt.clamp(1.0, 2000.0);
+    heightPt = heightPt.clamp(1.0, 2000.0);
+
     return pw.Image(
       pw.MemoryImage(png, dpi: 72.0 * pixelRatio),
       width: widthPt,
@@ -111,17 +114,21 @@ class PdfImageEmbed {
     required double maxWidth,
     required double maxHeight,
   }) {
+    final safeMaxWidth = maxWidth.clamp(1.0, 2000.0);
+    final safeMaxHeight = maxHeight.clamp(1.0, 2000.0);
+
     return pw.Container(
+      width: safeMaxWidth,
       constraints: pw.BoxConstraints(
-        maxWidth: maxWidth,
-        maxHeight: maxHeight,
+        minWidth: 1,
+        minHeight: 1,
+        maxWidth: safeMaxWidth,
+        maxHeight: safeMaxHeight,
       ),
-      child: pw.FittedBox(
-        alignment: pw.Alignment.centerLeft,
+      alignment: pw.Alignment.centerLeft,
+      child: pw.Image(
+        pw.MemoryImage(png, dpi: 72.0 * pixelRatio),
         fit: pw.BoxFit.contain,
-        child: pw.Image(
-          pw.MemoryImage(png, dpi: 72.0 * pixelRatio),
-        ),
       ),
     );
   }

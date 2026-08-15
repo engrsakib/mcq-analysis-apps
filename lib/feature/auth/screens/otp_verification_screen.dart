@@ -3,7 +3,6 @@ import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pinput/pinput.dart';
-import 'package:sms_autofill/sms_autofill.dart';
 import '../../../core/const/string_const/image_path.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
@@ -18,8 +17,7 @@ class OtpVerificationScreen extends StatefulWidget {
   State<OtpVerificationScreen> createState() => _OtpVerificationScreenState();
 }
 
-class _OtpVerificationScreenState extends State<OtpVerificationScreen>
-    with CodeAutoFill {
+class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   late final ForgotPasswordController controller;
 
   @override
@@ -31,26 +29,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         Get.offNamed(RouteNames.mailVerification);
       });
-      return;
     }
-
-    listenForCode();
-    SmsAutoFill().getAppSignature.then((_) {});
-  }
-
-  @override
-  void codeUpdated() {
-    final receivedCode = code;
-    if (receivedCode == null || receivedCode.length != 6) return;
-
-    controller.otpController.text = receivedCode;
-    controller.verifyOtp(receivedCode);
-  }
-
-  @override
-  void dispose() {
-    cancel();
-    super.dispose();
   }
 
   PinTheme _pinTheme() {

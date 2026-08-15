@@ -19,6 +19,7 @@ import '../../exam/controllers/exam_controller.dart';
 import '../../exam/models/exam_list_model.dart';
 import '../../exam/controllers/subjective_exams_controller.dart';
 import '../../exam/screens/exam_screen.dart';
+import '../../exam/screens/subjective_exam_screen.dart';
 import '../../exam/screens/exam_taking_screen.dart';
 import '../../exam/utils/exam_navigation_helper.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -34,6 +35,7 @@ import '../widgets/study_plan_card.dart';
 import '../widgets/exam_solution_card.dart';
 import '../../exam-routine/controllers/exam_routine_controller.dart';
 import '../../exam-routine/widgets/exam_routine_section.dart';
+import '../../exam/utils/exam_sort_utils.dart';
 import '../../initial/controllers/initial_controller.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -299,13 +301,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _previousExamsSection() {
     return Obx(() {
-      final exams = examController.examList
-          .where(
-            (exam) =>
-                exam.isModelTest &&
-                (exam.isCompleted || exam.isSubmitted),
-          )
-          .toList();
+      final exams = sortExamsDescending(
+        examController.examList
+            .where((exam) => exam.isPreviousExam)
+            .toList(),
+      );
 
       if (exams.isEmpty) return const SizedBox.shrink();
 
@@ -317,7 +317,9 @@ class _HomeScreenState extends State<HomeScreen> {
               _sectionHeader('Previous Exams', Icons.quiz),
               const Spacer(),
               TextButton(
-                onPressed: () => Get.to(() => const ExamScreen()),
+                onPressed: () => Get.to(
+                  () => const ExamScreen(previousExamsOnly: true),
+                ),
                 child: const Text('See All'),
               ),
             ],
@@ -342,8 +344,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const Spacer(),
               TextButton(
                 onPressed: () {
-                  Get.find<InitialController>()
-                      .onTap(InitialController.practiceTabIndex);
+                  Get.to(() => const SubjectiveExamScreen());
                 },
                 child: const Text('See All'),
               ),
@@ -666,7 +667,7 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Row(
           children: [
-            _sectionHeader('Exam Solution', Icons.assignment_turned_in_outlined),
+            _sectionHeader('Model Test Solution', Icons.assignment_turned_in_outlined),
             const Spacer(),
             TextButton(
               onPressed: () => Get.to(ExamSolutionScreen()),

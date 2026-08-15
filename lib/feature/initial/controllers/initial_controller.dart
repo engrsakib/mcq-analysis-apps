@@ -8,7 +8,6 @@ class InitialController extends GetxController {
   var showLeaderboard = false.obs;
 
   static const int examTabIndex = 1;
-  static const int practiceTabIndex = examTabIndex;
   static const int booksTabIndex = 3;
   static const int moreTabIndex = 4;
 

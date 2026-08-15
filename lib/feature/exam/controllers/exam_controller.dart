@@ -11,6 +11,7 @@ import '../models/exam_model.dart';
 import '../models/exam_list_model.dart';
 import '../screens/exam_result_screen.dart';
 import '../utils/exam_score_calculator.dart';
+import '../utils/exam_sort_utils.dart';
 
 class ExamController extends GetxController {
   ExamModel? exam;
@@ -86,7 +87,9 @@ class ExamController extends GetxController {
 
         // ২. আপনার JSON অনুযায়ী ডাটা আছে model -> data -> examList (বা data) এর ভেতর
         if (examModel.data != null && examModel.data!.examList != null) {
-          upcomingExams.assignAll(examModel.data!.examList!);
+          upcomingExams.assignAll(
+            sortUpcomingExamsDescending(examModel.data!.examList!),
+          );
           print('Upcoming exams fetched: ${upcomingExams.length}');
         }
       } else {
@@ -111,8 +114,9 @@ class ExamController extends GetxController {
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
         final List data = responseData['data']['data'] ?? [];
-        liveExams.value =
-            data.map((e) => ExamListModel.fromJson(e)).toList();
+        liveExams.value = sortExamsDescending(
+          data.map((e) => ExamListModel.fromJson(e)).toList(),
+        );
         print('Live exams fetched: ${liveExams.length}');
       } else {
         liveExams.clear();

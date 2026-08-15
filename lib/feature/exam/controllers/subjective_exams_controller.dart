@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../../core/network/api_client.dart';
 import '../models/exam_list_model.dart';
+import '../utils/exam_sort_utils.dart';
 
 class SubjectiveExamsController extends GetxController {
   RxBool isLoading = false.obs;
@@ -36,10 +37,12 @@ class SubjectiveExamsController extends GetxController {
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
         final List data = responseData['data']['data'];
-        examList.value = data
-            .map((e) => ExamListModel.fromJson(e))
-            .where((exam) => exam.isSubjectiveExam)
-            .toList();
+        examList.value = sortExamsDescending(
+          data
+              .map((e) => ExamListModel.fromJson(e))
+              .where((exam) => exam.isSubjectiveExam)
+              .toList(),
+        );
       } else {
         examList.clear();
       }
@@ -74,12 +77,12 @@ class SubjectiveExamsController extends GetxController {
       exams = exams.where((exam) => selected.contains(exam.subject)).toList();
     }
 
-    return exams;
+    return sortExamsDescending(exams);
   }
 
   List<ExamListModel> get homePreviewExams {
-    final exams = examList.where((exam) => exam.isSubjectiveExam).toList()
-      ..sort((a, b) => b.examDateTime.compareTo(a.examDateTime));
-    return exams.take(5).toList();
+    return sortExamsDescending(
+      examList.where((exam) => exam.isSubjectiveExam).toList(),
+    ).take(5).toList();
   }
 }

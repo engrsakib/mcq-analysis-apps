@@ -9,11 +9,17 @@ import '../../../core/utils/date_time_utils.dart';
 import '../controllers/exams_controller.dart';
 import '../models/exam_list_model.dart';
 import '../utils/exam_navigation_helper.dart';
+import '../utils/exam_sort_utils.dart';
 
 class ExamScreen extends StatefulWidget {
   final bool isGoBack;
+  final bool previousExamsOnly;
 
-  const ExamScreen({super.key, this.isGoBack = true});
+  const ExamScreen({
+    super.key,
+    this.isGoBack = true,
+    this.previousExamsOnly = false,
+  });
 
   @override
   State<ExamScreen> createState() => _ExamScreenState();
@@ -33,28 +39,42 @@ class _ExamScreenState extends State<ExamScreen> {
   }
 
   List<ExamListModel> get filteredExams {
-    final modelTestExams =
-        examController.examList.where((exam) => exam.isModelTest).toList();
+    var exams = examController.examList.where((exam) => exam.isModelTest);
 
-    if (_searchQuery.isEmpty) {
-      return modelTestExams;
+    if (widget.previousExamsOnly) {
+      exams = exams.where((exam) => exam.isPreviousExam);
     }
 
-    return modelTestExams.where((exam) {
-      return exam.examName.toLowerCase().contains(_searchQuery.toLowerCase());
-    }).toList();
+    final modelTestExams = exams.toList();
+
+    if (_searchQuery.isEmpty) {
+      return sortExamsDescending(modelTestExams);
+    }
+
+    return sortExamsDescending(
+      modelTestExams.where((exam) {
+        return exam.examName.toLowerCase().contains(_searchQuery.toLowerCase());
+      }).toList(),
+    );
   }
+
+  String get _screenTitle =>
+      widget.previousExamsOnly ? 'Previous Exams' : 'Exams';
+
+  String get _countLabel => widget.previousExamsOnly
+      ? '${filteredExams.length} Previous Exam${filteredExams.length == 1 ? '' : 's'}'
+      : '${filteredExams.length} Exams Available';
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: SColor.surface ?? Colors.grey.shade100,
       appBar: widget.isGoBack
-          ? SAppBar(title: 'Exams')
+          ? SAppBar(title: _screenTitle)
           : AppBar(
               backgroundColor: SColor.primary,
               title: Text(
-                'Exams',
+                _screenTitle,
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 20.sp,
@@ -109,7 +129,7 @@ class _ExamScreenState extends State<ExamScreen> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  '${filteredExams.length} Exams Available',
+                  _countLabel,
                   style: TextStyle(
                     color: Colors.grey.shade700,
                     fontWeight: FontWeight.w500,
@@ -433,7 +453,9 @@ class _ExamScreenState extends State<ExamScreen> {
           SizedBox(height: 16.h),
 
           Text(
-            'No Exams Found',
+            widget.previousExamsOnly
+                ? 'No Previous Exams Found'
+                : 'No Exams Found',
             style: STextTheme.subHeadLine().copyWith(
               fontSize: 18.sp,
               color: Colors.grey.shade700,
@@ -443,7 +465,9 @@ class _ExamScreenState extends State<ExamScreen> {
           SizedBox(height: 8.h),
 
           Text(
-            'Please check again later',
+            widget.previousExamsOnly
+                ? 'Completed or submitted exams will appear here'
+                : 'Please check again later',
             style: TextStyle(color: Colors.grey.shade500),
           ),
         ],

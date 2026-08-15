@@ -22,7 +22,7 @@ class ExamSolutionScreen extends StatelessWidget {
           ? AppBar(
               backgroundColor: SColor.primary,
               title: Text(
-                'Exam Solutions',
+                'Model Test Solutions',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 20.sp,
@@ -35,7 +35,7 @@ class ExamSolutionScreen extends StatelessWidget {
           : AppBar(
               backgroundColor: SColor.primary,
               title: Text(
-                'Exam Solutions',
+                'Model Test Solutions',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 20.sp,
@@ -50,7 +50,7 @@ class ExamSolutionScreen extends StatelessWidget {
         child: Column(
           children: [
             STextField(
-              labelText: 'Search Exam Solution',
+              labelText: 'Search Model Test Solution',
               hintText: 'Enter solution name',
               onChanged: (val) => controller.searchExamSolutions(val),
             ),
@@ -61,7 +61,7 @@ class ExamSolutionScreen extends StatelessWidget {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (controller.examSolutions.isEmpty) {
-                  return const Center(child: Text('No exam solutions found'));
+                  return const Center(child: Text('No model test solutions found'));
                 }
                 return ListView.builder(
                   itemCount: controller.examSolutions.length,
@@ -76,7 +76,7 @@ class ExamSolutionScreen extends StatelessWidget {
                         } else {
                           Get.snackbar(
                             'Error',
-                            'Cannot open exam solution link',
+                            'Cannot open model test solution link',
                           );
                         }
                       },

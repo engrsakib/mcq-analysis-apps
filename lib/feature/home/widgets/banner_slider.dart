@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../exam/screens/exam_screen.dart';
+import '../../exam/screens/subjective_exam_screen.dart';
 import '../../initial/controllers/initial_controller.dart';
 
 class BannerSlider extends StatefulWidget {
@@ -57,18 +58,13 @@ class _BannerSliderState extends State<BannerSlider> {
     switch (index) {
       case 0:
         if (Get.isRegistered<InitialController>()) {
-          Get.to(() => const ExamScreen());
+          Get.find<InitialController>().onTap(InitialController.examTabIndex);
         } else {
-          SSnackbar.showError('Exam screen is unavailable right now.');
+          Get.to(() => const ExamScreen());
         }
         break;
       case 1:
-        if (Get.isRegistered<InitialController>()) {
-          Get.find<InitialController>()
-              .onTap(InitialController.examTabIndex);
-        } else {
-          SSnackbar.showError('Subjective exams screen is unavailable right now.');
-        }
+        Get.to(() => const SubjectiveExamScreen());
         break;
       case 2:
         final uri = Uri.tryParse(_thirdBannerUrl);

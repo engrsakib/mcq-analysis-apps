@@ -63,7 +63,7 @@ class LiveExamSection extends StatelessWidget {
                     SizedBox(width: 12.w),
                     Expanded(
                       child: Text(
-                        'Live exam is currently unavailable',
+                        'No Live Exam is currently available',
                         style: TextStyle(
                           color: Colors.grey.shade600,
                           fontSize: 13.sp,

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'dart:convert';
 import '../../../core/network/api_client.dart';
 import '../models/exam_list_model.dart';
+import '../utils/exam_sort_utils.dart';
 
 class ExamsController extends GetxController {
 
@@ -36,7 +37,9 @@ class ExamsController extends GetxController {
       if(response.statusCode == 200){
         final responseData = jsonDecode(response.body);
         List data = responseData['data']['data'];
-        examList.value = data.map((e) => ExamListModel.fromJson(e)).toList();
+        examList.value = sortExamsDescending(
+          data.map((e) => ExamListModel.fromJson(e)).toList(),
+        );
         print('Fetched ${examList.length} exams.');
       } else {
         examList.clear();

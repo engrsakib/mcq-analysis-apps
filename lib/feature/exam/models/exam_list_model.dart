@@ -42,6 +42,9 @@ class ExamListModel {
 
   bool get isSubjectiveExam => !isModelTest;
 
+  bool get isPreviousExam =>
+      isModelTest && (isCompleted || isSubmitted);
+
   factory ExamListModel.fromJson(Map<String, dynamic> json) {
     return ExamListModel(
       id: json['_id'] ?? '',

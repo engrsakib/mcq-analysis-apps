@@ -43,10 +43,22 @@ class MathContentUtils {
   static bool hasMixedScripts(String text) =>
       containsBangla(text) && _latinPattern.hasMatch(text);
 
+  static final RegExp _fillInBlankPattern = RegExp(r'_{2,}');
+
+  /// Fill-in-the-blank markers such as `___` (not LaTeX subscripts like `x_2`).
+  static bool containsFillInBlankMarkers(String text) =>
+      _fillInBlankPattern.hasMatch(text);
+
   static bool _hasExplicitLatex(String trimmed) {
-    return _latexCommandPattern.hasMatch(trimmed) ||
-        _latexDelimiterPattern.hasMatch(trimmed) ||
-        RegExp(r'[\^_]').hasMatch(trimmed);
+    if (_latexCommandPattern.hasMatch(trimmed) ||
+        _latexDelimiterPattern.hasMatch(trimmed)) {
+      return true;
+    }
+
+    if (trimmed.contains('^')) return true;
+
+    // Subscript underscore (e.g. x_2), not fill-in-blank runs (___).
+    return RegExp(r'(?<!_)_(?!_)\w').hasMatch(trimmed);
   }
 
   static bool _isEquationHeuristic(String trimmed) {
@@ -100,7 +112,7 @@ class MathContentUtils {
     var value = _standardizeInlineDelimiters(normalizeLatex(input));
     if (value.isEmpty) return [];
 
-    value = value.replaceAll(r'\_', ' ').replaceAll(RegExp(r'[ \t]+'), ' ').trim();
+    value = value.replaceAll(r'\_', '_');
     if (value.isEmpty) return [];
 
     // Pure Bengali / Unicode equation — render entirely as Flutter Text.
@@ -344,12 +356,78 @@ class MathContentUtils {
     );
   }
 
+  /// Splits prose around fill-in-blank underscore runs, preserving blank tokens.
+  static List<String> splitPreservingFillInBlanks(String text) {
+    if (!containsFillInBlankMarkers(text)) return [text];
+
+    final parts = <String>[];
+    var last = 0;
+    for (final match in _fillInBlankPattern.allMatches(text)) {
+      if (match.start > last) {
+        parts.add(text.substring(last, match.start));
+      }
+      parts.add(match.group(0)!);
+      last = match.end;
+    }
+    if (last < text.length) {
+      parts.add(text.substring(last));
+    }
+    return parts;
+  }
+
+  /// Renders prose with visible underline styling for `___` blank markers.
+  static Widget buildProseText({
+    required String text,
+    required TextStyle style,
+    TextAlign textAlign = TextAlign.start,
+    bool softWrap = true,
+    int? maxLines,
+  }) {
+    final resolvedBase = resolveTextStyle(style, text);
+
+    if (!containsFillInBlankMarkers(text)) {
+      return Text(
+        text,
+        style: resolvedBase,
+        textAlign: textAlign,
+        softWrap: softWrap,
+        maxLines: maxLines,
+      );
+    }
+
+    return Text.rich(
+      TextSpan(
+        children: splitPreservingFillInBlanks(text).map((part) {
+          if (_fillInBlankPattern.hasMatch(part)) {
+            return TextSpan(
+              text: part,
+              style: resolvedBase.copyWith(
+                letterSpacing: 0.5,
+                decoration: TextDecoration.underline,
+                decorationThickness: 2.5,
+                decorationColor: resolvedBase.color,
+              ),
+            );
+          }
+
+          return TextSpan(
+            text: part,
+            style: resolveTextStyle(resolvedBase, part),
+          );
+        }).toList(),
+      ),
+      textAlign: textAlign,
+      softWrap: softWrap,
+      maxLines: maxLines,
+    );
+  }
+
   static List<String> splitLines(String content) {
     return content.split('\n').map((l) => l.trimRight()).toList();
   }
 
   static String normalizeUnicodeFormula(String text) {
-    return text.replaceAll(r'\_', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    return text.replaceAll(r'\_', '_').trim();
   }
 
   /// Converts LaTeX / hybrid math content into readable plain text for PDF export.

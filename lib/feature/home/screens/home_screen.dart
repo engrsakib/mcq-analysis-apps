@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:mcqanalysis/feature/exam/controllers/exams_controller.dart';
 import 'package:mcqanalysis/feature/home/screens/study_plan_screen.dart';
+import 'package:mcqanalysis/feature/home/screens/exam_solution_screen.dart';
 import 'package:mcqanalysis/feature/home/widgets/banner_slider.dart';
 import 'package:mcqanalysis/feature/home/widgets/facebook_page_widget.dart';
 import 'package:mcqanalysis/feature/notifications/screens/notification_screen.dart';
@@ -26,9 +27,11 @@ import '../../guidance/controllers/youtube_video_controller.dart';
 import '../../guidance/models/book_model.dart';
 import '../../guidance/models/video_link_model.dart';
 import '../controllers/study_plan_controller.dart';
+import '../controllers/exam_solution_controller.dart';
 import '../widgets/facebook_group_widget.dart';
 import '../widgets/live_exam_section.dart';
 import '../widgets/study_plan_card.dart';
+import '../widgets/exam_solution_card.dart';
 import '../../exam-routine/controllers/exam_routine_controller.dart';
 import '../../exam-routine/widgets/exam_routine_section.dart';
 import '../../initial/controllers/initial_controller.dart';
@@ -47,6 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // Controllers initialized once
   late final ExamController _examController;
   late final StudyPlanController _studyPlanController;
+  late final ExamSolutionController _examSolutionController;
   late final ExamRoutineController _examRoutineController;
   late final YoutubeVideoController _youtubeController;
   late final BooksController _booksController;
@@ -65,6 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Get.put(SubjectiveExamsController());
     _examController = Get.put(ExamController());
     _studyPlanController = Get.put(StudyPlanController());
+    _examSolutionController = Get.put(ExamSolutionController());
     _examRoutineController = Get.put(ExamRoutineController());
     _youtubeController = Get.put(YoutubeVideoController());
     _booksController = Get.put(BooksController());
@@ -656,6 +661,42 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _examSolutionSection() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            _sectionHeader('Exam Solution', Icons.assignment_turned_in_outlined),
+            const Spacer(),
+            TextButton(
+              onPressed: () => Get.to(ExamSolutionScreen()),
+              child: const Text('See All'),
+            ),
+          ],
+        ),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w),
+          child: Obx(() {
+            if (_examSolutionController.isLoading.value) {
+              return _loadingPlaceholder(80.h);
+            }
+            if (_examSolutionController.examSolutions.isEmpty) {
+              return const SizedBox.shrink();
+            }
+            return Column(
+              children: _examSolutionController.examSolutions.take(5).map((solution) {
+                return ExamSolutionCard(
+                  solution: solution,
+                  onTap: () => _launchURL(solution.examSolutionUrl),
+                );
+              }).toList(),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+
   // ─── Section: YouTube Videos ────────────────────────────────────────────────
 
   Widget _videosSection() {
@@ -1028,6 +1069,7 @@ class _HomeScreenState extends State<HomeScreen> {
             examController.getExamList(),
             subjectiveExamController.getExamList(),
             _examRoutineController.fetchHomePreview(),
+            _examSolutionController.fetchExamSolutions(),
           ]);
         },
         child: SingleChildScrollView(
@@ -1049,6 +1091,8 @@ class _HomeScreenState extends State<HomeScreen> {
               _studyPlanSection(),
               SizedBox(height: 24.h),
               _subjectivePracticeSection(),
+              SizedBox(height: 24.h),
+              _examSolutionSection(),
               SizedBox(height: 32.h),
               _booksSection(),
               SizedBox(height: 32.h),

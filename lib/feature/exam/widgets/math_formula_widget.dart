@@ -106,9 +106,9 @@ class MathFormulaWidget extends StatelessWidget {
   }
 
   Widget _buildProse(String text) {
-    return Text(
-      text,
-      style: MathContentUtils.resolveTextStyle(_baseStyle, text),
+    return MathContentUtils.buildProseText(
+      text: text,
+      style: _baseStyle,
       textAlign: textAlign,
       softWrap: true,
     );
@@ -182,11 +182,11 @@ class _HybridMathRow extends StatelessWidget {
     if (segment.isMath) {
       return _buildMathSegment(segment.content);
     }
-    return Text(
-      segment.content,
+    return MathContentUtils.buildProseText(
+      text: segment.content,
+      style: style,
       softWrap: false,
       maxLines: 1,
-      style: MathContentUtils.resolveTextStyle(style, segment.content),
     );
   }
 
@@ -242,11 +242,11 @@ class _HybridMathRow extends StatelessWidget {
         physics: const BouncingScrollPhysics(
           parent: AlwaysScrollableScrollPhysics(),
         ),
-        child: Text(
-          text,
+        child: MathContentUtils.buildProseText(
+          text: text,
+          style: textStyle,
           softWrap: false,
           maxLines: 1,
-          style: textStyle,
         ),
       ),
     );

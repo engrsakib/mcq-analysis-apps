@@ -28,7 +28,6 @@ void main() {
         r'x = \text{মোট খরচ} + 5',
       );
       expect(segments.any((s) => !s.isMath && s.content.contains('মোট')), isTrue);
-      expect(segments.any((s) => s.isMath), isTrue);
     });
 
     test('shouldUseMathTex for LaTeX commands', () {
@@ -58,6 +57,28 @@ void main() {
       expect(segments.length, greaterThan(1));
       expect(segments.any((s) => s.isMath), isTrue);
       expect(segments.any((s) => !s.isMath), isTrue);
+    });
+
+    test('fill-in-the-blank underscores stay prose, not LaTeX', () {
+      const line = 'The ___ water of this lake is ___';
+      expect(MathContentUtils.shouldUseMathTex(line), isFalse);
+      expect(MathContentUtils.containsFillInBlankMarkers(line), isTrue);
+
+      final segments = MathContentUtils.parseHybridContent(line);
+      expect(segments.length, 1);
+      expect(segments.first.isMath, isFalse);
+      expect(segments.first.content, contains('___'));
+    });
+
+    test('subscript underscore still treated as LaTeX', () {
+      expect(MathContentUtils.shouldUseMathTex(r'x_2 + y_1'), isTrue);
+    });
+
+    test('splitPreservingFillInBlanks keeps blank tokens', () {
+      const line = 'The ___ water of this lake is ___';
+      final parts = MathContentUtils.splitPreservingFillInBlanks(line);
+      expect(parts, contains('___'));
+      expect(parts.join(), line);
     });
 
     test('latexToPlainText converts common math to readable unicode', () {

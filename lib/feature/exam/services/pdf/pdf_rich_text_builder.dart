@@ -4,7 +4,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'pdf_content_parser.dart';
 import 'pdf_font_registry.dart';
 
-/// Builds native pw.Text widgets for English-only PDF lines.
+/// Builds native pw.Text widgets with script-aware font selection.
 class PdfRichTextBuilder {
   PdfRichTextBuilder._();
 
@@ -45,7 +45,8 @@ class PdfRichTextBuilder {
       return pw.Text(
         combined,
         textAlign: align,
-        style: fonts.style(
+        style: fonts.styleFor(
+          combined,
           fontSize: fontSize,
           color: color,
           emphasize: emphasize,
@@ -58,15 +59,22 @@ class PdfRichTextBuilder {
       text: pw.TextSpan(
         children: segments.map((segment) {
           final isMath = segment.kind == SegmentKind.math;
+          final text = segment.displayText;
+
           return pw.TextSpan(
-            text: segment.displayText,
-            style: fonts.style(
-              fontSize: isMath ? fontSize * 0.95 : fontSize,
-              color: color,
-              emphasize: emphasize && !isMath,
-              fontStyle:
-                  isMath ? pw.FontStyle.italic : pw.FontStyle.normal,
-            ),
+            text: text,
+            style: isMath
+                ? fonts.latinStyle(
+                    fontSize: fontSize * 0.95,
+                    color: color,
+                    fontStyle: pw.FontStyle.italic,
+                  )
+                : fonts.styleFor(
+                    text,
+                    fontSize: fontSize,
+                    color: color,
+                    emphasize: emphasize && !isMath,
+                  ),
           );
         }).toList(),
       ),

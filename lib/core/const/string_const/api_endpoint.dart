@@ -11,4 +11,7 @@ class APIEndpoin{
 
   // User //
   static const String changePassword = "user/change-password";
+  static const String forgetPasswordUser = "forget-password/user";
+  static const String otpVerify = "otp/validate/verify";
+  static const String resetPassword = "user/reset-password";
 }

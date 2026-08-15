@@ -6,7 +6,7 @@ import '../../../core/theme/text_theme.dart';
 
 class SFullBtn extends StatelessWidget {
   String text;
-  VoidCallback onPressed;
+  VoidCallback? onPressed;
   SFullBtn({
     required this.text,
     required this.onPressed,

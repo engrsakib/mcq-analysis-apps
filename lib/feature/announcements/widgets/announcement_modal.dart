@@ -19,23 +19,38 @@ class AnnouncementModal extends StatefulWidget {
 }
 
 class _AnnouncementModalState extends State<AnnouncementModal> {
-  Timer? _closeTimer;
+  static const int _closeDelaySeconds = 10;
+
+  Timer? _countdownTimer;
+  int _secondsRemaining = _closeDelaySeconds;
   bool _showCloseButton = false;
   bool _dismissing = false;
 
   @override
   void initState() {
     super.initState();
-    _closeTimer = Timer(const Duration(seconds: 10), () {
-      if (mounted) {
-        setState(() => _showCloseButton = true);
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
       }
+
+      if (_secondsRemaining <= 1) {
+        timer.cancel();
+        setState(() {
+          _secondsRemaining = 0;
+          _showCloseButton = true;
+        });
+        return;
+      }
+
+      setState(() => _secondsRemaining -= 1);
     });
   }
 
   @override
   void dispose() {
-    _closeTimer?.cancel();
+    _countdownTimer?.cancel();
     super.dispose();
   }
 
@@ -114,32 +129,51 @@ class _AnnouncementModalState extends State<AnnouncementModal> {
                 if (!_showCloseButton) ...[
                   const SizedBox(height: 12),
                   Text(
-                    'Please read the announcement. Close button will appear shortly.',
+                    'Close available in $_secondsRemaining second${_secondsRemaining == 1 ? '' : 's'}',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
                       color: Colors.grey.shade600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
               ],
             ),
           ),
-          if (_showCloseButton)
-            Positioned(
-              top: 8,
-              right: 8,
-              child: IconButton(
-                onPressed: _dismissing ? null : _onDismiss,
-                icon: _dismissing
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.close, color: Colors.red, size: 28),
-              ),
-            ),
+          Positioned(
+            top: 8,
+            right: 8,
+            child: _showCloseButton
+                ? IconButton(
+                    onPressed: _dismissing ? null : _onDismiss,
+                    icon: _dismissing
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.close, color: Colors.red, size: 28),
+                  )
+                : Container(
+                    width: 36,
+                    height: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade50,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.red.shade200),
+                    ),
+                    child: Text(
+                      '$_secondsRemaining',
+                      style: TextStyle(
+                        color: Colors.red.shade700,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+          ),
         ],
       ),
     );

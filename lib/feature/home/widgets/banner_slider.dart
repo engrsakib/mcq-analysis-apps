@@ -1,6 +1,12 @@
-import 'dart:async'; // ১. টাইমার ব্যবহারের জন্য এই প্যাকেজটি লাগবে
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '../../../core/theme/SColor.dart';
+import '../../../core/universal_widgets/s_snackbar.dart';
+import '../../initial/controllers/initial_controller.dart';
 
 class BannerSlider extends StatefulWidget {
   const BannerSlider({super.key});
@@ -19,6 +25,8 @@ class _BannerSliderState extends State<BannerSlider> {
     'assets/banner/2.png',
     'assets/banner/3.png',
   ];
+
+  static const String _thirdBannerUrl = 'https://rkmri.co/SMT300Tee5IM/';
 
   @override
   void initState() {
@@ -44,6 +52,34 @@ class _BannerSliderState extends State<BannerSlider> {
     });
   }
 
+  Future<void> _onBannerTap(int index) async {
+    switch (index) {
+      case 0:
+        if (Get.isRegistered<InitialController>()) {
+          Get.find<InitialController>().onTap(1);
+        } else {
+          SSnackbar.showError('Exam screen is unavailable right now.');
+        }
+        break;
+      case 1:
+        if (Get.isRegistered<InitialController>()) {
+          Get.find<InitialController>()
+              .onTap(InitialController.practiceTabIndex);
+        } else {
+          SSnackbar.showError('Subjective exams screen is unavailable right now.');
+        }
+        break;
+      case 2:
+        final uri = Uri.tryParse(_thirdBannerUrl);
+        if (uri != null && await canLaunchUrl(uri)) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        } else {
+          SSnackbar.showError('Could not open the link.');
+        }
+        break;
+    }
+  }
+
   @override
   void dispose() {
     _timer?.cancel();
@@ -51,65 +87,92 @@ class _BannerSliderState extends State<BannerSlider> {
     super.dispose();
   }
 
+  static const double _horizontalPadding = 16;
+  static const double _aspectRatio = 16 / 9;
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        SizedBox(
-          height: 200,
-          child: PageView.builder(
-            controller: _bannerController,
-            onPageChanged: (index) {
-              setState(() {
-                _currentBannerIndex = index;
-              });
-            },
-            itemCount: bannerImages.length,
-            itemBuilder: (context, index) {
-              return Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.grey.withOpacity(0.2),
-                      spreadRadius: 1,
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bannerWidth = constraints.maxWidth - (_horizontalPadding * 2);
+        final bannerHeight = bannerWidth / _aspectRatio;
+
+        return SizedBox(
+          width: double.infinity,
+          child: Column(
+            children: [
+              SizedBox(
+                width: double.infinity,
+                height: bannerHeight,
+                child: PageView.builder(
+                  controller: _bannerController,
+                  onPageChanged: (index) {
+                    setState(() {
+                      _currentBannerIndex = index;
+                    });
+                  },
+                  itemCount: bannerImages.length,
+                  itemBuilder: (context, index) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: _horizontalPadding,
+                      ),
+                      child: GestureDetector(
+                        onTap: () => _onBannerTap(index),
+                        child: Container(
+                          width: double.infinity,
+                          height: bannerHeight,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.grey.withOpacity(0.2),
+                                spreadRadius: 1,
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: Image.asset(
+                              bannerImages[index],
+                              width: double.infinity,
+                              height: double.infinity,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.center,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Image.asset(
-                    bannerImages[index],
-                    fit: BoxFit.cover,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  bannerImages.length,
+                  (index) => AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    width: _currentBannerIndex == index ? 24 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: _currentBannerIndex == index
+                          ? SColor.primary
+                          : Colors.grey[300],
+                      borderRadius: BorderRadius.circular(4),
+                    ),
                   ),
                 ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(
-            bannerImages.length,
-                (index) => AnimatedContainer( // ৬. মসৃণ অ্যানিমেশনের জন্য AnimatedContainer ব্যবহার করা হয়েছে
-              duration: const Duration(milliseconds: 300),
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: _currentBannerIndex == index ? 24 : 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: _currentBannerIndex == index
-                    ? SColor.primary
-                    : Colors.grey[300],
-                borderRadius: BorderRadius.circular(4),
               ),
-            ),
+            ],
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 }

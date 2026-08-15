@@ -100,7 +100,7 @@ class LoginScreen extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: () {
-                      Get.toNamed(RouteNames.contactWithAdmin);
+                      Get.toNamed(RouteNames.mailVerification);
                     },
                     child: Text(
                       'Forgot password ?',

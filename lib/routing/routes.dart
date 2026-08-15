@@ -16,9 +16,21 @@ class Routes{
   static final List<GetPage> pages = [
     GetPage(name: RouteNames.login, page: () => LoginScreen(), binding: AuthBinding()),
     GetPage(name: RouteNames.signup, page: () => SignupScreen()),
-    GetPage(name: RouteNames.mailVerification, page: () => MailVerificationScreen()),
-    GetPage(name: RouteNames.otpVerification, page: () => OtpVerificationScreen()),
-    // GetPage(name: RouteNames.passwordReset, page: () => UpdatePassword()),
+    GetPage(
+      name: RouteNames.mailVerification,
+      page: () => MailVerificationScreen(),
+      binding: AuthBinding(),
+    ),
+    GetPage(
+      name: RouteNames.otpVerification,
+      page: () => const OtpVerificationScreen(),
+      binding: AuthBinding(),
+    ),
+    GetPage(
+      name: RouteNames.passwordReset,
+      page: () => UpdatePasswordScreen(),
+      binding: AuthBinding(),
+    ),
 
 
     GetPage(name: RouteNames.home, page: () => InitialScreen()),

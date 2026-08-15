@@ -4,78 +4,83 @@ import 'package:get/get.dart';
 import '../../../core/const/string_const/image_path.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
+import '../../../routing/route_name.dart';
+import '../controllers/forgot_password_controller.dart';
 import '../widgets/s_full_btn.dart';
 import '../widgets/s_text_field.dart';
 
 class UpdatePasswordScreen extends StatelessWidget {
-  const UpdatePasswordScreen({super.key});
+  UpdatePasswordScreen({super.key});
+
+  final ForgotPasswordController controller =
+      Get.find<ForgotPasswordController>();
 
   @override
   Widget build(BuildContext context) {
+    if (!controller.otpVerified.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (Get.currentRoute == RouteNames.passwordReset) {
+          Get.offNamed(RouteNames.mailVerification);
+        }
+      });
+    }
 
     return Scaffold(
       backgroundColor: SColor.surface,
-
-      // === App Bar === //
       appBar: AppBar(
         backgroundColor: SColor.surface,
       ),
-
-      // === Body === //
       body: SingleChildScrollView(
-        physics: BouncingScrollPhysics(),
+        physics: const BouncingScrollPhysics(),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 14.w),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.start,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
-              // === Logo === //
               Center(
                 child: Image(
                   width: 100.r,
-                  image: AssetImage(ImagePath.logo),
+                  image: const AssetImage(ImagePath.logo),
                 ),
               ),
-              SizedBox(
-                height: 28.h,
-              ),
-
-              // === Title === //
+              SizedBox(height: 28.h),
               Text(
-                'Update password',
-                style: STextTheme.headLine().copyWith(fontWeight: FontWeight.w500, color: SColor.textPrimary, fontSize: 24.sp),
+                'Set new password',
+                style: STextTheme.headLine().copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: SColor.textPrimary,
+                  fontSize: 24.sp,
+                ),
               ),
               SizedBox(height: 7.h),
               Text(
-                'Enter your new password',
+                'Create a strong password for your account',
                 style: STextTheme.subHeadLine(),
               ),
-              SizedBox(
-                height: 28.h,
-              ),
-
-              // === Fields === //
+              SizedBox(height: 28.h),
               STextField(
                 labelText: 'New Password',
                 hintText: 'Enter your new password',
                 obscureText: true,
+                controller: controller.newPasswordController,
               ),
               SizedBox(height: 14.h),
               STextField(
                 labelText: 'Confirm Password',
                 hintText: 'Re-enter your new password',
                 obscureText: true,
+                controller: controller.confirmPasswordController,
               ),
-
               SizedBox(height: 28.h),
-
-              // === Button === //
-              SFullBtn(
-                text: 'Update',
-                onPressed: () {
-                },
+              Obx(
+                () => SFullBtn(
+                  text: controller.isLoading.value
+                      ? 'Updating...'
+                      : 'Update Password',
+                  onPressed: controller.isLoading.value
+                      ? null
+                      : controller.resetPassword,
+                ),
               ),
             ],
           ),

@@ -12,6 +12,7 @@ import '../models/exam_list_model.dart';
 import '../screens/exam_result_screen.dart';
 import '../utils/exam_score_calculator.dart';
 import '../utils/exam_sort_utils.dart';
+import '../utils/mcq_answer_utils.dart';
 
 class ExamController extends GetxController {
   ExamModel? exam;
@@ -144,12 +145,12 @@ class ExamController extends GetxController {
 
   // ── ANSWER SELECTION ─────────────────────────────────────────────────────
   void selectMcq(int index, String option) {
-    answers[index] = option;
+    answers[index] = normalizeMcqText(option);
     update();
   }
 
   void writeAnswer(int index, String text) {
-    answers[index] = text;
+    answers[index] = normalizeMcqText(text);
     update();
   }
 
@@ -209,15 +210,14 @@ class ExamController extends GetxController {
       "score": result.finalScore,
       "totalQuestions": result.totalQuestions,
       "correctAnswers": result.correctAnswers,
-      "wrongAnswers": result.mcqWrong,
+      "wrongAnswers": result.wrongAnswers,
       "unanswered": result.unanswered,
       "is_cheated": false,
       "is_on_time": !autoSubmit,
-      "writtenExam": result.writtenAnswers,
+      "writtenExam": [],
     };
 
     print("SUBMIT PAYLOAD => $payload");
-    print("WRITTEN ANSWERS => ${result.writtenAnswers}");
 
     try {
       isLoading.value = true;
@@ -238,7 +238,7 @@ class ExamController extends GetxController {
             'exam': exam!,
             'answers': Map<int, dynamic>.from(answers),
             'correctAnswers': result.correctAnswers,
-            'wrongAnswers': result.mcqWrong,
+            'wrongAnswers': result.wrongAnswers,
             'unanswered': result.unanswered,
             'score': result.finalScore,
             'total_score': result.totalScore,

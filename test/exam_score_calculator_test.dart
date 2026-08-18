@@ -23,21 +23,6 @@ QuestionModel _mcq({
   );
 }
 
-QuestionModel _written({required int questionId}) {
-  return QuestionModel(
-    id: 'w$questionId',
-    questionId: questionId,
-    title: 'Written $questionId',
-    description: '',
-    type: 'general',
-    answerType: 'written',
-    marks: 5,
-    options: const [],
-    correctAnswer: null,
-    blanks: const [],
-  );
-}
-
 void main() {
   group('ExamScoreCalculator', () {
     test('zero negative mark: finalScore equals rawMarks', () {
@@ -151,13 +136,13 @@ void main() {
       expect(result.finalScore, 4.75);
     });
 
-    test('written answers excluded from score math but counted in correctAnswers',
-        () {
+    test('correctAnswers and wrongAnswers match MCQ counts only', () {
       final questions = [
         _mcq(questionId: 1, marks: 1, correctAnswer: 'A'),
-        _written(questionId: 2),
+        _mcq(questionId: 2, marks: 1, correctAnswer: 'B'),
+        _mcq(questionId: 3, marks: 1, correctAnswer: 'C'),
       ];
-      final answers = {0: 'A', 1: 'My essay answer'};
+      final answers = {0: 'A', 1: 'X', 2: 'C'};
 
       final result = ExamScoreCalculator.calculate(
         questions: questions,
@@ -166,12 +151,71 @@ void main() {
         totalScore: 100,
       );
 
-      expect(result.rawMarks, 1);
-      expect(result.mcqCorrect, 1);
-      expect(result.writtenAnswered, 1);
       expect(result.correctAnswers, 2);
-      expect(result.writtenAnswers.length, 1);
-      expect(result.finalScore, 1);
+      expect(result.wrongAnswers, 1);
+      expect(result.mcqCorrect, result.correctAnswers);
+      expect(result.mcqWrong, result.wrongAnswers);
+      expect(result.correctAnswers + result.wrongAnswers + result.unanswered,
+          result.totalQuestions);
+    });
+
+    test('trailing spaces in options do not mark correct answers as wrong', () {
+      final questions = [
+        _mcq(
+          questionId: 1,
+          marks: 1,
+          correctAnswer: 'Option A',
+          options: const ['Option A ', 'Option B', 'Option C', 'Option D'],
+        ),
+        _mcq(
+          questionId: 2,
+          marks: 1,
+          correctAnswer: 'Option B',
+          options: const ['Option A', 'Option B ', 'Option C', 'Option D'],
+        ),
+      ];
+      final answers = {0: 'Option A ', 1: 'Option B '};
+
+      final result = ExamScoreCalculator.calculate(
+        questions: questions,
+        answers: answers,
+        negativeMarkPerWrong: 0.25,
+        totalScore: 9,
+      );
+
+      expect(result.correctAnswers, 2);
+      expect(result.wrongAnswers, 0);
+      expect(result.finalScore, 2);
+    });
+
+    test('QuestionModel.fromJson trims option trailing spaces from API payload', () {
+      final question = QuestionModel.fromJson({
+        '_id': '6a7f39c3fd83c37bfbd95b7e',
+        'questionId': 9004313603942,
+        'title': 'সম্বোধন পদে কোন যদি চিহ্ন বসে?',
+        'type': 'general',
+        'options': [],
+        'answerType': 'mcq',
+        'marks': 1,
+        'answer': {
+          'options': ['কমা ', 'ড্যাস', 'সেমিকোলন', 'হাইফেন'],
+          'correctAnswer': '1',
+        },
+        'blanks': [],
+      });
+
+      expect(question.correctAnswer, 'কমা');
+      expect(question.options.first, 'কমা');
+
+      final result = ExamScoreCalculator.calculate(
+        questions: [question],
+        answers: {0: 'কমা '},
+        negativeMarkPerWrong: 0.25,
+        totalScore: 1,
+      );
+
+      expect(result.correctAnswers, 1);
+      expect(result.wrongAnswers, 0);
     });
 
     test('negative negativeMarkPerWrong treated as zero', () {

@@ -6,6 +6,7 @@ import '../../settings/controllers/user_info_controller.dart';
 import '../models/exam_model.dart';
 import '../services/exam_result_pdf_service.dart';
 import '../utils/exam_score_calculator.dart';
+import '../utils/mcq_answer_utils.dart';
 import '../widgets/math_formula_widget.dart';
 
 class ExamResultScreen extends StatefulWidget {
@@ -554,8 +555,10 @@ class _McqReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isUnanswered = userAnswer == null;
-    final bool isCorrect = !isUnanswered && userAnswer == question.correctAnswer;
+    final trimmedAnswer = normalizeMcqText(userAnswer);
+    final bool isUnanswered = trimmedAnswer.isEmpty;
+    final bool isCorrect =
+        !isUnanswered && mcqAnswersMatch(trimmedAnswer, question.correctAnswer);
 
     final Color statusColor = isUnanswered
         ? Colors.orange
@@ -660,8 +663,9 @@ class _McqReviewCard extends StatelessWidget {
 
           // MCQ Options
           ...question.options.map<Widget>((opt) {
-            final bool isCorrectOpt = opt == question.correctAnswer;
-            final bool isUserOpt = opt == userAnswer;
+            final bool isCorrectOpt =
+                mcqAnswersMatch(opt, question.correctAnswer);
+            final bool isUserOpt = mcqAnswersMatch(opt, userAnswer);
 
             Color? bgColor;
             Color borderColor = Colors.grey.shade200;

@@ -5,6 +5,7 @@ import '../../../core/theme/SColor.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../controllers/exam_controller.dart';
 import '../models/question_model.dart';
+import '../utils/mcq_answer_utils.dart';
 import '../widgets/math_formula_widget.dart';
 
 class ExamTakingScreen extends StatefulWidget {
@@ -97,7 +98,8 @@ class _ExamTakingScreenState extends State<ExamTakingScreen> {
 
     return Column(
       children: question.options.map((option) {
-        final isSelected = ctrl.answers[questionIndex] == option;
+        final isSelected =
+            mcqAnswersMatch(ctrl.answers[questionIndex], option);
 
         return Padding(
           padding: EdgeInsets.only(bottom: 10.h),

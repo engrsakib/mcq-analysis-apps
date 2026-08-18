@@ -1,4 +1,5 @@
 
+import '../utils/mcq_answer_utils.dart';
 
 class QuestionModel {
   final String id;
@@ -28,19 +29,21 @@ class QuestionModel {
   });
 
   factory QuestionModel.fromJson(Map<String, dynamic> json) {
-    final options = json['answer']?['options'] != null
+    final rawOptions = json['answer']?['options'] != null
         ? List<String>.from(json['answer']['options'])
         : <String>[];
-    
+    final options =
+        rawOptions.map((option) => normalizeMcqText(option)).toList();
+
     final correctAnswerIndexString = json['answer']?['correctAnswer'];
     String? correctAnswerText;
-    
+
     if (correctAnswerIndexString != null && options.isNotEmpty) {
       try {
         // Adjusting 1-based index to 0-based index
         final rawIndex = int.parse(correctAnswerIndexString.toString());
-        final index = rawIndex - 1; 
-        
+        final index = rawIndex - 1;
+
         if (index >= 0 && index < options.length) {
           correctAnswerText = options[index];
         }

@@ -1,5 +1,5 @@
 import 'dart:ui';
-
+import 'package:flutter/material.dart';
 import 'package:flutter/src/painting/text_style.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -29,6 +29,24 @@ class STextTheme{
       fontFamily: 'LemonMilk',
       color: SColor.surface,
       fontSize: 16,
+      fontWeight: FontWeight.w500,
+    );
+  }
+
+  static TextStyle gridTitle() {
+    return TextStyle(
+      fontFamily: 'LemonMilk',
+      color: Colors.white,
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+    );
+  }
+
+  static TextStyle gridSubtitle() {
+    return TextStyle(
+      fontFamily: 'LemonMilk',
+      color: Colors.white70,
+      fontSize: 12,
       fontWeight: FontWeight.w500,
     );
   }

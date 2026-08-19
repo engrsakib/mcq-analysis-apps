@@ -17,7 +17,7 @@ class ProfileSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
 
-    final UserInfoController userInfoController = Get.put( UserInfoController());
+    final UserInfoController userInfoController = Get.find<UserInfoController>();
 
     return Wrap(
       children: [

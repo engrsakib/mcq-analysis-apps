@@ -9,13 +9,24 @@ import '../../auth/widgets/s_full_btn.dart';
 import '../../auth/widgets/s_text_field.dart';
 import 'change_password_screen.dart';
 
-class UpdateProfileScreen extends StatelessWidget {
+class UpdateProfileScreen extends StatefulWidget {
   const UpdateProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final UserInfoController controller = Get.put(UserInfoController());
+  State<UpdateProfileScreen> createState() => _UpdateProfileScreenState();
+}
 
+class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
+  late final UserInfoController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.put(UserInfoController());
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: SColor.surface,
       appBar: AppBar(

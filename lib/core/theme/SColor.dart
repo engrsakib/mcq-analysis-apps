@@ -18,4 +18,7 @@ class SColor{
 
   // === Border and Shadow Colors === //
   static const Color borderColor= Color(0xFFE0E0E0);
+  // Alternate surface/card tones for modern flat design
+  static const Color surfaceAlt = Color(0xFFF7FAF8);
+  static const Color cardAccent = Color(0xFFEDF7F2);
 }

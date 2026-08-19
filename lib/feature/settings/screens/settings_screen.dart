@@ -17,9 +17,23 @@ import '../../announcements/screens/announcement_archive_screen.dart';
 import '../controllers/user_info_controller.dart';
 import '../widgets/profile_sheet.dart';
 import 'personal_growth_screen.dart';
+import '../widgets/more_grid_tile.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  late final UserInfoController userInfoController;
+
+  @override
+  void initState() {
+    super.initState();
+    userInfoController = Get.put(UserInfoController());
+  }
 
   void _logout() {
     UserStatus.clearUserData();
@@ -56,8 +70,6 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
-    final UserInfoController userInfoController = Get.put(UserInfoController());
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -173,52 +185,56 @@ class SettingsScreen extends StatelessWidget {
             ),
             SizedBox(height: DynamicSize.small()),
 
-            _MoreMenuTile(
-              color: SColor.primary,
-              icon: Image.asset(
-                IconPath.leaderboardIcon,
-                width: 30,
-                color: SColor.background,
-              ),
-              title: 'Leaderboard',
-              subtitle: 'Check your ranking among peers',
-              onTap: () => Get.find<InitialController>().openLeaderboard(),
-            ),
-            SizedBox(height: DynamicSize.small()),
-            _MoreMenuTile(
-              color: const Color(0xFF2E7D32),
-              icon: const Icon(Icons.show_chart_rounded, color: Colors.white, size: 24),
-              title: 'Personal Growth',
-              subtitle: 'Track your performance over time',
-              onTap: () => Get.to(() => const PersonalGrowthScreen()),
-            ),
-            SizedBox(height: DynamicSize.small()),
-            _MoreMenuTile(
-              color: const Color(0xFFE65100),
-              icon: const Icon(Icons.campaign_rounded, color: Colors.white, size: 24),
-              title: 'Announcements',
-              subtitle: 'View all announcements',
-              onTap: () => Get.to(() => const AnnouncementArchiveScreen()),
-            ),
-            SizedBox(height: DynamicSize.small()),
-            _MoreMenuTile(
-              color: SColor.secondary,
-              icon: const Icon(Icons.quiz_rounded, color: Colors.white, size: 24),
-              title: 'Exam',
-              subtitle: 'Take a model test exam',
-              onTap: () =>
-                  Get.find<InitialController>().onTap(InitialController.examTabIndex),
-            ),
-            SizedBox(height: DynamicSize.small()),
-            _MoreMenuTile(
-              color: const Color(0xFF6A1B9A),
-              icon: const Icon(Icons.fact_check_rounded, color: Colors.white, size: 24),
-              title: 'Subjective Model Test',
-              subtitle: 'Bangla, English, Math, GK, Science & ICT model tests',
-              onTap: () => Get.to(() => const SubjectiveExamScreen()),
-            ),
+            // Grid of primary action tiles (two-column responsive grid)
+            Builder(builder: (context) {
+              final tiles = <Widget>[
+                MoreGridTile(
+                  color: SColor.primary,
+                  icon: Image.asset(IconPath.leaderboardIcon, width: 26, color: SColor.background),
+                  title: 'Leaderboard',
+                  subtitle: 'Check your ranking among peers',
+                  onTap: () => Get.find<InitialController>().openLeaderboard(),
+                ),
+                MoreGridTile(
+                  color: const Color(0xFF2E7D32),
+                  icon: const Icon(Icons.show_chart_rounded, color: Colors.white, size: 22),
+                  title: 'Personal Growth',
+                  subtitle: 'Track your performance over time',
+                  onTap: () => Get.to(() => const PersonalGrowthScreen()),
+                ),
+                MoreGridTile(
+                  color: const Color(0xFFE65100),
+                  icon: const Icon(Icons.campaign_rounded, color: Colors.white, size: 22),
+                  title: 'Announcements',
+                  subtitle: 'View all announcements',
+                  onTap: () => Get.to(() => const AnnouncementArchiveScreen()),
+                ),
+                MoreGridTile(
+                  color: SColor.secondary,
+                  icon: const Icon(Icons.quiz_rounded, color: Colors.white, size: 22),
+                  title: 'Exam',
+                  subtitle: 'Take a model test exam',
+                  onTap: () => Get.find<InitialController>().onTap(InitialController.examTabIndex),
+                ),
+                MoreGridTile(
+                  color: const Color(0xFF6A1B9A),
+                  icon: const Icon(Icons.fact_check_rounded, color: Colors.white, size: 22),
+                  title: 'Subjective Model Test',
+                  subtitle: 'Bangla, English, Math, GK, Science & ICT model tests',
+                  onTap: () => Get.to(() => const SubjectiveExamScreen()),
+                ),
+              ];
 
-            SizedBox(height: DynamicSize.medium()),
+              return GridView.count(
+                crossAxisCount: 2,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                childAspectRatio: 3.6,
+                children: tiles,
+              );
+            }),
 
             ListTile(
               onTap: () async {
@@ -301,62 +317,5 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-class _MoreMenuTile extends StatelessWidget {
-  const _MoreMenuTile({
-    required this.color,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final Color color;
-  final Widget icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(vertical: DynamicSize.small()),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
-        boxShadow: [
-          BoxShadow(
-            color: SColor.primary.withValues(alpha: 0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: ListTile(
-        leading: Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.15),
-            shape: BoxShape.circle,
-          ),
-          child: icon,
-        ),
-        title: Text(title, style: STextTheme.buttonTextStyle()),
-        subtitle: Text(
-          subtitle,
-          style: STextTheme.subHeadLine().copyWith(
-            fontSize: 12,
-            color: Colors.white70,
-          ),
-        ),
-        trailing: const Icon(
-          Icons.arrow_forward_ios,
-          size: 16,
-          color: Colors.white,
-        ),
-        onTap: onTap,
-      ),
-    );
-  }
-}
+// _MoreMenuTile removed — use MoreGridTile instead.
 

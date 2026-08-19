@@ -6,13 +6,25 @@ import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../controllers/personal_growth_controller.dart';
 
-class PersonalGrowthScreen extends StatelessWidget {
+class PersonalGrowthScreen extends StatefulWidget {
   const PersonalGrowthScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.put(PersonalGrowthController());
+  State<PersonalGrowthScreen> createState() => _PersonalGrowthScreenState();
+}
 
+class _PersonalGrowthScreenState extends State<PersonalGrowthScreen> {
+  late final PersonalGrowthController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.put(PersonalGrowthController());
+    controller.fetchPersonalGrowth(range: 'last7');
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: SColor.surface,
       appBar: AppBar(

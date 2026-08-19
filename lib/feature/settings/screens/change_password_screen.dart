@@ -8,14 +8,24 @@ import '../../auth/widgets/s_full_btn.dart';
 import '../../auth/widgets/s_text_field.dart';
 import '../controllers/change_password_controller.dart';
 
-class ChangePasswordScreen extends StatelessWidget {
+class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final ChangePasswordController controller =
-        Get.put(ChangePasswordController());
+  State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
+}
 
+class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
+  late final ChangePasswordController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.put(ChangePasswordController());
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: SColor.surface,
       appBar: AppBar(

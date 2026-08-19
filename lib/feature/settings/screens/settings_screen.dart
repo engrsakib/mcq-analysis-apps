@@ -16,6 +16,7 @@ import '../../initial/controllers/initial_controller.dart';
 import '../../announcements/screens/announcement_archive_screen.dart';
 import '../controllers/user_info_controller.dart';
 import '../widgets/profile_sheet.dart';
+import 'personal_growth_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -170,159 +171,52 @@ class SettingsScreen extends StatelessWidget {
                   );;
                 },
             ),
-            SizedBox(height: DynamicSize.small(),),
+            SizedBox(height: DynamicSize.small()),
 
-            // Leaderboard Tile
-            Container(
-              padding: EdgeInsets.symmetric(vertical: DynamicSize.small()),
-              decoration: BoxDecoration(
-                color: SColor.primary,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: SColor.primary.withOpacity(0.25), width: 1),
-                boxShadow: [
-                  BoxShadow(color: SColor.primary.withOpacity(0.05), blurRadius: 6, offset: Offset(0, 2)),
-                ],
+            _MoreMenuTile(
+              color: SColor.primary,
+              icon: Image.asset(
+                IconPath.leaderboardIcon,
+                width: 30,
+                color: SColor.background,
               ),
-              child: ListTile(
-                leading: Container(
-                  padding: EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: SColor.primary.withOpacity(0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Image.asset(IconPath.leaderboardIcon, width: 30, color: SColor.background),
-                ),
-                title: Text(
-                  'Leaderboard',
-                  style: STextTheme.buttonTextStyle(),
-                ),
-                subtitle: Text(
-                  'Check your ranking among peers',
-                  style: STextTheme.subHeadLine().copyWith(fontSize: 12, color: SColor.background),
-                ),
-                trailing: Icon(Icons.arrow_forward_ios, size: 16, color: SColor.background),
-                onTap: () {
-                  Get.find<InitialController>().openLeaderboard();
-                },
-              ),
+              title: 'Leaderboard',
+              subtitle: 'Check your ranking among peers',
+              onTap: () => Get.find<InitialController>().openLeaderboard(),
             ),
-
-            SizedBox(height: DynamicSize.small(),),
-
-            Container(
-              padding: EdgeInsets.symmetric(vertical: DynamicSize.small()),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE65100),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: const Color(0xFFE65100).withOpacity(0.25),
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: SColor.primary.withOpacity(0.05),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.campaign_rounded,
-                    color: Colors.white,
-                    size: 24,
-                  ),
-                ),
-                title: Text(
-                  'Announcements',
-                  style: STextTheme.buttonTextStyle(),
-                ),
-                subtitle: Text(
-                  'View all announcements',
-                  style: STextTheme.subHeadLine().copyWith(
-                    fontSize: 12,
-                    color: SColor.background,
-                  ),
-                ),
-                trailing: Icon(
-                  Icons.arrow_forward_ios,
-                  size: 16,
-                  color: SColor.background,
-                ),
-                onTap: () => Get.to(() => const AnnouncementArchiveScreen()),
-              ),
+            SizedBox(height: DynamicSize.small()),
+            _MoreMenuTile(
+              color: const Color(0xFF2E7D32),
+              icon: const Icon(Icons.show_chart_rounded, color: Colors.white, size: 24),
+              title: 'Personal Growth',
+              subtitle: 'Track your performance over time',
+              onTap: () => Get.to(() => const PersonalGrowthScreen()),
             ),
-
-            SizedBox(height: DynamicSize.small(),),
-
-            Container(
-              padding: EdgeInsets.symmetric(vertical: DynamicSize.small()),
-              decoration: BoxDecoration(
-                color: SColor.secondary,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: SColor.primaryLight.withOpacity(0.25), width: 1),
-                boxShadow: [
-                  BoxShadow(color: SColor.primary.withOpacity(0.05), blurRadius: 6, offset: Offset(0, 2)),
-                ],
-              ),
-              child: ListTile(
-                title: Text(
-                  'Exam',
-                  style: STextTheme.buttonTextStyle(),
-                ),
-                subtitle: Text(
-                  'Take a model test exam',
-                  style: STextTheme.subHeadLine().copyWith(fontSize: 12, color: SColor.background),
-                ),
-                trailing: Icon(Icons.arrow_forward_ios, size: 16, color: SColor.background),
-                onTap: () {
-                  Get.find<InitialController>().onTap(InitialController.examTabIndex);
-                },
-              ),
+            SizedBox(height: DynamicSize.small()),
+            _MoreMenuTile(
+              color: const Color(0xFFE65100),
+              icon: const Icon(Icons.campaign_rounded, color: Colors.white, size: 24),
+              title: 'Announcements',
+              subtitle: 'View all announcements',
+              onTap: () => Get.to(() => const AnnouncementArchiveScreen()),
             ),
-
-            SizedBox(height: DynamicSize.small(),),
-
-            Container(
-              padding: EdgeInsets.symmetric(vertical: DynamicSize.small()),
-              decoration: BoxDecoration(
-                color: const Color(0xFF6A1B9A),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFF6A1B9A).withOpacity(0.25), width: 1),
-                boxShadow: [
-                  BoxShadow(color: SColor.primary.withOpacity(0.05), blurRadius: 6, offset: Offset(0, 2)),
-                ],
-              ),
-              child: ListTile(
-                leading: Container(
-                  padding: EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.fact_check_rounded, color: Colors.white, size: 24),
-                ),
-                title: Text(
-                  'Subjective Model Test',
-                  style: STextTheme.buttonTextStyle(),
-                ),
-                subtitle: Text(
-                  'Bangla, English, Math, GK, Science & ICT model tests',
-                  style: STextTheme.subHeadLine().copyWith(fontSize: 12, color: SColor.background),
-                ),
-                trailing: Icon(Icons.arrow_forward_ios, size: 16, color: SColor.background),
-                onTap: () {
-                  Get.to(() => const SubjectiveExamScreen());
-                },
-              ),
+            SizedBox(height: DynamicSize.small()),
+            _MoreMenuTile(
+              color: SColor.secondary,
+              icon: const Icon(Icons.quiz_rounded, color: Colors.white, size: 24),
+              title: 'Exam',
+              subtitle: 'Take a model test exam',
+              onTap: () =>
+                  Get.find<InitialController>().onTap(InitialController.examTabIndex),
             ),
-
+            SizedBox(height: DynamicSize.small()),
+            _MoreMenuTile(
+              color: const Color(0xFF6A1B9A),
+              icon: const Icon(Icons.fact_check_rounded, color: Colors.white, size: 24),
+              title: 'Subjective Model Test',
+              subtitle: 'Bangla, English, Math, GK, Science & ICT model tests',
+              onTap: () => Get.to(() => const SubjectiveExamScreen()),
+            ),
 
             SizedBox(height: DynamicSize.medium()),
 
@@ -407,4 +301,62 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
+class _MoreMenuTile extends StatelessWidget {
+  const _MoreMenuTile({
+    required this.color,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final Color color;
+  final Widget icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(vertical: DynamicSize.small()),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+        boxShadow: [
+          BoxShadow(
+            color: SColor.primary.withValues(alpha: 0.05),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ListTile(
+        leading: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.15),
+            shape: BoxShape.circle,
+          ),
+          child: icon,
+        ),
+        title: Text(title, style: STextTheme.buttonTextStyle()),
+        subtitle: Text(
+          subtitle,
+          style: STextTheme.subHeadLine().copyWith(
+            fontSize: 12,
+            color: Colors.white70,
+          ),
+        ),
+        trailing: const Icon(
+          Icons.arrow_forward_ios,
+          size: 16,
+          color: Colors.white,
+        ),
+        onTap: onTap,
+      ),
+    );
+  }
+}
 

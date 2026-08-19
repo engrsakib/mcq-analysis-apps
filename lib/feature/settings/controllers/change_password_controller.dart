@@ -8,7 +8,6 @@ import '../../../core/const/string_const/api_endpoint.dart';
 import '../../../core/local_storage/user_status.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../../core/utils/password_generator.dart';
-import '../../../core/utils/password_validator.dart';
 import '../../../routing/route_name.dart';
 
 class ChangePasswordController extends GetxController {
@@ -36,14 +35,20 @@ class ChangePasswordController extends GetxController {
     final newPassword = newPasswordController.text;
     final confirmPassword = confirmPasswordController.text;
 
-    final validation = PasswordValidator.validateChangePasswordForm(
-      oldPassword: oldPassword,
-      newPassword: newPassword,
-      confirmPassword: confirmPassword,
-    );
+    if (oldPassword.trim().isEmpty) {
+      fieldError.value = 'Current password is required';
+      SSnackbar.showError(fieldError.value);
+      return;
+    }
 
-    if (!validation.isValid) {
-      fieldError.value = validation.errorMessage ?? 'Invalid password';
+    if (newPassword.isEmpty) {
+      fieldError.value = 'New password is required';
+      SSnackbar.showError(fieldError.value);
+      return;
+    }
+
+    if (newPassword != confirmPassword) {
+      fieldError.value = 'New password and confirm password do not match';
       SSnackbar.showError(fieldError.value);
       return;
     }
@@ -59,7 +64,7 @@ class ChangePasswordController extends GetxController {
         if (token != null && token.isNotEmpty) 'Authorization': token,
       };
 
-      final response = await http.post(
+      final response = await http.patch(
         Uri.parse('${APIEndpoin.baseUrl}${APIEndpoin.changePassword}'),
         headers: headers,
         body: jsonEncode({

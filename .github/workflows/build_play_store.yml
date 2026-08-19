@@ -2,55 +2,41 @@ name: Build Play Store AAB
 
 on:
   push:
-    branches:
-      - play
+    branches: [ play ]
 
 jobs:
   build:
-    name: Build Android App Bundle
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Read version from pubspec.yaml
-        id: app_version
-        run: |
-          VERSION_LINE=$(grep -E '^version:' pubspec.yaml | head -n 1 | sed 's/version:[[:space:]]*//')
-          VERSION_NAME="${VERSION_LINE%%+*}"
-          VERSION_CODE="${VERSION_LINE##*+}"
-
-          echo "version_line=$VERSION_LINE" >> "$GITHUB_OUTPUT"
-          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
-          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-
-          echo "Using pubspec.yaml version: $VERSION_LINE"
-          echo "  versionName: $VERSION_NAME"
-          echo "  versionCode: $VERSION_CODE"
+      - uses: actions/checkout@v4
 
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: "17"
+          distribution: 'zulu'
+          java-version: '21' # AGP 9+ এর জন্য Java 21 রেকমেন্ডেড
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: '3.24.0' # লেটেস্ট ভার্সন ব্যবহার করুন
           cache: true
 
-      - name: Install dependencies
+      - name: Install Dependencies
         run: flutter pub get
 
-      - name: Build release app bundle
-        run: flutter build appbundle --release
+      - name: Setup Keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/mcq-analysis.jks
 
-      - name: Upload AAB artifact
+      - name: Build App Bundle
+        run: flutter build appbundle --release
+        env:
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+
+      - name: Upload AAB
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-${{ steps.app_version.outputs.version_line }}
+          name: release-aab
           path: build/app/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
-          retention-days: 30

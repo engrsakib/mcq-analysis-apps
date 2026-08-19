@@ -69,14 +69,6 @@ class ChangePasswordScreen extends StatelessWidget {
               changedSuffixIcon:
                   Icon(Icons.visibility, color: SColor.textPrimary),
             ),
-            SizedBox(height: DynamicSize.small()),
-            Text(
-              '8–15 characters, 1 uppercase, 1 number, 1 special (@\$!%*?&)',
-              style: STextTheme.subHeadLine().copyWith(
-                fontSize: 12,
-                color: SColor.textSecondary,
-              ),
-            ),
             Obx(() {
               if (controller.fieldError.value.isEmpty) {
                 return const SizedBox.shrink();

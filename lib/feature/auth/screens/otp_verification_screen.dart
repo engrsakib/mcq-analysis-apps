@@ -71,7 +71,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               ),
               SizedBox(height: 28.h),
               Text(
-                'Verify OTP',
+                'Verify otp',
                 style: STextTheme.headLine().copyWith(
                   fontWeight: FontWeight.w500,
                   color: SColor.textPrimary,
@@ -143,7 +143,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                     child: Column(
                       children: [
                         Text(
-                          '${controller.remainingAttempts.value} of ${ForgotPasswordController.maxOtpAttempts} OTP attempts remaining',
+                          '${controller.remainingAttempts.value} of ${ForgotPasswordController.maxOtpAttempts} otp attempts remaining',
                           textAlign: TextAlign.center,
                           style: STextTheme.subHeadLine().copyWith(
                             fontSize: 13.sp,
@@ -176,7 +176,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                               ? null
                               : controller.resendOtp,
                           child: Text(
-                            'Resend OTP',
+                            'Resend otp',
                             style: GoogleFonts.roboto(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w600,
@@ -186,7 +186,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                           ),
                         )
                       : Text(
-                          'Resend OTP in ${controller.formattedCountdown}',
+                          'Resend otp in ${controller.formattedCountdown}',
                           style: STextTheme.subHeadLine().copyWith(
                             fontSize: 13.sp,
                             color: SColor.textSecondary,
@@ -197,7 +197,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               SizedBox(height: 28.h),
               Obx(
                 () => SFullBtn(
-                  text: controller.isLoading.value ? 'Verifying...' : 'Verify OTP',
+                  text: controller.isLoading.value ? 'Verifying...' : 'Verify otp',
                   onPressed: controller.isLoading.value
                       ? null
                       : () => controller.verifyOtp(),

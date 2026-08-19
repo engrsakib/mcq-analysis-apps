@@ -46,20 +46,19 @@ class MailVerificationScreen extends StatelessWidget {
               ),
               SizedBox(height: 7.h),
               Text(
-                'Enter your mobile number to receive an OTP',
+                'Enter your mobile number to receive an otp',
                 style: STextTheme.subHeadLine(),
               ),
               SizedBox(height: 28.h),
               STextField(
-                labelText: 'Mobile Number',
-                hintText: 'Enter your mobile number',
+                hintText: 'Mobile number',
                 keyboardType: TextInputType.phone,
                 controller: phoneController,
               ),
               SizedBox(height: 28.h),
               Obx(
                 () => SFullBtn(
-                  text: controller.isLoading.value ? 'Sending...' : 'Send OTP',
+                  text: controller.isLoading.value ? 'Sending...' : 'Send otp',
                   onPressed: controller.isLoading.value
                       ? null
                       : () => controller.sendOtp(phoneController.text),

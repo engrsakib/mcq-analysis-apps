@@ -59,24 +59,38 @@ class UpdatePasswordScreen extends StatelessWidget {
               ),
               SizedBox(height: 28.h),
               STextField(
-                labelText: 'New Password',
+                labelText: 'New password',
                 hintText: 'Enter your new password',
                 obscureText: true,
                 controller: controller.newPasswordController,
+                suffixIcon: Icon(Icons.visibility_off, color: SColor.borderColor),
+                changedSuffixIcon:
+                    Icon(Icons.visibility, color: SColor.textPrimary),
               ),
               SizedBox(height: 14.h),
               STextField(
-                labelText: 'Confirm Password',
+                labelText: 'Confirm password',
                 hintText: 'Re-enter your new password',
                 obscureText: true,
                 controller: controller.confirmPasswordController,
+                suffixIcon: Icon(Icons.visibility_off, color: SColor.borderColor),
+                changedSuffixIcon:
+                    Icon(Icons.visibility, color: SColor.textPrimary),
+              ),
+              SizedBox(height: 12.h),
+              Text(
+                '8–15 characters, 1 uppercase, 1 number, 1 special (@\$!%*?&)',
+                style: STextTheme.subHeadLine().copyWith(
+                  fontSize: 12.sp,
+                  color: SColor.textSecondary,
+                ),
               ),
               SizedBox(height: 28.h),
               Obx(
                 () => SFullBtn(
                   text: controller.isLoading.value
                       ? 'Updating...'
-                      : 'Update Password',
+                      : 'Update password',
                   onPressed: controller.isLoading.value
                       ? null
                       : controller.resetPassword,

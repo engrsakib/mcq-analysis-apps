@@ -11,7 +11,14 @@ import '../../exam/utils/exam_navigation_helper.dart';
 import 'pulsing_live_badge.dart';
 
 class LiveExamSection extends StatelessWidget {
-  const LiveExamSection({super.key});
+  final bool showSeeAll;
+  final VoidCallback? onSeeAll;
+
+  const LiveExamSection({
+    super.key,
+    this.showSeeAll = false,
+    this.onSeeAll,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +49,13 @@ class LiveExamSection extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  if (showSeeAll) ...[
+                    const Spacer(),
+                    TextButton(
+                      onPressed: onSeeAll,
+                      child: const Text('See All'),
+                    ),
+                  ],
                 ],
               ),
               SizedBox(height: 12.h),
@@ -95,6 +109,13 @@ class LiveExamSection extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (showSeeAll) ...[
+                  const Spacer(),
+                  TextButton(
+                    onPressed: onSeeAll,
+                    child: const Text('See All'),
+                  ),
+                ],
               ],
             ),
           ),

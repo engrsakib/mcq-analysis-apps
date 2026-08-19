@@ -1,25 +1,41 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_app_bar.dart';
 import '../../../core/utils/date_time_utils.dart';
+import '../controllers/exam_controller.dart';
 import '../controllers/exams_controller.dart';
+import '../controllers/subjective_exams_controller.dart';
 import '../models/exam_list_model.dart';
+import '../models/upcomming_exam_list_model.dart';
 import '../utils/exam_navigation_helper.dart';
 import '../utils/exam_sort_utils.dart';
+import '../widgets/exam_tab_hub_content.dart';
+import 'exam_taking_screen.dart';
 
 class ExamScreen extends StatefulWidget {
   final bool isGoBack;
   final bool previousExamsOnly;
+  final bool liveExamsOnly;
+  final bool upcomingExamsOnly;
 
   const ExamScreen({
     super.key,
     this.isGoBack = true,
     this.previousExamsOnly = false,
+    this.liveExamsOnly = false,
+    this.upcomingExamsOnly = false,
   });
+
+  bool get isHubMode =>
+      !isGoBack &&
+      !previousExamsOnly &&
+      !liveExamsOnly &&
+      !upcomingExamsOnly;
 
   @override
   State<ExamScreen> createState() => _ExamScreenState();
@@ -27,10 +43,31 @@ class ExamScreen extends StatefulWidget {
 
 class _ExamScreenState extends State<ExamScreen> {
   final ExamsController examController = Get.put(ExamsController());
+  late final ExamController _examController;
 
   final TextEditingController _searchController = TextEditingController();
 
   String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _examController = Get.put(ExamController());
+    Get.put(SubjectiveExamsController());
+
+    if (widget.isHubMode) {
+      _refreshHubData();
+    }
+  }
+
+  Future<void> _refreshHubData() async {
+    await Future.wait([
+      _examController.fetchLiveExams(),
+      _examController.fetchUpcommingExam(),
+      examController.getExamList(),
+      Get.find<SubjectiveExamsController>().getExamList(),
+    ]);
+  }
 
   @override
   void dispose() {
@@ -43,6 +80,15 @@ class _ExamScreenState extends State<ExamScreen> {
 
     if (widget.previousExamsOnly) {
       exams = exams.where((exam) => exam.isPreviousExam);
+    } else if (widget.liveExamsOnly) {
+      return sortExamsDescending(
+        _examController.liveExams.where((exam) {
+          if (_searchQuery.isEmpty) return true;
+          return exam.examName
+              .toLowerCase()
+              .contains(_searchQuery.toLowerCase());
+        }).toList(),
+      );
     }
 
     final modelTestExams = exams.toList();
@@ -58,15 +104,71 @@ class _ExamScreenState extends State<ExamScreen> {
     );
   }
 
-  String get _screenTitle =>
-      widget.previousExamsOnly ? 'Previous Exams' : 'Exams';
+  List<UpcomingExamData> get filteredUpcomingExams {
+    final exams = _examController.upcomingExams.where((exam) {
+      if (_searchQuery.isEmpty) return true;
+      return (exam.examName ?? '')
+          .toLowerCase()
+          .contains(_searchQuery.toLowerCase());
+    }).toList();
 
-  String get _countLabel => widget.previousExamsOnly
-      ? '${filteredExams.length} Previous Exam${filteredExams.length == 1 ? '' : 's'}'
-      : '${filteredExams.length} Exams Available';
+    return exams;
+  }
+
+  String get _screenTitle {
+    if (widget.liveExamsOnly) return 'Live Exams';
+    if (widget.upcomingExamsOnly) return 'Upcoming Exams';
+    if (widget.previousExamsOnly) return 'Previous Exams';
+    return 'Exam';
+  }
+
+  String get _countLabel {
+    if (widget.liveExamsOnly) {
+      return '${filteredExams.length} Live Exam${filteredExams.length == 1 ? '' : 's'}';
+    }
+    if (widget.upcomingExamsOnly) {
+      return '${filteredUpcomingExams.length} Upcoming Exam${filteredUpcomingExams.length == 1 ? '' : 's'}';
+    }
+    if (widget.previousExamsOnly) {
+      return '${filteredExams.length} Previous Exam${filteredExams.length == 1 ? '' : 's'}';
+    }
+    return '${filteredExams.length} Exams Available';
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (widget.isHubMode) {
+      return Scaffold(
+        backgroundColor: SColor.surface ?? Colors.grey.shade100,
+        appBar: AppBar(
+          backgroundColor: SColor.primary,
+          title: Text(
+            _screenTitle,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 20.sp,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          centerTitle: true,
+          automaticallyImplyLeading: false,
+        ),
+        body: RefreshIndicator(
+          onRefresh: _refreshHubData,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(height: 16.h),
+                const ExamTabHubContent(),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: SColor.surface ?? Colors.grey.shade100,
       appBar: widget.isGoBack
@@ -85,45 +187,50 @@ class _ExamScreenState extends State<ExamScreen> {
               automaticallyImplyLeading: false,
             ),
       body: Obx(() {
+        final isLoading = widget.upcomingExamsOnly
+            ? _examController.isLoading.value
+            : widget.liveExamsOnly
+                ? _examController.isLiveLoading.value
+                : examController.isLoading.value;
+
         return Column(
           children: [
-            /// Search Section (Stays static at the top)
-            Container(
-              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
-              color: SColor.primary,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14.r),
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (value) {
-                    setState(() {
-                      _searchQuery = value;
-                    });
-                  },
-                  decoration: InputDecoration(
-                    hintText: 'Search exams...',
-                    border: InputBorder.none,
-                    prefixIcon: Icon(Icons.search, color: SColor.primary),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {
-                                _searchQuery = '';
-                              });
-                            },
-                            icon: const Icon(Icons.close),
-                          )
-                        : null,
+            if (!widget.upcomingExamsOnly) ...[
+              Container(
+                padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
+                color: SColor.primary,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14.r),
+                  ),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (value) {
+                      setState(() {
+                        _searchQuery = value;
+                      });
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'Search exams...',
+                      border: InputBorder.none,
+                      prefixIcon: Icon(Icons.search, color: SColor.primary),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {
+                                  _searchQuery = '';
+                                });
+                              },
+                              icon: const Icon(Icons.close),
+                            )
+                          : null,
+                    ),
                   ),
                 ),
               ),
-            ),
-
-            /// Count Section
+            ],
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
               child: Align(
@@ -137,35 +244,170 @@ class _ExamScreenState extends State<ExamScreen> {
                 ),
               ),
             ),
-
-            /// Body - RefreshIndicator moved here
             Expanded(
-              child: examController.isLoading.value
+              child: isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : RefreshIndicator(
                       onRefresh: () async {
-                        await examController.getExamList();
+                        if (widget.upcomingExamsOnly) {
+                          await _examController.fetchUpcommingExam();
+                        } else if (widget.liveExamsOnly) {
+                          await _examController.fetchLiveExams();
+                        } else {
+                          await examController.getExamList();
+                        }
                       },
-                      child: filteredExams.isEmpty
-                          ? ListView(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              children: [_buildEmptyState()],
-                            )
-                          : ListView.builder(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 10.w,
-                              ),
-                              itemCount: filteredExams.length,
-                              itemBuilder: (context, index) {
-                                return _buildExamCard(filteredExams[index]);
-                              },
-                            ),
+                      child: widget.upcomingExamsOnly
+                          ? _buildUpcomingList()
+                          : _buildExamList(),
                     ),
             ),
           ],
         );
       }),
+    );
+  }
+
+  Widget _buildExamList() {
+    if (filteredExams.isEmpty) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [_buildEmptyState()],
+      );
+    }
+
+    return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.symmetric(horizontal: 10.w),
+      itemCount: filteredExams.length,
+      itemBuilder: (context, index) {
+        return _buildExamCard(filteredExams[index]);
+      },
+    );
+  }
+
+  Widget _buildUpcomingList() {
+    if (filteredUpcomingExams.isEmpty) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          _buildEmptyState(
+            title: 'No Upcoming Exams Found',
+            subtitle: 'Scheduled exams will appear here',
+          ),
+        ],
+      );
+    }
+
+    return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.symmetric(horizontal: 16.w),
+      itemCount: filteredUpcomingExams.length,
+      itemBuilder: (context, index) {
+        return _buildUpcomingExamCard(filteredUpcomingExams[index]);
+      },
+    );
+  }
+
+  Widget _buildUpcomingExamCard(UpcomingExamData exam) {
+    final isStarted = exam.isStarted ?? false;
+    final isCompleted = exam.isCompleted ?? false;
+    final statusColor =
+        isStarted ? Colors.green : (isCompleted ? Colors.grey : SColor.primary);
+    final statusText =
+        isStarted ? 'Live Now' : (isCompleted ? 'Ended' : 'Upcoming');
+    final formattedTime = DateFormat('dd MMMM, hh:mm a').format(
+      DateTime.parse(exam.examDateTime.toString()).toLocal(),
+    );
+
+    return Container(
+      margin: EdgeInsets.only(bottom: 14.h),
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10.r,
+            offset: Offset(0, 4.h),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                decoration: BoxDecoration(
+                  color: statusColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                child: Text(
+                  statusText,
+                  style: TextStyle(
+                    color: statusColor,
+                    fontSize: 10.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Text(
+                '#${exam.examNumber}',
+                style: TextStyle(color: Colors.grey.shade400, fontSize: 10.sp),
+              ),
+            ],
+          ),
+          SizedBox(height: 12.h),
+          Text(
+            exam.examName ?? 'N/A',
+            style: STextTheme.subHeadLine().copyWith(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          SizedBox(height: 12.h),
+          Row(
+            children: [
+              Icon(Icons.timer_rounded, size: 14.r, color: Colors.grey.shade600),
+              SizedBox(width: 6.w),
+              Text('${exam.durationMinutes} Min'),
+              SizedBox(width: 16.w),
+              Icon(Icons.analytics_rounded,
+                  size: 14.r, color: Colors.grey.shade600),
+              SizedBox(width: 6.w),
+              Text('${exam.totalMarks} Marks'),
+            ],
+          ),
+          SizedBox(height: 14.h),
+          SizedBox(
+            width: double.infinity,
+            height: 38.h,
+            child: ElevatedButton(
+              onPressed: isStarted
+                  ? () => Get.to(
+                        () => ExamTakingScreen(),
+                        arguments: {'examNumber': exam.examNumber},
+                      )
+                  : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: isStarted ? SColor.primary : Colors.grey.shade200,
+                foregroundColor: isStarted ? Colors.white : Colors.grey.shade500,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+              ),
+              child: Text(
+                isStarted ? 'Enter Exam Hall' : 'Starts at $formattedTime',
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -190,7 +432,6 @@ class _ExamScreenState extends State<ExamScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          /// Top Row
           Row(
             children: [
               Container(
@@ -213,9 +454,7 @@ class _ExamScreenState extends State<ExamScreen> {
                   ),
                 ),
               ),
-
               SizedBox(width: 10.w),
-
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -229,8 +468,6 @@ class _ExamScreenState extends State<ExamScreen> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-
-
                     Text(
                       'Exam ID: #${exam.examNumber}',
                       style: TextStyle(
@@ -243,10 +480,7 @@ class _ExamScreenState extends State<ExamScreen> {
               ),
             ],
           ),
-
           SizedBox(height: 10.h),
-
-          /// Date Time
           Row(
             children: [
               Expanded(
@@ -257,9 +491,7 @@ class _ExamScreenState extends State<ExamScreen> {
                   color: Colors.blue,
                 ),
               ),
-
               SizedBox(width: 10.w),
-
               Expanded(
                 child: _buildInfoCard(
                   icon: Icons.access_time,
@@ -270,10 +502,7 @@ class _ExamScreenState extends State<ExamScreen> {
               ),
             ],
           ),
-
           SizedBox(height: 10.h),
-
-          /// Attend Status
           Container(
             padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
             decoration: BoxDecoration(
@@ -287,9 +516,7 @@ class _ExamScreenState extends State<ExamScreen> {
                   color: _statusForegroundColor(exam),
                   size: 14.r,
                 ),
-
                 SizedBox(width: 4.w),
-
                 Expanded(
                   child: Text(
                     _statusText(exam),
@@ -303,10 +530,7 @@ class _ExamScreenState extends State<ExamScreen> {
               ],
             ),
           ),
-
           SizedBox(height: 10.h),
-
-          /// Button
           if (exam.is_Started)
             SizedBox(
               width: double.infinity,
@@ -413,9 +637,7 @@ class _ExamScreenState extends State<ExamScreen> {
       child: Row(
         children: [
           Icon(icon, size: 16.r, color: color),
-
           SizedBox(width: 8.w),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -424,9 +646,7 @@ class _ExamScreenState extends State<ExamScreen> {
                   title,
                   style: TextStyle(fontSize: 10.sp, color: Colors.grey.shade600),
                 ),
-
                 SizedBox(height: 2.h),
-
                 Text(
                   value,
                   style: TextStyle(
@@ -443,31 +663,36 @@ class _ExamScreenState extends State<ExamScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState({
+    String? title,
+    String? subtitle,
+  }) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.quiz_outlined, size: 80.r, color: Colors.grey.shade300),
-
           SizedBox(height: 16.h),
-
           Text(
-            widget.previousExamsOnly
-                ? 'No Previous Exams Found'
-                : 'No Exams Found',
+            title ??
+                (widget.liveExamsOnly
+                    ? 'No Live Exams Found'
+                    : widget.previousExamsOnly
+                        ? 'No Previous Exams Found'
+                        : 'No Exams Found'),
             style: STextTheme.subHeadLine().copyWith(
               fontSize: 18.sp,
               color: Colors.grey.shade700,
             ),
           ),
-
           SizedBox(height: 8.h),
-
           Text(
-            widget.previousExamsOnly
-                ? 'Completed or submitted exams will appear here'
-                : 'Please check again later',
+            subtitle ??
+                (widget.previousExamsOnly
+                    ? 'Completed or submitted exams will appear here'
+                    : widget.liveExamsOnly
+                        ? 'Live exams will appear here when available'
+                        : 'Please check again later'),
             style: TextStyle(color: Colors.grey.shade500),
           ),
         ],

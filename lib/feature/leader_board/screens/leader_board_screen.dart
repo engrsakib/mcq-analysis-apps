@@ -21,6 +21,13 @@ class LeaderBoardScreen extends StatefulWidget {
 
 class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
   final TextEditingController _searchController = TextEditingController();
+  late final LeaderBoardController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.put(LeaderBoardController());
+  }
 
   @override
   void dispose() {
@@ -77,7 +84,6 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final controller = Get.put(LeaderBoardController());
     final examsController = Get.find<ExamsController>();
 
     return Scaffold(

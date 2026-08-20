@@ -20,7 +20,6 @@ class _PersonalGrowthScreenState extends State<PersonalGrowthScreen> {
   void initState() {
     super.initState();
     controller = Get.put(PersonalGrowthController());
-    controller.fetchPersonalGrowth(range: 'last7');
   }
 
   @override
@@ -53,10 +52,14 @@ class _PersonalGrowthScreenState extends State<PersonalGrowthScreen> {
             const SizedBox(height: 12),
             Expanded(
               child: Obx(() {
-                if (controller.isLoading.value) {
+                final isLoading = controller.isLoading.value;
+                final series = controller.timeSeries;
+                final summary = controller.summary.value;
+
+                if (isLoading) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                if (controller.timeSeries.isEmpty) {
+                if (series.isEmpty) {
                   return Center(
                     child: Text(
                       'No data yet. Take more tests to see your growth.',
@@ -67,9 +70,9 @@ class _PersonalGrowthScreenState extends State<PersonalGrowthScreen> {
                 }
                 return Column(
                   children: [
-                    _SummaryRow(controller: controller),
+                    _SummaryRow(summary: summary),
                     const SizedBox(height: 12),
-                    Expanded(child: _LineChartView(controller: controller)),
+                    Expanded(child: _LineChartView(data: series)),
                   ],
                 );
               }),
@@ -97,8 +100,10 @@ class _RangeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(
-      () => SizedBox(
+    return Obx(() {
+      final selectedRange = controller.selectedRange.value;
+
+      return SizedBox(
         height: 42,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
@@ -108,7 +113,7 @@ class _RangeSelector extends StatelessWidget {
           separatorBuilder: (_, __) => const SizedBox(width: 8),
           itemBuilder: (context, index) {
             final (value, label) = _options[index];
-            final isSelected = controller.selectedRange.value == value;
+            final isSelected = selectedRange == value;
 
             return FilterChip(
               label: Text(label),
@@ -126,8 +131,8 @@ class _RangeSelector extends StatelessWidget {
             );
           },
         ),
-      ),
-    );
+      );
+    });
   }
 }
 
@@ -174,8 +179,10 @@ class _CustomRangePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(
-      () => OutlinedButton.icon(
+    return Obx(() {
+      final rangeLabel = controller.customRangeLabel;
+
+      return OutlinedButton.icon(
         onPressed: () => _pickRange(context),
         style: OutlinedButton.styleFrom(
           foregroundColor: SColor.primary,
@@ -184,25 +191,25 @@ class _CustomRangePicker extends StatelessWidget {
         ),
         icon: const Icon(Icons.date_range_outlined, size: 20),
         label: Text(
-          controller.customRangeLabel,
+          rangeLabel,
           style: STextTheme.subHeadLine().copyWith(
             color: SColor.primary,
             fontWeight: FontWeight.w600,
           ),
         ),
-      ),
-    );
+      );
+    });
   }
 }
 
 class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({required this.controller});
+  const _SummaryRow({required this.summary});
 
-  final PersonalGrowthController controller;
+  final Map<String, dynamic>? summary;
 
   @override
   Widget build(BuildContext context) {
-    final summary = controller.summary.value ?? {};
+    final data = summary ?? {};
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -210,23 +217,23 @@ class _SummaryRow extends StatelessWidget {
         children: [
           _SummaryCard(
             title: 'Avg Score',
-            value: '${summary['averageScore'] ?? '-'}',
+            value: '${data['averageScore'] ?? '-'}',
           ),
           const SizedBox(width: 8),
           _SummaryCard(
             title: 'Attempts',
-            value: '${summary['totalAttempts'] ?? '-'}',
+            value: '${data['totalAttempts'] ?? '-'}',
           ),
           const SizedBox(width: 8),
           _SummaryCard(
             title: 'Correct %',
             value:
-                '${((summary['averageCorrectRate'] ?? 0) * 100).toStringAsFixed(1)}%',
+                '${((data['averageCorrectRate'] ?? 0) * 100).toStringAsFixed(1)}%',
           ),
           const SizedBox(width: 8),
           _SummaryCard(
             title: 'Grade',
-            value: '${summary['professionalGrade'] ?? '-'}%',
+            value: '${data['professionalGrade'] ?? '-'}%',
           ),
         ],
       ),
@@ -271,13 +278,12 @@ class _SummaryCard extends StatelessWidget {
 }
 
 class _LineChartView extends StatelessWidget {
-  const _LineChartView({required this.controller});
+  const _LineChartView({required this.data});
 
-  final PersonalGrowthController controller;
+  final List<Map<String, dynamic>> data;
 
   @override
   Widget build(BuildContext context) {
-    final data = controller.timeSeries;
     final spots = <FlSpot>[];
 
     for (var i = 0; i < data.length; i++) {

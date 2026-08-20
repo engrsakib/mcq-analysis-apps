@@ -1,8 +1,8 @@
-name: Build Play Store AAB
+name: Build App Releases
 
 on:
   push:
-    branches: [ play ]
+    branches: [ play, apk ]
 
 jobs:
   build:
@@ -14,12 +14,12 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
-          java-version: '21' # AGP 9+ এর জন্য Java 21 রেকমেন্ডেড
+          java-version: '21'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.1' # লেটেস্ট ভার্সন ব্যবহার করুন
+          flutter-version: '3.47.1'
           cache: true
 
       - name: Install Dependencies
@@ -29,14 +29,34 @@ jobs:
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/mcq-analysis.jks
 
-      - name: Build App Bundle
+      # যদি ব্রাঞ্চ 'play' হয় তবে AAB তৈরি করবে
+      - name: Build App Bundle (AAB for Play Store)
+        if: github.ref == 'refs/heads/play'
         run: flutter build appbundle --release
         env:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
 
-      - name: Upload AAB
+      # যদি ব্রাঞ্চ 'apk' হয় তবে APK তৈরি করবে
+      - name: Build APK for Testing/Direct Install
+        if: github.ref == 'refs/heads/apk'
+        run: flutter build apk --release
+        env:
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+
+      # প্লে स्टोर এর জন্য AAB আপলোড
+      - name: Upload AAB Artifact
+        if: github.ref == 'refs/heads/play'
         uses: actions/upload-artifact@v4
         with:
           name: release-aab
           path: build/app/outputs/bundle/release/app-release.aab
+
+      # APK ব্রাঞ্চের জন্য APK আপলোড
+      - name: Upload APK Artifact
+        if: github.ref == 'refs/heads/apk'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk

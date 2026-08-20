@@ -9,12 +9,12 @@ import '../controllers/notification_controller.dart';
 import '../models/notification_model.dart';
 
 class NotificationScreen extends StatelessWidget {
-  const NotificationScreen({super.key});
+  NotificationScreen({super.key});
+
+  final NotificationController controller = Get.put(NotificationController());
 
   @override
   Widget build(BuildContext context) {
-    final controller = Get.put(NotificationController());
-
     return Scaffold(
       backgroundColor: const Color(0xFFF6F7FB),
       appBar: SAppBar(title: 'Notifications'),

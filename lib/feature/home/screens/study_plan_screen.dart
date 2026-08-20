@@ -16,10 +16,10 @@ class StudyPlanScreen extends StatelessWidget {
     super.key
   });
 
+  final StudyPlanController controller = Get.put(StudyPlanController());
+
   @override
   Widget build(BuildContext context) {
-    final StudyPlanController controller = Get.put(StudyPlanController());
-
     return Scaffold(
       backgroundColor: SColor.background,
       appBar: isGoBack == true

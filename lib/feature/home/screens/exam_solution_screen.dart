@@ -12,10 +12,10 @@ class ExamSolutionScreen extends StatelessWidget {
 
   ExamSolutionScreen({this.isGoBack = true, super.key});
 
+  final ExamSolutionController controller = Get.put(ExamSolutionController());
+
   @override
   Widget build(BuildContext context) {
-    final ExamSolutionController controller = Get.put(ExamSolutionController());
-
     return Scaffold(
       backgroundColor: SColor.background,
       appBar: isGoBack == true

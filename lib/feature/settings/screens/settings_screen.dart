@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
@@ -211,7 +212,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 MoreGridTile(
                   color: SColor.secondary,
-                  icon: const Icon(Icons.quiz_rounded, color: Colors.white, size: 22),
+                  icon: SvgPicture.asset(
+                    IconPath.examIcon,
+                    width: 22,
+                    height: 22,
+                    colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                  ),
                   title: 'Exam',
                   subtitle: 'Take a model test exam',
                   onTap: () => Get.find<InitialController>().onTap(InitialController.examTabIndex),

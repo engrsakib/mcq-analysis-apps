@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import '../../../core/const/string_const/icon_path.dart';
 import '../../../core/theme/SColor.dart';
 import '../../exam/screens/exam_screen.dart';
 import '../../guidance/screens/books_screen.dart';
@@ -28,9 +30,9 @@ class InitialScreen extends StatelessWidget {
 
   final List<NavigationItem> _navigationItems = const [
     NavigationItem(icon: Icons.home_rounded, label: 'Home'),
-    NavigationItem(icon: Icons.quiz_rounded, label: 'Exam'),
+    NavigationItem(svgAsset: IconPath.examIcon, label: 'Exam'),
     NavigationItem(icon: Icons.menu_book, label: 'Study Plan'),
-    NavigationItem(icon: Icons.menu_book_rounded, label: 'Books'),
+    NavigationItem(svgAsset: IconPath.bookIcon, label: 'Books'),
     NavigationItem(icon: Icons.apps_rounded, label: 'More'),
   ];
 
@@ -92,11 +94,7 @@ class InitialScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              item.icon,
-              size: 26,
-              color: isActive ? Colors.white : Colors.white70,
-            ),
+            _buildNavIcon(item, isActive),
             const SizedBox(height: 4),
             Text(
               item.label,
@@ -113,14 +111,31 @@ class InitialScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildNavIcon(NavigationItem item, bool isActive) {
+    final color = isActive ? Colors.white : Colors.white70;
+
+    if (item.svgAsset != null) {
+      return SvgPicture.asset(
+        item.svgAsset!,
+        width: 26,
+        height: 26,
+        colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+      );
+    }
+
+    return Icon(item.icon, size: 26, color: color);
+  }
 }
 
 class NavigationItem {
-  final IconData icon;
+  final IconData? icon;
+  final String? svgAsset;
   final String label;
 
   const NavigationItem({
-    required this.icon,
+    this.icon,
+    this.svgAsset,
     required this.label,
-  });
+  }) : assert(icon != null || svgAsset != null);
 }

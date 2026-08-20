@@ -78,13 +78,7 @@ class UpdatePasswordScreen extends StatelessWidget {
                     Icon(Icons.visibility, color: SColor.textPrimary),
               ),
               SizedBox(height: 12.h),
-              Text(
-                '8–15 characters, 1 uppercase, 1 number, 1 special (@\$!%*?&)',
-                style: STextTheme.subHeadLine().copyWith(
-                  fontSize: 12.sp,
-                  color: SColor.textSecondary,
-                ),
-              ),
+              const SizedBox.shrink(),
               SizedBox(height: 28.h),
               Obx(
                 () => SFullBtn(

@@ -256,13 +256,13 @@ class ForgotPasswordController extends GetxController {
     final newPassword = newPasswordController.text;
     final confirmPassword = confirmPasswordController.text;
 
-    final validation = PasswordValidator.validateNewPassword(newPassword);
-    if (!validation.isValid) {
-      SSnackbar.showError(validation.errorMessage ?? 'Invalid password');
+    // Allow any password the user wants. Only require that confirm matches.
+    if (newPassword.isEmpty) {
+      SSnackbar.showError('Please enter a new password');
       return;
     }
 
-    if (!PasswordValidator.passwordsMatch(newPassword, confirmPassword)) {
+    if (newPassword != confirmPassword) {
       SSnackbar.showError('New password and confirm password do not match');
       return;
     }

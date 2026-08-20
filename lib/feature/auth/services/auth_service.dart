@@ -1,6 +1,5 @@
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import '../../../core/network/api_client.dart';
 import '../../../core/const/string_const/api_endpoint.dart';
 
 class AuthService {
@@ -10,12 +9,13 @@ class AuthService {
       };
 
   Future<http.Response> login(String phoneNumber, String password) async {
-    return await ApiClient.post(
-      'user/login',
-      body: {
-        'phone_number': phoneNumber,
+    return http.post(
+      Uri.parse(APIEndpoin.login),
+      headers: _headers,
+      body: jsonEncode({
+        'phone_number': phoneNumber.trim(),
         'password': password,
-      },
+      }),
     );
   }
 

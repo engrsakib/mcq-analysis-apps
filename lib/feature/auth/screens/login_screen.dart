@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../../core/const/string_const/image_path.dart';
 import '../../../core/theme/SColor.dart';
 import '../../auth/controllers/login_controller.dart';
 import '../../../core/theme/text_theme.dart';
@@ -65,6 +64,7 @@ class LoginScreen extends StatelessWidget {
                   hintText: 'Enter your phone number',
                   keyboardType: TextInputType.phone,
                   controller: phoneNumberController,
+                  onChanged: (_) => loginController.clearError(),
                 ),
                 SizedBox(height: 14.h),
 
@@ -76,21 +76,66 @@ class LoginScreen extends StatelessWidget {
                   suffixIcon: Icon(Icons.visibility_off, color: SColor.borderColor),
                   changedSuffixIcon: Icon(Icons.visibility, color: SColor.textPrimary),
                   controller: passwordController,
+                  onChanged: (_) => loginController.clearError(),
                 ),
+                Obx(() {
+                  if (loginController.errorMessage.value.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: EdgeInsets.only(top: 12.h),
+                    child: Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 12.w,
+                        vertical: 10.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: SColor.error.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: SColor.error.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            color: SColor.error,
+                            size: 18.sp,
+                          ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: Text(
+                              loginController.errorMessage.value,
+                              style: STextTheme.subHeadLine().copyWith(
+                                fontSize: 13.sp,
+                                color: SColor.error,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
                 SizedBox(height: 28.h),
 
                 // === Login Button === //
                 Obx(
-                    (){
-                      return SFullBtn(
-                        text: loginController.isLoading.value ? 'Login....' : 'Login',
-                        onPressed: () {
-                          String phoneNumber = phoneNumberController.text.trim();
-                          String password = passwordController.text.trim();
-                          loginController.login(phoneNumber, password);
-                        },
-                      );
-                    }
+                  () => SFullBtn(
+                    text: loginController.isLoading.value ? 'Login....' : 'Login',
+                    onPressed: loginController.isLoading.value
+                        ? null
+                        : () {
+                            loginController.login(
+                              phoneNumberController.text,
+                              passwordController.text,
+                            );
+                          },
+                  ),
                 ),
 
                 SizedBox(height: 7.h),

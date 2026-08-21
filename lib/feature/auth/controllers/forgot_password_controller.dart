@@ -11,7 +11,7 @@ import '../services/auth_service.dart';
 
 class ForgotPasswordController extends GetxController {
   static const int otpDurationSeconds = 300;
-  static const int maxOtpAttempts = 3;
+  static const int defaultMaxOtpAttempts = 3;
 
   final AuthService _authService = Get.find<AuthService>();
 
@@ -22,7 +22,8 @@ class ForgotPasswordController extends GetxController {
 
   final RxBool isLoading = false.obs;
   final RxInt secondsRemaining = 0.obs;
-  final RxInt remainingAttempts = maxOtpAttempts.obs;
+  final RxInt maxOtpAttempts = defaultMaxOtpAttempts.obs;
+  final RxInt remainingAttempts = defaultMaxOtpAttempts.obs;
   final RxInt resetSecondsRemaining = 0.obs;
   final RxString phoneNumber = ''.obs;
   final RxBool otpVerified = false.obs;
@@ -34,7 +35,7 @@ class ForgotPasswordController extends GetxController {
   bool get canResend =>
       secondsRemaining.value <= 0 && !isLoading.value && !isRateLimited.value;
 
-  int get usedAttempts => maxOtpAttempts - remainingAttempts.value;
+  int get usedAttempts => maxOtpAttempts.value - remainingAttempts.value;
 
   String get formattedCountdown {
     final minutes = (secondsRemaining.value ~/ 60).toString().padLeft(2, '0');
@@ -64,6 +65,12 @@ class ForgotPasswordController extends GetxController {
     }
 
     return '$total second${total == 1 ? '' : 's'}';
+  }
+
+  @override
+  void onInit() {
+    super.onInit();
+    fetchOtpRateLimitConfig();
   }
 
   @override
@@ -98,7 +105,7 @@ class ForgotPasswordController extends GetxController {
       resetSecondsRemaining.value = diff.isNegative ? 0 : diff.inSeconds;
       if (resetSecondsRemaining.value <= 0) {
         isRateLimited.value = false;
-        remainingAttempts.value = maxOtpAttempts;
+        remainingAttempts.value = maxOtpAttempts.value;
         _resetCountdownTimer?.cancel();
       }
     }
@@ -113,6 +120,11 @@ class ForgotPasswordController extends GetxController {
   void _applyRateLimitData(Map<String, dynamic>? data) {
     if (data == null) return;
 
+    final maxAttempts = data['maxAttempts'];
+    if (maxAttempts is int && maxAttempts > 0) {
+      maxOtpAttempts.value = maxAttempts;
+    }
+
     final attempts = data['remainingAttempts'];
     if (attempts is int) {
       remainingAttempts.value = attempts;
@@ -124,6 +136,27 @@ class ForgotPasswordController extends GetxController {
     if (resetAt != null) {
       _startResetCountdown(resetAt);
     }
+  }
+
+  Future<void> fetchOtpRateLimitConfig() async {
+    try {
+      final response = await _authService.fetchOtpRateLimitConfig();
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return;
+      }
+
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      final data = decoded['data'];
+      if (data is! Map<String, dynamic>) return;
+
+      final maxAttempts = data['maxAttempts'];
+      if (maxAttempts is int && maxAttempts > 0) {
+        maxOtpAttempts.value = maxAttempts;
+        if (remainingAttempts.value > maxAttempts) {
+          remainingAttempts.value = maxAttempts;
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> sendOtp(String phone) async {
@@ -309,19 +342,19 @@ class ForgotPasswordController extends GetxController {
           if (!remaining.isNegative) {
             final hours = remaining.inHours;
             if (hours >= 1) {
-              return 'You have used all 3 attempts. You can try again in $hours hour${hours == 1 ? '' : 's'}.';
+              return 'You have used all ${maxOtpAttempts.value} attempts. You can try again in $hours hour${hours == 1 ? '' : 's'}.';
             }
 
             final minutes = remaining.inMinutes;
             if (minutes >= 1) {
-              return 'You have used all 3 attempts. You can try again in $minutes minute${minutes == 1 ? '' : 's'}.';
+              return 'You have used all ${maxOtpAttempts.value} attempts. You can try again in $minutes minute${minutes == 1 ? '' : 's'}.';
             }
           }
         }
       }
     } catch (_) {}
 
-    return 'You have used all 3 attempts. Please try again later.';
+    return 'You have used all ${maxOtpAttempts.value} attempts. Please try again later.';
   }
 
   Map<String, dynamic>? _extractRateLimitData(String body) {

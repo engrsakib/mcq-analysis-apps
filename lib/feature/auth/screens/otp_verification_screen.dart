@@ -104,6 +104,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               SizedBox(height: 20.h),
               Obx(
                 () {
+                  final maxAttempts = controller.maxOtpAttempts.value;
+
                   if (controller.isRateLimited.value) {
                     return Container(
                       width: double.infinity,
@@ -117,7 +119,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         border: Border.all(color: Colors.red.shade200),
                       ),
                       child: Text(
-                        'You have used all ${ForgotPasswordController.maxOtpAttempts} attempts. You can try again in ${controller.formattedResetTime}.',
+                        'You have used all $maxAttempts attempts. You can try again in ${controller.formattedResetTime}.',
                         textAlign: TextAlign.center,
                         style: STextTheme.subHeadLine().copyWith(
                           fontSize: 13.sp,
@@ -143,7 +145,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                     child: Column(
                       children: [
                         Text(
-                          '${controller.remainingAttempts.value} of ${ForgotPasswordController.maxOtpAttempts} otp attempts remaining',
+                          '${controller.remainingAttempts.value} of $maxAttempts otp attempts remaining',
                           textAlign: TextAlign.center,
                           style: STextTheme.subHeadLine().copyWith(
                             fontSize: 13.sp,

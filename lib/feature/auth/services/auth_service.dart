@@ -54,4 +54,11 @@ class AuthService {
       }),
     );
   }
+
+  Future<http.Response> fetchOtpRateLimitConfig() async {
+    return http.get(
+      Uri.parse('${APIEndpoin.baseUrl}${APIEndpoin.otpRateLimitConfig}'),
+      headers: _headers,
+    );
+  }
 }

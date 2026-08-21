@@ -34,22 +34,6 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
     super.dispose();
   }
 
-  List<ExamListModel> get filteredExams {
-    final exams = examController.filteredExams;
-
-    if (_searchQuery.isEmpty) {
-      return exams;
-    }
-
-    return exams
-        .where(
-          (exam) =>
-              exam.examName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-              exam.subject.toLowerCase().contains(_searchQuery.toLowerCase()),
-        )
-        .toList();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -70,6 +54,22 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
               automaticallyImplyLeading: false,
             ),
       body: Obx(() {
+        final isLoading = examController.isLoading.value;
+        final sourceExams = examController.filteredExams;
+        final exams = _searchQuery.isEmpty
+            ? sourceExams
+            : sourceExams
+                .where(
+                  (exam) =>
+                      exam.examName
+                          .toLowerCase()
+                          .contains(_searchQuery.toLowerCase()) ||
+                      exam.subject
+                          .toLowerCase()
+                          .contains(_searchQuery.toLowerCase()),
+                )
+                .toList();
+
         return Column(
           children: [
             Container(
@@ -115,7 +115,7 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  '${filteredExams.length} Subjective Model Tests Available',
+                  '${exams.length} Subjective Model Tests Available',
                   style: TextStyle(
                     color: Colors.grey.shade700,
                     fontWeight: FontWeight.w500,
@@ -124,7 +124,7 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
               ),
             ),
             Expanded(
-              child: examController.isLoading.value
+              child: isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : RefreshIndicator(
                       onRefresh: () async {
@@ -132,7 +132,7 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
                           search: examController.searchTerm.value,
                         );
                       },
-                      child: filteredExams.isEmpty
+                      child: exams.isEmpty
                           ? ListView(
                               physics: const AlwaysScrollableScrollPhysics(),
                               children: [_buildEmptyState()],
@@ -140,9 +140,9 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
                           : ListView.builder(
                               physics: const AlwaysScrollableScrollPhysics(),
                               padding: EdgeInsets.symmetric(horizontal: 10.w),
-                              itemCount: filteredExams.length,
+                              itemCount: exams.length,
                               itemBuilder: (context, index) {
-                                return _buildExamCard(filteredExams[index]);
+                                return _buildExamCard(exams[index]);
                               },
                             ),
                     ),

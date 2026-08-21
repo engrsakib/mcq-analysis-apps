@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
@@ -53,13 +54,16 @@ class _PersonalGrowthScreenState extends State<PersonalGrowthScreen> {
             Expanded(
               child: Obx(() {
                 final isLoading = controller.isLoading.value;
-                final series = controller.timeSeries;
+                final hasData = controller.timeSeries.isNotEmpty;
                 final summary = controller.summary.value;
+                final chartData = List<Map<String, dynamic>>.from(
+                  controller.timeSeries,
+                );
 
                 if (isLoading) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                if (series.isEmpty) {
+                if (!hasData) {
                   return Center(
                     child: Text(
                       'No data yet. Take more tests to see your growth.',
@@ -72,7 +76,7 @@ class _PersonalGrowthScreenState extends State<PersonalGrowthScreen> {
                   children: [
                     _SummaryRow(summary: summary),
                     const SizedBox(height: 12),
-                    Expanded(child: _LineChartView(data: series)),
+                    Expanded(child: _LineChartView(data: chartData)),
                   ],
                 );
               }),
@@ -180,7 +184,12 @@ class _CustomRangePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final rangeLabel = controller.customRangeLabel;
+      final customStart = controller.customStart.value;
+      final customEnd = controller.customEnd.value;
+      final dateFormat = DateFormat('yyyy-MM-dd');
+      final rangeLabel = customStart == null || customEnd == null
+          ? 'Pick a date range'
+          : '${dateFormat.format(customStart)} → ${dateFormat.format(customEnd)}';
 
       return OutlinedButton.icon(
         onPressed: () => _pickRange(context),

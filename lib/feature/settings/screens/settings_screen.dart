@@ -4,21 +4,21 @@ import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../core/const/size_const/dynamic_size.dart';
+
 import '../../../core/const/string_const/icon_path.dart';
 import '../../../core/local_storage/user_status.dart';
 import '../../../core/theme/SColor.dart';
-import '../../../routing/route_name.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
-import '../../exam/screens/subjective_exam_screen.dart';
-import '../../home/screens/study_plan_screen.dart';
-import '../../initial/controllers/initial_controller.dart';
+import '../../../routing/route_name.dart';
 import '../../announcements/screens/announcement_archive_screen.dart';
+import '../../exam/screens/subjective_exam_screen.dart';
+import '../../initial/controllers/initial_controller.dart';
 import '../controllers/user_info_controller.dart';
+import '../widgets/more_grid_tile.dart';
+import '../widgets/more_menu_item.dart';
 import '../widgets/profile_sheet.dart';
 import 'personal_growth_screen.dart';
-import '../widgets/more_grid_tile.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -42,286 +42,424 @@ class _SettingsScreenState extends State<SettingsScreen> {
     Get.offAllNamed(RouteNames.login);
   }
 
-  Widget _buildLogoutButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 48,
-      child: OutlinedButton.icon(
-        onPressed: _logout,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          foregroundColor: SColor.error,
-          side: const BorderSide(color: SColor.error, width: 1.5),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        icon: const Icon(Icons.logout_rounded, size: 22),
-        label: Text(
-          'Logout',
-          style: STextTheme.subHeadLine().copyWith(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: SColor.error,
-          ),
-        ),
-      ),
+  void _openProfile() {
+    Get.bottomSheet(
+      ProfileSheet(),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: SColor.primary,
-        title: Text('More',style: TextStyle(
-          color:Colors.white,
-          fontSize: 20,
-          fontWeight: FontWeight.w500,
-        )),
-        centerTitle: true,
-        automaticallyImplyLeading: false,
-      ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: EdgeInsets.all(DynamicSize.large()),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Profile Tile
-            Obx(
-                () {
+      backgroundColor: SColor.surfaceAlt,
+      body: SafeArea(
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                child: Text(
+                  'Menu',
+                  style: STextTheme.headLine().copyWith(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    color: SColor.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Obx(() {
+                  final isLoading = userInfoController.isLoading.value;
+                  final users = userInfoController.userInfoList;
+                  final user = users.isEmpty ? null : users.first;
 
-                  if(userInfoController.isLoading.value){
-                    return ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: SColor.textPrimary,
-                        child: CircularProgressIndicator(color: SColor.primary, strokeWidth: 2,),
-                      ),
-                      title: Text(
-                        'Loading...',
-                        style: STextTheme.subHeadLine().copyWith(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: SColor.textPrimary,
-                        ),
-                      ),
-                    );
-                  }
-
-                  if (userInfoController.userInfoList.isEmpty) {
-                    return ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: SColor.textPrimary,
-                        child: Text(
-                          '?',
-                          style: STextTheme.headLine().copyWith(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w600,
+                  return _ProfileHeader(
+                    isLoading: isLoading,
+                    name: user?.name ?? 'Guest User',
+                    imageUrl: user?.image ?? '',
+                    onTap: _openProfile,
+                  );
+                }),
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const MoreSectionLabel('Explore'),
+                    GridView.count(
+                      crossAxisCount: 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 0.92,
+                      children: [
+                        MoreGridTile(
+                          icon: Image.asset(
+                            IconPath.leaderboardIcon,
+                            width: 24,
                             color: SColor.primary,
                           ),
+                          title: 'Leaderboard',
+                          iconBackground: SColor.cardAccent,
+                          onTap: () =>
+                              Get.find<InitialController>().openLeaderboard(),
                         ),
-                      ),
-                      title: Text(
-                        userInfoController.isLoading.value ? 'Loading...' : 'Guest User',
-                        style: STextTheme.subHeadLine().copyWith(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: SColor.textPrimary,
+                        MoreGridTile(
+                          icon: const Icon(
+                            Icons.show_chart_rounded,
+                            color: Color(0xFF2E7D32),
+                            size: 24,
+                          ),
+                          title: 'Personal Growth',
+                          iconBackground: const Color(0xFFE8F5E9),
+                          onTap: () => Get.to(() => const PersonalGrowthScreen()),
                         ),
-                      ),
-
-                    );
-                  }
-
-                  return ListTile(
-                    leading: userInfoController.userInfoList.first.image.isNotEmpty
-                        ? CircleAvatar(
-                      backgroundImage: NetworkImage(userInfoController.userInfoList.first.image),
-                    )
-                        : CircleAvatar(
-                      backgroundColor: SColor.textPrimary,
-                      child: Text(
-                        userInfoController.userInfoList.first.name.isNotEmpty
-                            ? userInfoController.userInfoList.first.name[0]
-                            : '?',
-                        style: STextTheme.headLine().copyWith(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                          color: SColor.primary,
+                        MoreGridTile(
+                          icon: SvgPicture.asset(
+                            IconPath.examIcon,
+                            width: 24,
+                            height: 24,
+                            colorFilter: const ColorFilter.mode(
+                              SColor.primary,
+                              BlendMode.srcIn,
+                            ),
+                          ),
+                          title: 'Exam',
+                          onTap: () => Get.find<InitialController>()
+                              .onTap(InitialController.examTabIndex),
                         ),
-                      ),
+                        MoreGridTile(
+                          icon: const Icon(
+                            Icons.fact_check_rounded,
+                            color: Color(0xFF6A1B9A),
+                            size: 24,
+                          ),
+                          title: 'Subjective Test',
+                          iconBackground: const Color(0xFFF3E5F5),
+                          onTap: () =>
+                              Get.to(() => const SubjectiveExamScreen()),
+                        ),
+                        MoreGridTile(
+                          icon: const Icon(
+                            Icons.campaign_outlined,
+                            color: Color(0xFFE65100),
+                            size: 24,
+                          ),
+                          title: 'Announcements',
+                          iconBackground: const Color(0xFFFFF3E0),
+                          onTap: () =>
+                              Get.to(() => const AnnouncementArchiveScreen()),
+                        ),
+                      ],
                     ),
-                    title: Text(
-                      userInfoController.userInfoList.first.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis, // নাম অনেক বড় হলে কেটে না গিয়ে ... দেখাবে
-                      style: STextTheme.subHeadLine().copyWith(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: SColor.textPrimary,
-                      ),
-                    ),
-                    trailing: IconButton(
-                      padding: EdgeInsets.zero, // অতিরিক্ত প্যাডিং তুলে দেওয়া হয়েছে
-                      constraints: const BoxConstraints(), // আইকনের ডিফল্ট সাইজ কমানো হয়েছে
-                      onPressed: _logout,
-                      icon: Image.asset(
-                        IconPath.exitIcon,
-                        width: 24,
-                        height: 24,
-                        color: SColor.textPrimary,
-                      ),
-                    ),
-                    onTap: () {
-                      Get.bottomSheet(
-                        ProfileSheet(),
-                        isScrollControlled: true,
-                      );
-                    },
-                  );;
-                },
+                  ],
+                ),
+              ),
             ),
-            SizedBox(height: DynamicSize.small()),
-
-            // Grid of primary action tiles (two-column responsive grid)
-            Builder(builder: (context) {
-              final tiles = <Widget>[
-                MoreGridTile(
-                  color: SColor.primary,
-                  icon: Image.asset(IconPath.leaderboardIcon, width: 26, color: SColor.background),
-                  title: 'Leaderboard',
-                  subtitle: 'Check your ranking among peers',
-                  onTap: () => Get.find<InitialController>().openLeaderboard(),
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const MoreSectionLabel('Connect'),
+                    MoreSectionCard(
+                      children: [
+                        MoreMenuItem(
+                          icon: Image.network(
+                            'https://upload.wikimedia.org/wikipedia/commons/0/05/Facebook_Logo_%282019%29.png',
+                            width: 22,
+                            height: 22,
+                          ),
+                          title: 'Gazi Mizanur Rahman',
+                          subtitle: 'Join our Facebook group',
+                          showDivider: true,
+                          onTap: () => _openUrl(
+                            'https://www.facebook.com/groups/gazimizan',
+                            'Could not open the Facebook page.',
+                          ),
+                        ),
+                        MoreMenuItem(
+                          icon: Image.network(
+                            'https://upload.wikimedia.org/wikipedia/commons/e/ef/Youtube_logo.png',
+                            width: 22,
+                            height: 22,
+                          ),
+                          title: 'BCS Preliminary Analysis',
+                          subtitle: 'Watch on YouTube',
+                          showDivider: false,
+                          onTap: () => _openUrl(
+                            'https://www.youtube.com/@BCSPreliminaryAnalysis',
+                            'Could not open the YouTube channel.',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                MoreGridTile(
-                  color: const Color(0xFF2E7D32),
-                  icon: const Icon(Icons.show_chart_rounded, color: Colors.white, size: 22),
-                  title: 'Personal Growth',
-                  subtitle: 'Track your performance over time',
-                  onTap: () => Get.to(() => const PersonalGrowthScreen()),
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const MoreSectionLabel('Settings'),
+                    MoreSectionCard(
+                      children: [
+                        MoreMenuItem(
+                          icon: const Icon(
+                            Icons.share_outlined,
+                            size: 22,
+                            color: SColor.primary,
+                          ),
+                          title: 'Share this app',
+                          onTap: _shareApp,
+                        ),
+                        MoreMenuItem(
+                          icon: const Icon(
+                            Icons.star_outline_rounded,
+                            size: 22,
+                            color: SColor.primary,
+                          ),
+                          title: 'Rate this app',
+                          onTap: _rateApp,
+                        ),
+                        MoreMenuItem(
+                          icon: Image.asset(
+                            IconPath.shildIcon,
+                            width: 22,
+                            height: 22,
+                            color: SColor.primary,
+                          ),
+                          title: 'Terms & Privacy',
+                          showDivider: false,
+                          onTap: () => Get.toNamed(RouteNames.tramsAndPrivacy),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                MoreGridTile(
-                  color: const Color(0xFFE65100),
-                  icon: const Icon(Icons.campaign_rounded, color: Colors.white, size: 22),
-                  title: 'Announcements',
-                  subtitle: 'View all announcements',
-                  onTap: () => Get.to(() => const AnnouncementArchiveScreen()),
-                ),
-                MoreGridTile(
-                  color: SColor.secondary,
-                  icon: SvgPicture.asset(
-                    IconPath.examIcon,
-                    width: 22,
-                    height: 22,
-                    colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
+                child: OutlinedButton.icon(
+                  onPressed: _logout,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                    foregroundColor: SColor.error,
+                    side: BorderSide(
+                      color: SColor.error.withValues(alpha: 0.35),
+                    ),
+                    backgroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
-                  title: 'Exam',
-                  subtitle: 'Take a model test exam',
-                  onTap: () => Get.find<InitialController>().onTap(InitialController.examTabIndex),
+                  icon: const Icon(Icons.logout_rounded, size: 20),
+                  label: Text(
+                    'Log out',
+                    style: STextTheme.subHeadLine().copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: SColor.error,
+                    ),
+                  ),
                 ),
-                MoreGridTile(
-                  color: const Color(0xFF6A1B9A),
-                  icon: const Icon(Icons.fact_check_rounded, color: Colors.white, size: 22),
-                  title: 'Subjective Model Test',
-                  subtitle: 'Bangla, English, Math, GK, Science & ICT model tests',
-                  onTap: () => Get.to(() => const SubjectiveExamScreen()),
-                ),
-              ];
-
-              return GridView.count(
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                childAspectRatio: 3.6,
-                children: tiles,
-              );
-            }),
-
-            ListTile(
-              onTap: () async {
-                final Uri url = Uri.parse("https://www.facebook.com/groups/gazimizan");
-                if (await canLaunchUrl(url)) {
-                  await launchUrl(url, mode: LaunchMode.externalApplication);
-                } else {
-                  SSnackbar.showError("Could not open the Facebook page.");
-                }
-              },
-              leading: Image.network(
-                'https://upload.wikimedia.org/wikipedia/en/thumb/0/04/Facebook_f_logo_%282021%29.svg/3840px-Facebook_f_logo_%282021%29.svg.png',
-                width: 24,
               ),
-              title: Text('Gazi Mizanur Rahman',style: STextTheme.subHeadLine().copyWith(fontSize: 16,fontWeight: FontWeight.w600,color: SColor.textPrimary)),
             ),
-            ListTile(
-              onTap: () async {
-                final Uri url = Uri.parse("https://www.youtube.com/@BCSPreliminaryAnalysis");
-                if (await canLaunchUrl(url)) {
-                  await launchUrl(url, mode: LaunchMode.externalApplication);
-                } else {
-                  SSnackbar.showError("Could not open the YouTube channel.");
-                }
-              },
-              leading: Image.network(
-                'https://upload.wikimedia.org/wikipedia/commons/e/ef/Youtube_logo.png',
-                width: 24,
-              ),
-              title: Text('Youtube - BCS Preliminary Analysis',style: STextTheme.subHeadLine().copyWith(fontSize: 16,fontWeight: FontWeight.w600,color: SColor.textPrimary)),
-            ),
-            // Share this app Tile
-            ListTile(
-              onTap: () async {
-                PackageInfo packageInfo = await PackageInfo.fromPlatform();
-                String packageName = packageInfo.packageName; // এটা অটো আপনার App ID নিয়ে নিবে
-
-                String appLink = "https://play.google.com/store/apps/details?id=$packageName";
-                Share.share('Check out this amazing MCQ Analysis app: $appLink');
-              },
-              leading: Icon(Icons.share, size: 24, color: SColor.textPrimary),
-              title: Text('Share this app',style: STextTheme.subHeadLine().copyWith(fontSize: 16,fontWeight: FontWeight.w600,color: SColor.textPrimary)),
-            ),
-
-
-            ListTile(
-              onTap: () async {
-                PackageInfo packageInfo = await PackageInfo.fromPlatform();
-                String packageName = packageInfo.packageName;
-
-                final Uri url = Uri.parse("https://play.google.com/store/apps/details?id=$packageName");
-
-                if (await canLaunchUrl(url)) {
-                  await launchUrl(url, mode: LaunchMode.externalApplication);
-                } else {
-                  SSnackbar.showError("Could not open the Play Store page.");
-                }
-              },
-              leading: Icon(Icons.star_rate_outlined, size: 24, color: SColor.textPrimary),
-              title: Text('Rate this app',style: STextTheme.subHeadLine().copyWith(fontSize: 16,fontWeight: FontWeight.w600,color: SColor.textPrimary)),
-            ),
-
-            // Terms and Privacy Tile
-            ListTile(
-              onTap: (){
-                Get.toNamed(RouteNames.tramsAndPrivacy);
-              },
-              leading: Image.asset(IconPath.shildIcon,width: 24,height: 24,color: SColor.textPrimary,),
-              title: Text('Terms and Privacy Policy',style: STextTheme.subHeadLine().copyWith(fontSize: 16,fontWeight: FontWeight.w600,color: SColor.textPrimary)),
-            ),
-
-            SizedBox(height: DynamicSize.small()),
-
-            _buildLogoutButton(),
-            SizedBox(height: DynamicSize.small()),
           ],
         ),
       ),
     );
   }
+
+  Future<void> _openUrl(String url, String errorMessage) async {
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else {
+      SSnackbar.showError(errorMessage);
+    }
+  }
+
+  Future<void> _shareApp() async {
+    final packageInfo = await PackageInfo.fromPlatform();
+    final appLink =
+        'https://play.google.com/store/apps/details?id=${packageInfo.packageName}';
+    Share.share('Check out this amazing MCQ Analysis app: $appLink');
+  }
+
+  Future<void> _rateApp() async {
+    final packageInfo = await PackageInfo.fromPlatform();
+    final uri = Uri.parse(
+      'https://play.google.com/store/apps/details?id=${packageInfo.packageName}',
+    );
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else {
+      SSnackbar.showError('Could not open the Play Store page.');
+    }
+  }
 }
 
-// _MoreMenuTile removed — use MoreGridTile instead.
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({
+    required this.isLoading,
+    required this.name,
+    required this.imageUrl,
+    required this.onTap,
+  });
 
+  final bool isLoading;
+  final String name;
+  final String imageUrl;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: SColor.borderColor.withValues(alpha: 0.6)),
+            boxShadow: [
+              BoxShadow(
+                color: SColor.primary.withValues(alpha: 0.06),
+                blurRadius: 20,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                _buildAvatar(),
+                const SizedBox(width: 14),
+                Expanded(child: _buildInfo()),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: SColor.textSecondary.withValues(alpha: 0.5),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAvatar() {
+    if (isLoading) {
+      return Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          color: SColor.cardAccent,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+
+    if (imageUrl.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Image.network(
+          imageUrl,
+          width: 56,
+          height: 56,
+          fit: BoxFit.cover,
+        ),
+      );
+    }
+
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+    return _avatarFallback(initial);
+  }
+
+  Widget _avatarFallback(String initial) {
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        color: SColor.cardAccent,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: STextTheme.headLine().copyWith(
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+          color: SColor.primary,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfo() {
+    if (isLoading) {
+      return Text(
+        'Loading profile...',
+        style: STextTheme.subHeadLine().copyWith(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: SColor.textPrimary,
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: STextTheme.subHeadLine().copyWith(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: SColor.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'View profile & account',
+          style: STextTheme.subHeadLine().copyWith(
+            fontSize: 13,
+            color: SColor.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+}

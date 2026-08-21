@@ -69,21 +69,24 @@ class InitialScreen extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-          child: Obx(() => Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: List.generate(
-              _navigationItems.length,
-              (index) => _buildNavigationItem(index),
-            ),
-          )),
+          child: Obx(() {
+            final currentIndex = controller.currentIndex.value;
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: List.generate(
+                _navigationItems.length,
+                (index) => _buildNavigationItem(index, currentIndex),
+              ),
+            );
+          }),
         ),
       ),
     );
   }
 
-  Widget _buildNavigationItem(int index) {
+  Widget _buildNavigationItem(int index, int currentIndex) {
     final item = _navigationItems[index];
-    final bool isActive = index == controller.currentIndex.value;
+    final bool isActive = index == currentIndex;
 
     return Expanded(
       child: InkWell(

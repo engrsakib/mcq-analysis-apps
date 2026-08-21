@@ -80,26 +80,22 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
             SizedBox(height: DynamicSize.large()),
 
             /// ================= NAME FIELD =================
-            Obx(() {
-              return STextField(
-                labelText: 'Name',
-                hintText: 'Enter your full name',
-                keyboardType: TextInputType.name,
-                controller: controller.nameController.value,
-              );
-            }),
+            STextField(
+              labelText: 'Name',
+              hintText: 'Enter your full name',
+              keyboardType: TextInputType.name,
+              controller: controller.nameController.value,
+            ),
 
             SizedBox(height: DynamicSize.medium()),
 
             /// ================= PHONE FIELD =================
-            Obx(() {
-              return STextField(
-                labelText: 'Number',
-                hintText: 'Enter your phone number',
-                keyboardType: TextInputType.phone,
-                controller: controller.phoneController.value,
-              );
-            }),
+            STextField(
+              labelText: 'Number',
+              hintText: 'Enter your phone number',
+              keyboardType: TextInputType.phone,
+              controller: controller.phoneController.value,
+            ),
 
             SizedBox(height: DynamicSize.medium()),
 

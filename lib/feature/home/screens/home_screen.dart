@@ -30,6 +30,7 @@ import '../../guidance/models/video_link_model.dart';
 import '../controllers/study_plan_controller.dart';
 import '../controllers/exam_solution_controller.dart';
 import '../widgets/facebook_group_widget.dart';
+import '../widgets/home_section_widgets.dart';
 import '../widgets/live_exam_section.dart';
 import '../widgets/study_plan_card.dart';
 import '../widgets/exam_solution_card.dart';
@@ -104,21 +105,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ─── Shared UI Primitives ───────────────────────────────────────────────────
 
-  Widget _sectionHeader(String title, IconData icon) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-      child: Row(
-        children: [
-          Icon(icon, color: SColor.primary, size: 16.r),
-          SizedBox(width: 8.w),
-          Text(
-            title,
-            style: STextTheme.subHeadLine()
-                .copyWith(fontSize: 14.sp, fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
-    );
+  Widget _sectionHeader(String title, {VoidCallback? onSeeAll}) {
+    return HomeSectionHeader(title: title, onSeeAll: onSeeAll);
   }
 
   Widget _horizontalListShell({
@@ -129,7 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return SizedBox(
       height: height,
       child: ListView.builder(
-        padding: EdgeInsets.symmetric(horizontal: 16.w),
+        padding: EdgeInsets.symmetric(horizontal: 20.w),
         scrollDirection: Axis.horizontal,
         itemCount: itemCount,
         itemBuilder: itemBuilder,
@@ -140,24 +128,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _card({
     required Widget child,
     double? width,
-    EdgeInsets margin = const EdgeInsets.only(right: 16),
+    EdgeInsetsGeometry margin = const EdgeInsets.only(right: 12),
     BorderRadius? borderRadius,
   }) {
-    return Container(
+    return HomeSurfaceCard(
       width: width,
       margin: margin,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: borderRadius ?? BorderRadius.circular(12.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.2),
-            spreadRadius: 1.r,
-            blurRadius: 6.r,
-            offset: Offset(0, 2.h),
-          ),
-        ],
-      ),
+      borderRadius: borderRadius,
       child: child,
     );
   }
@@ -178,7 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('Upcoming Exams', Icons.event_available),
+          _sectionHeader('Upcoming Exams'),
           _horizontalListShell(
             height: 160.h,
             itemCount: _examController.upcomingExams.length,
@@ -196,98 +173,92 @@ class _HomeScreenState extends State<HomeScreen> {
                 DateTime.parse(exam.examDateTime.toString()).toLocal(),
               );
 
-              return _card(
-                width: 330.w,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12.r),
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        right: -20.w,
-                        top: -20.h,
-                        child: CircleAvatar(
-                          radius: 50.r,
-                          backgroundColor: statusColor.withOpacity(0.05),
+              return HomeSurfaceCard(
+                width: 300.w,
+                padding: EdgeInsets.all(16.r),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _statusBadge(statusText, statusColor),
+                        Text(
+                          '#${exam.examNumber}',
+                          style: TextStyle(
+                            color: SColor.textSecondary,
+                            fontSize: 11.sp,
+                          ),
                         ),
+                      ],
+                    ),
+                    SizedBox(height: 10.h),
+                    Text(
+                      exam.examName ?? 'N/A',
+                      style: STextTheme.subHeadLine().copyWith(
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w700,
+                        color: SColor.textPrimary,
                       ),
-                      Padding(
-                        padding: EdgeInsets.all(20.r),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                _statusBadge(statusText, statusColor),
-                                Text(
-                                  '#${exam.examNumber}',
-                                  style: TextStyle(
-                                      color: Colors.grey.shade400,
-                                      fontSize: 9.sp),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: 12.h),
-                            Text(
-                              exam.examName ?? 'N/A',
-                              style: STextTheme.subHeadLine().copyWith(
-                                  fontSize: 14.sp, fontWeight: FontWeight.bold),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            SizedBox(height: 12.h),
-                            Row(
-                              children: [
-                                _examInfoTile(Icons.timer_rounded,
-                                    '${exam.durationMinutes} Min'),
-                                SizedBox(width: 16.w),
-                                _examInfoTile(Icons.analytics_rounded,
-                                    '${exam.totalMarks} Marks'),
-                              ],
-                            ),
-                            const Spacer(),
-                            SizedBox(
-                              width: double.infinity,
-                              height: 35.h,
-                              child: ElevatedButton(
-                                onPressed: isStarted
-                                    ? () => Get.to(
-                                      () => ExamTakingScreen(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    SizedBox(height: 10.h),
+                    Row(
+                      children: [
+                        _examInfoTile(
+                          Icons.timer_outlined,
+                          '${exam.durationMinutes} min',
+                        ),
+                        SizedBox(width: 14.w),
+                        _examInfoTile(
+                          Icons.bar_chart_rounded,
+                          '${exam.totalMarks} marks',
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 40.h,
+                      child: ElevatedButton(
+                        onPressed: isStarted
+                            ? () => Get.to(
+                                  () => ExamTakingScreen(),
                                   arguments: {
                                     'examNumber': exam.examNumber
                                   },
                                 )
-                                    : null,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: isStarted
-                                      ? SColor.primary
-                                      : Colors.grey.shade200,
-                                  foregroundColor: isStarted
-                                      ? Colors.white
-                                      : Colors.grey.shade500,
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12.r)),
-                                ),
-                                child: Text(
-                                  isStarted
-                                      ? 'Enter Exam Hall'
-                                      : 'Starts at $formattedTime',
-                                  style: isStarted
-                                      ? TextStyle(
-                                      fontSize: 16.sp,
-                                      fontWeight: FontWeight.bold)
-                                      : TextStyle(
-                                      fontSize: 12.sp,
-                                      color: Colors.grey.shade600),
-                                ),
-                              ),
+                            : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isStarted
+                              ? SColor.primary
+                              : SColor.surface,
+                          foregroundColor: isStarted
+                              ? Colors.white
+                              : SColor.textSecondary,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                            side: BorderSide(
+                              color: isStarted
+                                  ? SColor.primary
+                                  : SColor.borderColor,
                             ),
-                          ],
+                          ),
+                        ),
+                        child: Text(
+                          isStarted
+                              ? 'Enter exam hall'
+                              : 'Starts at $formattedTime',
+                          style: TextStyle(
+                            fontSize: isStarted ? 13.sp : 11.sp,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               );
             },
@@ -312,17 +283,11 @@ class _HomeScreenState extends State<HomeScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              _sectionHeader('Previous Exams', Icons.quiz),
-              const Spacer(),
-              TextButton(
-                onPressed: () => Get.to(
-                  () => const ExamScreen(previousExamsOnly: true),
-                ),
-                child: const Text('See All'),
-              ),
-            ],
+          _sectionHeader(
+            'Previous Exams',
+            onSeeAll: () => Get.to(
+              () => const ExamScreen(previousExamsOnly: true),
+            ),
           ),
           _buildExamCarousel(exams),
         ],
@@ -338,17 +303,9 @@ class _HomeScreenState extends State<HomeScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              _sectionHeader('Subjective Model Test', Icons.menu_book_outlined),
-              const Spacer(),
-              TextButton(
-                onPressed: () {
-                  Get.to(() => const SubjectiveExamScreen());
-                },
-                child: const Text('See All'),
-              ),
-            ],
+          _sectionHeader(
+            'Subjective Model Test',
+            onSeeAll: () => Get.to(() => const SubjectiveExamScreen()),
           ),
           if (isLoading)
             Padding(
@@ -356,15 +313,9 @@ class _HomeScreenState extends State<HomeScreen> {
               child: const Center(child: CircularProgressIndicator()),
             )
           else if (exams.isEmpty)
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-              child: Text(
-                'No subjective model tests yet. Open Subjective Model Test from the menu to browse subjects.',
-                style: TextStyle(
-                  color: Colors.grey.shade600,
-                  fontSize: 13.sp,
-                ),
-              ),
+            const HomeEmptyHint(
+              message:
+                  'No subjective model tests yet. Browse subjects from the menu.',
             )
           else
             _buildExamCarousel(exams, showSubjectLabel: true),
@@ -399,17 +350,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
         return Container(
           width: double.infinity,
+          margin: EdgeInsets.symmetric(horizontal: 6.w),
           padding: EdgeInsets.all(16.r),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18.r),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.06),
-                blurRadius: 10.r,
-                offset: Offset(0, 4.h),
-              ),
-            ],
+          decoration: homeMinimalDecoration(
+            borderRadius: BorderRadius.circular(16.r),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -418,11 +362,11 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(
                 children: [
                   Container(
-                    width: 45.r,
-                    height: 45.r,
+                    width: 44.r,
+                    height: 44.r,
                     decoration: BoxDecoration(
-                      color: SColor.primary?.withOpacity(0.12) ?? Colors.blue.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(14.r),
+                      color: SColor.cardAccent,
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: Center(
                       child: Text(
@@ -430,9 +374,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             ? exam.examName[0].toUpperCase()
                             : 'E',
                         style: TextStyle(
-                          fontSize: 20.sp,
-                          fontWeight: FontWeight.bold,
-                          color: SColor.primary ?? Colors.blue,
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w700,
+                          color: SColor.primary,
                         ),
                       ),
                     ),
@@ -537,18 +481,27 @@ class _HomeScreenState extends State<HomeScreen> {
               /// Date & Time
               Row(
                 children: [
-                  Icon(Icons.calendar_today_outlined, size: 14.r, color: Colors.blue),
+                  Icon(Icons.calendar_today_outlined,
+                      size: 14.r, color: SColor.textSecondary),
                   SizedBox(width: 6.w),
                   Text(
                     formattedDate,
-                    style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: SColor.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                   SizedBox(width: 16.w),
-                  Icon(Icons.access_time, size: 14.r, color: Colors.orange),
+                  Icon(Icons.access_time, size: 14.r, color: SColor.textSecondary),
                   SizedBox(width: 6.w),
                   Text(
                     formattedTime,
-                    style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: SColor.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ],
               ),
@@ -602,13 +555,16 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8.r),
       ),
       child: Text(
         text,
-        style:
-        TextStyle(color: color, fontSize: 10.sp, fontWeight: FontWeight.bold),
+        style: TextStyle(
+          color: color,
+          fontSize: 10.sp,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -616,10 +572,12 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _examInfoTile(IconData icon, String label) {
     return Row(
       children: [
-        Icon(icon, size: 12.r, color: Colors.grey.shade600),
+        Icon(icon, size: 14.r, color: SColor.textSecondary),
         SizedBox(width: 4.w),
-        Text(label,
-            style: TextStyle(color: Colors.grey.shade700, fontSize: 12.sp)),
+        Text(
+          label,
+          style: TextStyle(color: SColor.textSecondary, fontSize: 12.sp),
+        ),
       ],
     );
   }
@@ -629,18 +587,12 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _studyPlanSection() {
     return Column(
       children: [
-        Row(
-          children: [
-            _sectionHeader('Study Plan', Icons.menu_book),
-            const Spacer(),
-            TextButton(
-              onPressed: () => Get.to(StudyPlanScreen()),
-              child: const Text('See All'),
-            ),
-          ],
+        _sectionHeader(
+          'Study Plan',
+          onSeeAll: () => Get.to(StudyPlanScreen()),
         ),
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.w),
+          padding: EdgeInsets.symmetric(horizontal: 20.w),
           child: Obx(() {
             if (_studyPlanController.isLoading.value) {
               return _loadingPlaceholder(80.h);
@@ -665,18 +617,12 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _examSolutionSection() {
     return Column(
       children: [
-        Row(
-          children: [
-            _sectionHeader('Model Test Solution', Icons.assignment_turned_in_outlined),
-            const Spacer(),
-            TextButton(
-              onPressed: () => Get.to(ExamSolutionScreen()),
-              child: const Text('See All'),
-            ),
-          ],
+        _sectionHeader(
+          'Model Test Solution',
+          onSeeAll: () => Get.to(ExamSolutionScreen()),
         ),
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.w),
+          padding: EdgeInsets.symmetric(horizontal: 20.w),
           child: Obx(() {
             if (_examSolutionController.isLoading.value) {
               return _loadingPlaceholder(80.h);
@@ -709,17 +655,11 @@ class _HomeScreenState extends State<HomeScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                _sectionHeader('Recommended Videos', Icons.menu_book),
-                const Spacer(),
-                TextButton(
-                  onPressed: (){
-                    _launchURL('https://www.youtube.com/@BCSPreliminaryAnalysis');
-                  },
-                  child: const Text('See All'),
-                ),
-              ],
+            _sectionHeader(
+              'Recommended Videos',
+              onSeeAll: () => _launchURL(
+                'https://www.youtube.com/@BCSPreliminaryAnalysis',
+              ),
             ),
             _loadingPlaceholder(200.h),
           ],
@@ -735,17 +675,11 @@ class _HomeScreenState extends State<HomeScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              _sectionHeader('Recommended Videos', Icons.menu_book),
-              const Spacer(),
-              TextButton(
-                onPressed: (){
-                  _launchURL('https://www.youtube.com/@BCSPreliminaryAnalysis');
-                },
-                child: const Text('See All'),
-              ),
-            ],
+          _sectionHeader(
+            'Recommended Videos',
+            onSeeAll: () => _launchURL(
+              'https://www.youtube.com/@BCSPreliminaryAnalysis',
+            ),
           ),
           CarouselSlider.builder(
             options: CarouselOptions(
@@ -850,17 +784,10 @@ class _HomeScreenState extends State<HomeScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                _sectionHeader('Book Recommendations', Icons.menu_book),
-                const Spacer(),
-                TextButton(
-                  onPressed: () {
-                    Get.find<InitialController>().onTap(InitialController.booksTabIndex);
-                  },
-                  child: const Text('See All'),
-                ),
-              ],
+            _sectionHeader(
+              'Book Recommendations',
+              onSeeAll: () =>
+                  Get.find<InitialController>().openBooksExternalLink(),
             ),
             _loadingPlaceholder(300.h),
           ],
@@ -872,17 +799,10 @@ class _HomeScreenState extends State<HomeScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              _sectionHeader('Book Recommendations', Icons.menu_book),
-              const Spacer(),
-              TextButton(
-                onPressed: () {
-                  Get.find<InitialController>().onTap(InitialController.booksTabIndex);
-                },
-                child: const Text('See All'),
-              ),
-            ],
+          _sectionHeader(
+            'Book Recommendations',
+            onSeeAll: () =>
+                Get.find<InitialController>().openBooksExternalLink(),
           ),
           CarouselSlider.builder(
             options: CarouselOptions(
@@ -997,16 +917,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _reviewsSection() {
     return Column(
       children: [
-        Row(
-          children: [
-            _sectionHeader("Reader's Book Reviews", Icons.rate_review),
-            const Spacer(),
-            TextButton(
-              onPressed: () => _launchURL(
-                  'https://www.gazimizanurrahman.com/book-reviews/'),
-              child: const Text('See All'),
-            ),
-          ],
+        _sectionHeader(
+          "Reader's Book Reviews",
+          onSeeAll: () => _launchURL(
+            'https://www.gazimizanurrahman.com/book-reviews/',
+          ),
         ),
         CarouselSlider.builder(
           options: CarouselOptions(
@@ -1018,12 +933,14 @@ class _HomeScreenState extends State<HomeScreen> {
           itemCount: _reviewImages.length,
           itemBuilder: (_, index, realIndex) => Container(
             width: 300.w,
-            decoration: BoxDecoration(
+            margin: EdgeInsets.symmetric(horizontal: 6.w),
+            decoration: homeMinimalDecoration(
               borderRadius: BorderRadius.circular(16.r),
-              image: DecorationImage(
-                image: NetworkImage(_reviewImages[index]),
-                fit: BoxFit.cover,
-              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Image.network(
+              _reviewImages[index],
+              fit: BoxFit.cover,
             ),
           ),
         ),
@@ -1036,30 +953,29 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: SColor.surface,
+      backgroundColor: SColor.surfaceAlt,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: SColor.background,
+        backgroundColor: SColor.surfaceAlt,
         elevation: 0,
-        toolbarHeight: 70.h,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 64.h,
         title: Image.asset(
           'assets/branding/full_logo.png',
-          height: 80.h,
+          height: 44.h,
           fit: BoxFit.contain,
-          alignment: Alignment.center,
         ),
         centerTitle: true,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.search, color: SColor.textSecondary),
+          _appBarAction(
+            icon: Icons.search_rounded,
             onPressed: () => Get.to(() => const GlobalSearchScreen()),
           ),
-          IconButton(
-            icon: const Icon(Icons.notifications_none, color: SColor.textSecondary),
-            onPressed: () {
-              Get.to(NotificationScreen());
-            },
+          _appBarAction(
+            icon: Icons.notifications_none_rounded,
+            onPressed: () => Get.to(NotificationScreen()),
           ),
+          SizedBox(width: 8.w),
         ],
       ),
       body: RefreshIndicator(
@@ -1078,32 +994,55 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(height: 16.h),
+              SizedBox(height: 12.h),
               const BannerSlider(),
-              SizedBox(height: 24.h),
+              SizedBox(height: 20.h),
               const LiveExamSection(),
-              SizedBox(height: 24.h),
+              SizedBox(height: 20.h),
               _previousExamsSection(),
-              SizedBox(height: 24.h),
+              SizedBox(height: 20.h),
               _upcomingExamsSection(),
-              SizedBox(height: 24.h),
+              SizedBox(height: 20.h),
               const ExamRoutineSection(),
-              SizedBox(height: 24.h),
+              SizedBox(height: 20.h),
               _studyPlanSection(),
-              SizedBox(height: 24.h),
+              SizedBox(height: 20.h),
               _subjectivePracticeSection(),
-              SizedBox(height: 24.h),
+              SizedBox(height: 20.h),
               _examSolutionSection(),
-              SizedBox(height: 32.h),
+              SizedBox(height: 20.h),
               _booksSection(),
-              SizedBox(height: 32.h),
+              SizedBox(height: 20.h),
               _reviewsSection(),
-              SizedBox(height: 32.h),
+              SizedBox(height: 20.h),
               _videosSection(),
-              SizedBox(height: 32.h),
+              SizedBox(height: 20.h),
               FacebookGroupWidget(),
               FacebookPageWidget(),
+              SizedBox(height: 24.h),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _appBarAction({
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) {
+    return Padding(
+      padding: EdgeInsets.only(right: 4.w),
+      child: Material(
+        color: Colors.white,
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 40.r,
+            height: 40.r,
+            child: Icon(icon, color: SColor.textPrimary, size: 22.r),
           ),
         ),
       ),

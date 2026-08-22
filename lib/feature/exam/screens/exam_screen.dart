@@ -119,7 +119,7 @@ class _ExamScreenState extends State<ExamScreen> {
     if (widget.liveExamsOnly) return 'Live Exams';
     if (widget.upcomingExamsOnly) return 'Upcoming Exams';
     if (widget.previousExamsOnly) return 'Previous Exams';
-    return 'Exam';
+    return 'Exams';
   }
 
   String get _countLabel {

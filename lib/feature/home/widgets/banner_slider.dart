@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/const/string_const/app_links.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../exam/screens/exam_screen.dart';
@@ -28,7 +29,7 @@ class _BannerSliderState extends State<BannerSlider> {
     'assets/banner/3.png',
   ];
 
-  static const String _thirdBannerUrl = 'https://rkmri.co/SMT300Tee5IM/';
+  static const String _thirdBannerUrl = AppLinks.booksStore;
 
   @override
   void initState() {
@@ -122,12 +123,14 @@ class _BannerSliderState extends State<BannerSlider> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: SColor.borderColor.withValues(alpha: 0.65),
+                            ),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.grey.withOpacity(0.2),
-                                spreadRadius: 1,
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
+                                color: SColor.primary.withValues(alpha: 0.04),
+                                blurRadius: 14,
+                                offset: const Offset(0, 4),
                               ),
                             ],
                           ),
@@ -160,7 +163,7 @@ class _BannerSliderState extends State<BannerSlider> {
                     decoration: BoxDecoration(
                       color: _currentBannerIndex == index
                           ? SColor.primary
-                          : Colors.grey[300],
+                          : SColor.borderColor,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),

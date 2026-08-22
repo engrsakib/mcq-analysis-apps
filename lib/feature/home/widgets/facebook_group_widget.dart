@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:mcqanalysis/core/universal_widgets/s_snackbar.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/theme/SColor.dart';
+import '../../../core/theme/text_theme.dart';
+import 'home_section_widgets.dart';
 
 class FacebookGroupWidget extends StatelessWidget {
+  FacebookGroupWidget({super.key});
+
   final List<Map<String, String>> groups = [
     {
       'name': 'Gazi Mizanur Rahman',
@@ -40,94 +47,76 @@ class FacebookGroupWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.all(16),
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 12,
-            offset: Offset(0, 6),
-          )
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          /// Title
-          Row(
-            children: [
-              Icon(Icons.groups_rounded, color: Color(0xFF1877F2)),
-              SizedBox(width: 8),
-              Text(
-                "Facebook Groups",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 20.w),
+      child: Container(
+        padding: EdgeInsets.all(16.r),
+        decoration: homeMinimalDecoration(borderRadius: BorderRadius.circular(16.r)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Facebook Groups',
+              style: STextTheme.subHeadLine().copyWith(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w700,
+                color: SColor.textPrimary,
               ),
-            ],
-          ),
-
-          SizedBox(height: 16),
-
-          /// Groups Grid
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: groups.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 5,
-              mainAxisSpacing: 5,
-              mainAxisExtent: 85,
             ),
-            itemBuilder: (context, index) {
-              final group = groups[index];
-
-              return InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => _openLink(group['link']!),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1877F2).withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.group,
-                        size: 16,
-                        color: Color(0xFF1877F2),
+            SizedBox(height: 14.h),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: groups.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 10.w,
+                mainAxisSpacing: 10.h,
+                mainAxisExtent: 72.h,
+              ),
+              itemBuilder: (context, index) {
+                final group = groups[index];
+                return Material(
+                  color: const Color(0xFFEEF3FB),
+                  borderRadius: BorderRadius.circular(12.r),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12.r),
+                    onTap: () => _openLink(group['link']!),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 10.w,
+                        vertical: 8.h,
                       ),
-
-                      const SizedBox(width: 6),
-
-                      Expanded(
-                        child: Text(
-                          group['name']!,
-                          maxLines: 4,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.groups_outlined,
+                            size: 18.r,
+                            color: const Color(0xFF1877F2),
                           ),
-                        ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: Text(
+                              group['name']!,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w500,
+                                color: SColor.textPrimary,
+                                height: 1.25,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              );
-            },
-          )
-        ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

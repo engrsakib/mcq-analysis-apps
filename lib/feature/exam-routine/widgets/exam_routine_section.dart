@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
+import '../../home/widgets/home_section_widgets.dart';
 import '../controllers/exam_routine_controller.dart';
 import '../screens/exam_routine_screen.dart';
 import 'exam_routine_card.dart';
@@ -54,33 +55,12 @@ class ExamRoutineSection extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                child: Row(
-                  children: [
-                    Icon(Icons.calendar_month, color: SColor.primary, size: 16.r),
-                    SizedBox(width: 8.w),
-                    Text(
-                      'Exam Routine',
-                      style: STextTheme.subHeadLine().copyWith(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: () => Get.to(() => const ExamRoutineScreen()),
-                child: const Text('See All'),
-              ),
-            ],
+          HomeSectionHeader(
+            title: 'Exam Routine',
+            onSeeAll: () => Get.to(() => const ExamRoutineScreen()),
           ),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
+            padding: EdgeInsets.symmetric(horizontal: 20.w),
             child: CarouselSlider.builder(
               options: CarouselOptions(
                 height: carouselHeight,

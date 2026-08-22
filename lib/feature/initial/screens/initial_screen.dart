@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import '../../../core/const/string_const/icon_path.dart';
 import '../../../core/theme/SColor.dart';
+import '../../../core/universal_widgets/app_svg_icon.dart';
 import '../../exam/screens/exam_screen.dart';
 import '../../guidance/screens/books_screen.dart';
 import '../../home/screens/home_screen.dart';
@@ -30,7 +30,7 @@ class InitialScreen extends StatelessWidget {
 
   final List<NavigationItem> _navigationItems = const [
     NavigationItem(icon: Icons.home_rounded, label: 'Home'),
-    NavigationItem(svgAsset: IconPath.examIcon, label: 'Exam'),
+    NavigationItem(svgAsset: IconPath.examIcon, label: 'Exams'),
     NavigationItem(icon: Icons.menu_book, label: 'Study Plan'),
     NavigationItem(svgAsset: IconPath.bookIcon, label: 'Books'),
     NavigationItem(icon: Icons.apps_rounded, label: 'More'),
@@ -119,11 +119,10 @@ class InitialScreen extends StatelessWidget {
     final color = isActive ? Colors.white : Colors.white70;
 
     if (item.svgAsset != null) {
-      return SvgPicture.asset(
-        item.svgAsset!,
-        width: 26,
-        height: 26,
-        colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+      return AppSvgIcon(
+        asset: item.svgAsset!,
+        size: 26,
+        color: color,
       );
     }
 

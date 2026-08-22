@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../../core/const/size_const/dynamic_size.dart';
+import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
+
 import '../../../core/theme/SColor.dart';
+import '../../../core/theme/text_theme.dart';
 import '../models/exam_solution_model.dart';
+import 'home_section_widgets.dart';
 
 class ExamSolutionCard extends StatelessWidget {
   final ExamSolutionModel solution;
@@ -13,74 +16,63 @@ class ExamSolutionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Card(
-        margin: EdgeInsets.symmetric(vertical: DynamicSize.small()),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        elevation: 4,
-        shadowColor: Colors.grey.withOpacity(0.3),
+      child: Container(
+        margin: EdgeInsets.only(bottom: 12.h),
+        decoration: homeMinimalDecoration(),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (solution.thumbnailUrl.isEmpty)
-              const SizedBox.shrink()
-            else
-              ClipRRect(
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(16),
-                  topRight: Radius.circular(16),
-                ),
-                child: Image.network(
-                  solution.thumbnailUrl,
-                  height: 150,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                ),
+            if (solution.thumbnailUrl.isNotEmpty)
+              Image.network(
+                solution.thumbnailUrl,
+                height: 140.h,
+                width: double.infinity,
+                fit: BoxFit.cover,
               ),
             Padding(
-              padding: EdgeInsets.all(DynamicSize.medium()),
+              padding: EdgeInsets.all(16.r),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: solution.status == 'active'
-                              ? Colors.green.withOpacity(0.2)
-                              : Colors.red.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          solution.status.toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: solution.status == 'active'
-                                ? Colors.green.shade800
-                                : Colors.red.shade800,
-                          ),
-                        ),
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                    decoration: BoxDecoration(
+                      color: solution.status == 'active'
+                          ? const Color(0xFFE8F5E9)
+                          : const Color(0xFFFFEBEE),
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                    child: Text(
+                      solution.status.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 10.sp,
+                        fontWeight: FontWeight.w700,
+                        color: solution.status == 'active'
+                            ? const Color(0xFF2E7D32)
+                            : SColor.error,
                       ),
-                    ],
-                  ),
-                  SizedBox(height: DynamicSize.small()),
-                  Text(
-                    solution.title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  SizedBox(height: DynamicSize.small()),
+                  SizedBox(height: 10.h),
+                  Text(
+                    solution.title,
+                    style: STextTheme.subHeadLine().copyWith(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      color: SColor.textPrimary,
+                    ),
+                  ),
+                  SizedBox(height: 6.h),
                   Text(
                     solution.description.replaceAll(RegExp(r'<[^>]*>'), ''),
-                    maxLines: 3,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: SColor.textSecondary, fontSize: 13),
+                    style: TextStyle(
+                      color: SColor.textSecondary,
+                      fontSize: 13.sp,
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ),

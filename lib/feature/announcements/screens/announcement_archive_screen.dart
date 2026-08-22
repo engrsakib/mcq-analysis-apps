@@ -120,7 +120,7 @@ class _AnnouncementArchiveScreenState extends State<AnnouncementArchiveScreen> {
                           DateTimeUtils.formatDate(announcement.createdAt!),
                           style: STextTheme.subHeadLine().copyWith(
                             fontSize: 12,
-                            color: SColor.background,
+                            color: SColor.textSecondary,
                           ),
                         )
                       : null,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
@@ -9,6 +8,7 @@ import '../../../core/const/string_const/icon_path.dart';
 import '../../../core/local_storage/user_status.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
+import '../../../core/universal_widgets/app_svg_icon.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../../routing/route_name.dart';
 import '../../announcements/screens/announcement_archive_screen.dart';
@@ -126,16 +126,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           onTap: () => Get.to(() => const PersonalGrowthScreen()),
                         ),
                         MoreGridTile(
-                          icon: SvgPicture.asset(
-                            IconPath.examIcon,
-                            width: 24,
-                            height: 24,
-                            colorFilter: const ColorFilter.mode(
-                              SColor.primary,
-                              BlendMode.srcIn,
-                            ),
+                          icon: AppSvgIcon(
+                            asset: IconPath.examIcon,
+                            color: SColor.primary,
                           ),
-                          title: 'Exam',
+                          title: 'Exams',
                           onTap: () => Get.find<InitialController>()
                               .onTap(InitialController.examTabIndex),
                         ),
@@ -149,6 +144,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           iconBackground: const Color(0xFFF3E5F5),
                           onTap: () =>
                               Get.to(() => const SubjectiveExamScreen()),
+                        ),
+                        MoreGridTile(
+                          icon: AppSvgIcon(
+                            asset: IconPath.bookIcon,
+                            color: SColor.primary,
+                          ),
+                          title: 'Books',
+                          onTap: () =>
+                              Get.find<InitialController>().openBooksExternalLink(),
                         ),
                         MoreGridTile(
                           icon: const Icon(

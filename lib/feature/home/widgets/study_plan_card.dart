@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import '../../../core/const/size_const/dynamic_size.dart';
+import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
+
 import '../../../core/theme/SColor.dart';
+import '../../../core/theme/text_theme.dart';
 import '../models/study_plan_model.dart';
+import 'home_section_widgets.dart';
 
 class StudyPlanCard extends StatelessWidget {
   final StudyPlanModel plan;
@@ -12,118 +14,84 @@ class StudyPlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final formattedDate = DateFormat('dd MMM yyyy').format(plan.createdAt);
-
     return GestureDetector(
       onTap: onTap,
-      child: Card(
-        margin: EdgeInsets.symmetric(vertical: DynamicSize.small()),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        elevation: 4,
-        shadowColor: Colors.grey.withOpacity(0.3),
+      child: Container(
+        margin: EdgeInsets.only(bottom: 12.h),
+        decoration: homeMinimalDecoration(),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Thumbnail Image
-            if(plan.thumbnailUrl.isEmpty)
-              SizedBox.shrink()
-            else
-              ClipRRect(
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(16),
-                  topRight: Radius.circular(16),
-                ),
-                child: Image.network(
-                  plan.thumbnailUrl,
-                  height: 150,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                ),
+            if (plan.thumbnailUrl.isNotEmpty)
+              Image.network(
+                plan.thumbnailUrl,
+                height: 140.h,
+                width: double.infinity,
+                fit: BoxFit.cover,
               ),
             Padding(
-              padding: EdgeInsets.all(DynamicSize.medium()),
+              padding: EdgeInsets.all(16.r),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Category & Status
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: SColor.primaryLight.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          plan.category.toUpperCase(),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: SColor.primaryDark,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: plan.status == "active"
-                              ? Colors.green.withOpacity(0.2)
-                              : Colors.red.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          plan.status.toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: plan.status == "active"
-                                ? Colors.green.shade800
-                                : Colors.red.shade800,
-                          ),
-                        ),
+                      _chip(plan.category, SColor.cardAccent, SColor.primary),
+                      SizedBox(width: 8.w),
+                      _chip(
+                        plan.status,
+                        plan.status == 'active'
+                            ? const Color(0xFFE8F5E9)
+                            : const Color(0xFFFFEBEE),
+                        plan.status == 'active'
+                            ? const Color(0xFF2E7D32)
+                            : SColor.error,
                       ),
                     ],
                   ),
-                  SizedBox(height: DynamicSize.small()),
-
-                  // Title
+                  SizedBox(height: 10.h),
                   Text(
                     plan.title,
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold),
+                    style: STextTheme.subHeadLine().copyWith(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      color: SColor.textPrimary,
+                    ),
                   ),
-                  SizedBox(height: DynamicSize.small()),
-
-                  // Description
+                  SizedBox(height: 6.h),
                   Text(
                     plan.description.replaceAll(RegExp(r'<[^>]*>'), ''),
-                    maxLines: 3,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: SColor.textSecondary, fontSize: 13),
+                    style: TextStyle(
+                      color: SColor.textSecondary,
+                      fontSize: 13.sp,
+                      height: 1.4,
+                    ),
                   ),
-                  // SizedBox(height: DynamicSize.small()),
-                  //
-                  // // Footer: Plan Number & Created Date
-                  // Row(
-                  //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  //   children: [
-                  //     Text(
-                  //       'Plan #${plan.studyPlanNumber}',
-                  //       style: const TextStyle(
-                  //           fontSize: 12, color: SColor.textSecondary),
-                  //     ),
-                  //     Text(
-                  //       formattedDate,
-                  //       style: const TextStyle(
-                  //           fontSize: 12, color: SColor.textSecondary),
-                  //     ),
-                  //   ],
-                  // ),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(String label, Color bg, Color fg) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(8.r),
+      ),
+      child: Text(
+        label.toUpperCase(),
+        style: TextStyle(
+          fontSize: 10.sp,
+          fontWeight: FontWeight.w700,
+          color: fg,
         ),
       ),
     );

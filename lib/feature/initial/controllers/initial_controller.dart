@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/const/string_const/app_links.dart';
+import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../announcements/controllers/announcement_controller.dart';
 
 class InitialController extends GetxController {
@@ -19,6 +23,11 @@ class InitialController extends GetxController {
   }
 
   void onTap(int index) {
+    if (index == booksTabIndex) {
+      openBooksExternalLink();
+      return;
+    }
+
     if (index != moreTabIndex) {
       showLeaderboard.value = false;
     }
@@ -26,6 +35,15 @@ class InitialController extends GetxController {
     if (currentIndex.value == index) return;
     pageController.jumpToPage(index);
     currentIndex.value = index;
+  }
+
+  Future<void> openBooksExternalLink() async {
+    final uri = Uri.parse(AppLinks.booksStore);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else {
+      SSnackbar.showError('Could not open the books page.');
+    }
   }
 
   void openLeaderboard() {

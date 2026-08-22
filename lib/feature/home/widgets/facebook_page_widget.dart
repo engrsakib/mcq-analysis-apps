@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:mcqanalysis/core/universal_widgets/s_snackbar.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/theme/SColor.dart';
+import '../../../core/theme/text_theme.dart';
+import 'home_section_widgets.dart';
 
 class FacebookPageWidget extends StatelessWidget {
+  FacebookPageWidget({super.key});
+
   final List<Map<String, String>> pages = [
     {
       'name': 'Gazi Mizanur Rahman',
@@ -64,97 +71,76 @@ class FacebookPageWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 12,
-            offset: Offset(0, 6),
-          )
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          /// Header
-          Row(
-            children: [
-              Icon(Icons.facebook, color: Color(0xFF1877F2)),
-              SizedBox(width: 8),
-              Text(
-                "Facebook Pages",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
+      child: Container(
+        padding: EdgeInsets.all(16.r),
+        decoration: homeMinimalDecoration(borderRadius: BorderRadius.circular(16.r)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Facebook Pages',
+              style: STextTheme.subHeadLine().copyWith(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w700,
+                color: SColor.textPrimary,
               ),
-            ],
-          ),
-
-          SizedBox(height: 16),
-
-          /// 2 Column Grid
-          GridView.builder(
-            shrinkWrap: true,
-            physics: NeverScrollableScrollPhysics(),
-            itemCount: pages.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 5,
-              mainAxisSpacing: 5,
-              mainAxisExtent: 85,
             ),
-            itemBuilder: (context, index) {
-              final page = pages[index];
-
-              return InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => _openLink(page['link']!),
-                child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Color(0xFF1877F2).withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    children: [
-                      /// Icon
-                      CircleAvatar(
-                        radius: 12,
-                        backgroundColor: Colors.white,
-                        child: Icon(Icons.flag, size: 14, color: Color(0xFF1877F2)),
+            SizedBox(height: 14.h),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: pages.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 10.w,
+                mainAxisSpacing: 10.h,
+                mainAxisExtent: 72.h,
+              ),
+              itemBuilder: (context, index) {
+                final page = pages[index];
+                return Material(
+                  color: const Color(0xFFEEF3FB),
+                  borderRadius: BorderRadius.circular(12.r),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12.r),
+                    onTap: () => _openLink(page['link']!),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 10.w,
+                        vertical: 8.h,
                       ),
-
-                      SizedBox(width: 8),
-
-                      /// Text
-                      Expanded(
-                        child: Text(
-                          page['name']!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.flag_outlined,
+                            size: 18.r,
+                            color: const Color(0xFF1877F2),
                           ),
-                        ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: Text(
+                              page['name']!,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w500,
+                                color: SColor.textPrimary,
+                                height: 1.25,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-
-                      SizedBox(width: 4),
-
-                      Icon(Icons.open_in_new, size: 14, color: Colors.blue),
-                    ],
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-        ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

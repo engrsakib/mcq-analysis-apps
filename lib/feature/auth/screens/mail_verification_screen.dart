@@ -58,7 +58,7 @@ class MailVerificationScreen extends StatelessWidget {
               SizedBox(height: 28.h),
               Obx(
                 () => SFullBtn(
-                  text: controller.isLoading.value ? 'Sending...' : 'Send otp',
+                  text: controller.isLoading.value ? 'Sending...' : 'Send OTP',
                   onPressed: controller.isLoading.value
                       ? null
                       : () => controller.sendOtp(phoneController.text),

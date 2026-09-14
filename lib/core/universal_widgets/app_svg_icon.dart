@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+/// Renders SVG assets from [assets/icons] with a tint color.
+/// Does not substitute Material or other fallback icons.
 class AppSvgIcon extends StatelessWidget {
   const AppSvgIcon({
     super.key,
@@ -15,11 +17,23 @@ class AppSvgIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SvgPicture.asset(
-      asset,
+    return SizedBox(
       width: size,
       height: size,
-      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+      child: ColorFiltered(
+        colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+        child: SvgPicture.asset(
+          asset,
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+          clipBehavior: Clip.none,
+          allowDrawingOutsideViewBox: true,
+          alignment: Alignment.center,
+          matchTextDirection: false,
+          semanticsLabel: asset,
+        ),
+      ),
     );
   }
 }

@@ -4,6 +4,7 @@ class APIEndpoin{
 
   // Authentication Endpoints //
   static const String login = "${baseUrl}user/login";
+  static const String refreshToken = "user/refresh-token";
   static const String register = "${baseUrl}user";
 
   // Search //

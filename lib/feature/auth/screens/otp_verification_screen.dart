@@ -178,7 +178,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                               ? null
                               : controller.resendOtp,
                           child: Text(
-                            'Resend otp',
+                            'Resend OTP',
                             style: GoogleFonts.roboto(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w600,
@@ -188,7 +188,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                           ),
                         )
                       : Text(
-                          'Resend otp in ${controller.formattedCountdown}',
+                          'Resend OTP in ${controller.formattedCountdown}',
                           style: STextTheme.subHeadLine().copyWith(
                             fontSize: 13.sp,
                             color: SColor.textSecondary,
@@ -199,7 +199,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               SizedBox(height: 28.h),
               Obx(
                 () => SFullBtn(
-                  text: controller.isLoading.value ? 'Verifying...' : 'Verify otp',
+                  text: controller.isLoading.value ? 'Verifying...' : 'Verify OTP',
                   onPressed: controller.isLoading.value
                       ? null
                       : () => controller.verifyOtp(),

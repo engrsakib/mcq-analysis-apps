@@ -126,7 +126,7 @@ class LoginScreen extends StatelessWidget {
                 // === Login Button === //
                 Obx(
                   () => SFullBtn(
-                    text: loginController.isLoading.value ? 'Login....' : 'Login',
+                    text: loginController.isLoading.value ? 'Logging in...' : 'Log In',
                     onPressed: loginController.isLoading.value
                         ? null
                         : () {

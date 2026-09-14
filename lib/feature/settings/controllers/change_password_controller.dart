@@ -2,14 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:http/http.dart' as http;
-
 import '../../../core/const/string_const/api_endpoint.dart';
-import '../../../core/local_storage/user_status.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../../core/utils/password_generator.dart';
-import '../../../routing/route_name.dart';
-
 class ChangePasswordController extends GetxController {
   final TextEditingController oldPasswordController = TextEditingController();
   final TextEditingController newPasswordController = TextEditingController();
@@ -57,25 +53,15 @@ class ChangePasswordController extends GetxController {
     isLoading.value = true;
 
     try {
-      final token = UserStatus.getAccessToken();
-      final headers = {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        if (token != null && token.isNotEmpty) 'Authorization': token,
-      };
-
-      final response = await http.patch(
-        Uri.parse('${APIEndpoin.baseUrl}${APIEndpoin.changePassword}'),
-        headers: headers,
-        body: jsonEncode({
+      final response = await ApiClient.patch(
+        APIEndpoin.changePassword,
+        body: {
           'old_password': oldPassword,
           'new_password': newPassword,
-        }),
+        },
       );
 
       if (response.statusCode == 401) {
-        SSnackbar.showError('Please login again');
-        Get.offAllNamed(RouteNames.login);
         return;
       }
 

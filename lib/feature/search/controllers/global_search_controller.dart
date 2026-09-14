@@ -2,11 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:get/get.dart';
-import 'package:http/http.dart' as http;
-
 import '../../../core/const/string_const/api_endpoint.dart';
-import '../../../core/local_storage/user_status.dart';
-import '../../../routing/route_name.dart';
+import '../../../core/network/api_client.dart';
 import '../../exam/models/exam_list_model.dart';
 import '../../guidance/models/book_model.dart';
 import '../../guidance/models/guideline_model.dart';
@@ -143,25 +140,9 @@ class GlobalSearchController extends GetxController {
     final endpoint =
         '${APIEndpoin.globalSearch}?q=$encodedQuery&page=$page&limit=$_defaultLimit';
 
-    final token = UserStatus.getAccessToken();
-    final headers = {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      if (token != null && token.isNotEmpty) 'Authorization': token,
-    };
-
-    final httpResponse = await http.get(
-      Uri.parse('${APIEndpoin.baseUrl}$endpoint'),
-      headers: headers,
-    );
+    final httpResponse = await ApiClient.get(endpoint);
 
     if (httpResponse.statusCode == 401) {
-      Get.snackbar(
-        'Session Expired',
-        'Please login to continue.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-      Get.offAllNamed(RouteNames.login);
       throw Exception('Unauthenticated');
     }
 

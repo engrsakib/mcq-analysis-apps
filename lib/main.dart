@@ -5,17 +5,22 @@ import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:mcqanalysis/core/network/api_client.dart';
+import 'package:mcqanalysis/core/network/dio_client.dart';
 import 'package:mcqanalysis/routing/route_name.dart';
 import 'package:mcqanalysis/routing/routes.dart';
 
+import 'core/icons/material_icons_guard.dart';
+import 'core/icons/svg_assets.dart';
 import 'core/local_storage/user_status.dart';
 import 'feature/firebase_notification_services.dart';
 import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  MaterialIconsGuard.register();
+  await SvgAssets.preload();
   await GetStorage.init();
+  DioClient.instance;
 
   if (!kIsWeb) {
     await Firebase.initializeApp(
@@ -51,6 +56,8 @@ class MyApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
             primarySwatch: Colors.blue,
+            useMaterial3: true,
+            iconTheme: const IconThemeData(),
             textTheme: GoogleFonts.poppinsTextTheme(
               Theme.of(context).textTheme,
             ),

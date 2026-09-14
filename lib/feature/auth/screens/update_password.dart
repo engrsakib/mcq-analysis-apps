@@ -84,7 +84,7 @@ class UpdatePasswordScreen extends StatelessWidget {
                 () => SFullBtn(
                   text: controller.isLoading.value
                       ? 'Updating...'
-                      : 'Update password',
+                      : 'Update Password',
                   onPressed: controller.isLoading.value
                       ? null
                       : controller.resetPassword,

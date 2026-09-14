@@ -46,6 +46,10 @@ android {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false // Set to true if you are using R8/ProGuard
             isShrinkResources = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 }

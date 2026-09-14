@@ -105,10 +105,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       childAspectRatio: 0.92,
                       children: [
                         MoreGridTile(
-                          icon: Image.asset(
-                            IconPath.leaderboardIcon,
-                            width: 24,
+                          icon: const Icon(
+                            Icons.leaderboard_outlined,
                             color: SColor.primary,
+                            size: 24,
                           ),
                           title: 'Leaderboard',
                           iconBackground: SColor.cardAccent,

@@ -126,7 +126,15 @@ class InitialScreen extends StatelessWidget {
       );
     }
 
-    return Icon(item.icon, size: 26, color: color);
+    // Direct icon references help the release icon tree-shaker retain glyphs.
+    final icon = switch (item.label) {
+      'Home' => Icons.home_rounded,
+      'Study Plan' => Icons.menu_book,
+      'More' => Icons.apps_rounded,
+      _ => item.icon ?? Icons.help_outline_rounded,
+    };
+
+    return Icon(icon, size: 26, color: color);
   }
 }
 

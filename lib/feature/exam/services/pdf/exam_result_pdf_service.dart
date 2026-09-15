@@ -11,6 +11,7 @@ import 'pdf_debug_log.dart';
 import 'pdf_font_registry.dart';
 import 'pdf_layout_widgets.dart';
 import 'pdf_math_image_capture.dart';
+import 'pdf_network_image.dart';
 import 'pdf_two_column_layout.dart';
 
 /// Orchestrates exam result PDF generation, printing, and sharing.
@@ -22,6 +23,7 @@ class ExamResultPdfService {
   static Future<Uint8List> generatePdfBytes(ExamResultPdfData data) async {
     PdfBanglaTextCapture.clearCache();
     PdfMathImageCapture.clearCache();
+    PdfNetworkImage.clearCacheForBuild();
 
     // #region agent log
     PdfDebugLog.log(

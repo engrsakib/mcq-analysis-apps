@@ -4,6 +4,8 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../models/question_model.dart';
 import '../../utils/exam_score_calculator.dart';
+import '../../utils/mcq_answer_utils.dart';
+import 'pdf_network_image.dart';
 import 'exam_result_pdf_data.dart';
 import 'pdf_content_renderer.dart';
 import 'pdf_font_registry.dart';
@@ -438,6 +440,15 @@ class PdfTwoColumnLayout {
       trimmedAnswer: trimmedAnswer,
     );
 
+    pw.Widget? questionImageWidget;
+    if (question.imageUrl != null && question.imageUrl!.trim().isNotEmpty) {
+      questionImageWidget = await PdfNetworkImage.embed(
+        question.imageUrl!,
+        maxWidth: _titleTextMaxWidth,
+        maxHeight: blockImageMaxHeight,
+      );
+    }
+
     return pw.Container(
       width: columnContentWidth,
       padding: const pw.EdgeInsets.all(6),
@@ -465,6 +476,10 @@ class PdfTwoColumnLayout {
               ),
             ],
           ),
+          if (questionImageWidget != null) ...[
+            pw.SizedBox(height: 3),
+            _boundedContent(questionImageWidget, maxWidth: _titleTextMaxWidth),
+          ],
           if (formulaWidget != null) ...[
             pw.SizedBox(height: 3),
             _boundedContent(formulaWidget, maxWidth: _titleTextMaxWidth),
@@ -483,7 +498,7 @@ class PdfTwoColumnLayout {
   }) async {
     final options = question.options;
     final useGrid = options.length == 4 &&
-        options.every((opt) => opt.trim().length <= 48);
+        options.every((opt) => mcqOptionDisplayText(opt).length <= 48);
 
     final cells = <pw.Widget>[];
     for (final entry in options.asMap().entries) {
@@ -542,14 +557,19 @@ class PdfTwoColumnLayout {
             ? PdfLayoutWidgets.errorColor
             : PdfColors.black;
 
-    final optionText = await PdfMathRenderer.render(
-      fonts: fonts,
-      content: text,
-      fontSize: compactFontSize,
-      color: color,
-      emphasize: isCorrectOpt || isUserWrongOpt,
+    final optionBody = await PdfNetworkImage.buildMcqOptionBody(
+      optionValue: text,
       maxWidth: _optionTextMaxWidth,
       maxHeight: inlineImageMaxHeight,
+      renderText: (content) => PdfMathRenderer.render(
+        fonts: fonts,
+        content: content,
+        fontSize: compactFontSize,
+        color: color,
+        emphasize: isCorrectOpt || isUserWrongOpt,
+        maxWidth: _optionTextMaxWidth,
+        maxHeight: inlineImageMaxHeight,
+      ),
     );
 
     return pw.SizedBox(
@@ -567,7 +587,7 @@ class PdfTwoColumnLayout {
           pw.SizedBox(width: 3),
           pw.SizedBox(
             width: _optionTextMaxWidth,
-            child: _boundedContent(optionText, maxWidth: _optionTextMaxWidth),
+            child: _boundedContent(optionBody, maxWidth: _optionTextMaxWidth),
           ),
         ],
       ),
@@ -602,6 +622,15 @@ class PdfTwoColumnLayout {
       maxHeight: blockImageMaxHeight,
     );
 
+    pw.Widget? questionImageWidget;
+    if (question.imageUrl != null && question.imageUrl!.trim().isNotEmpty) {
+      questionImageWidget = await PdfNetworkImage.embed(
+        question.imageUrl!,
+        maxWidth: _pageWidth - 32,
+        maxHeight: blockImageMaxHeight,
+      );
+    }
+
     return pw.Container(
       width: _pageWidth,
       padding: const pw.EdgeInsets.all(8),
@@ -629,6 +658,10 @@ class PdfTwoColumnLayout {
               ),
             ],
           ),
+          if (questionImageWidget != null) ...[
+            pw.SizedBox(height: 4),
+            _boundedContent(questionImageWidget, maxWidth: _pageWidth - 32),
+          ],
           pw.SizedBox(height: 4),
           PdfRichTextBuilder.build(
             fonts: fonts,

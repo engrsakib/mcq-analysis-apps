@@ -143,11 +143,47 @@ class _ExamTakingScreenState extends State<ExamTakingScreen> {
                   ),
                   SizedBox(width: 16.w),
                   Expanded(
-                    child: MathFormulaWidget(
-                      content: option,
-                      layout: MathContentLayout.singleLineFormula,
-                      textStyle: _optionTextStyle(isSelected: isSelected),
-                      formulaPadding: EdgeInsets.zero,
+                    child: Builder(
+                      builder: (context) {
+                        final content = parseMcqOption(option);
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (content.hasImage)
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(8.r),
+                                child: Image.network(
+                                  content.imageUrl,
+                                  height: 96.h,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, __, ___) => Text(
+                                    'Option image',
+                                    style: _optionTextStyle(
+                                        isSelected: isSelected),
+                                  ),
+                                ),
+                              ),
+                            if (content.hasImage && content.hasText)
+                              SizedBox(height: 8.h),
+                            if (content.hasText)
+                              MathFormulaWidget(
+                                content: content.text,
+                                layout: MathContentLayout.singleLineFormula,
+                                textStyle:
+                                    _optionTextStyle(isSelected: isSelected),
+                                formulaPadding: EdgeInsets.zero,
+                              ),
+                            if (!content.hasImage && !content.hasText)
+                              MathFormulaWidget(
+                                content: option,
+                                layout: MathContentLayout.singleLineFormula,
+                                textStyle:
+                                    _optionTextStyle(isSelected: isSelected),
+                                formulaPadding: EdgeInsets.zero,
+                              ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ],
@@ -302,6 +338,18 @@ class _ExamTakingScreenState extends State<ExamTakingScreen> {
                 color: SColor.textSecondary,
               ),
               formulaPadding: EdgeInsets.zero,
+            ),
+          ],
+          if (question.imageUrl != null && question.imageUrl!.isNotEmpty) ...[
+            SizedBox(height: 12.h),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12.r),
+              child: Image.network(
+                question.imageUrl!,
+                width: double.infinity,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
             ),
           ],
           SizedBox(height: 10.h),

@@ -657,6 +657,19 @@ class _McqReviewCard extends StatelessWidget {
             ],
           ),
 
+          if (question.imageUrl != null && question.imageUrl!.trim().isNotEmpty) ...[
+            SizedBox(height: 12.h),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12.r),
+              child: Image.network(
+                question.imageUrl!,
+                width: double.infinity,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+          ],
+
           SizedBox(height: 12.h),
           Divider(height: 1.h),
           SizedBox(height: 12.h),
@@ -698,17 +711,62 @@ class _McqReviewCard extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: MathFormulaWidget(
-                      content: opt,
-                      layout: MathContentLayout.auto,
-                      textStyle: TextStyle(
-                        fontSize: 13.sp,
-                        color: textColor,
-                        fontWeight: isCorrectOpt || isUserOpt
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                      ),
-                      formulaPadding: EdgeInsets.zero,
+                    child: Builder(
+                      builder: (context) {
+                        final content = parseMcqOption(opt);
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (content.hasImage)
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(6.r),
+                                child: Image.network(
+                                  content.imageUrl,
+                                  height: 72.h,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, __, ___) => Text(
+                                    'Option image',
+                                    style: TextStyle(
+                                      fontSize: 13.sp,
+                                      color: textColor,
+                                      fontWeight: isCorrectOpt || isUserOpt
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (content.hasImage && content.hasText)
+                              SizedBox(height: 6.h),
+                            if (content.hasText)
+                              MathFormulaWidget(
+                                content: content.text,
+                                layout: MathContentLayout.auto,
+                                textStyle: TextStyle(
+                                  fontSize: 13.sp,
+                                  color: textColor,
+                                  fontWeight: isCorrectOpt || isUserOpt
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                ),
+                                formulaPadding: EdgeInsets.zero,
+                              ),
+                            if (!content.hasImage && !content.hasText)
+                              MathFormulaWidget(
+                                content: opt,
+                                layout: MathContentLayout.auto,
+                                textStyle: TextStyle(
+                                  fontSize: 13.sp,
+                                  color: textColor,
+                                  fontWeight: isCorrectOpt || isUserOpt
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                ),
+                                formulaPadding: EdgeInsets.zero,
+                              ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                   if (trailingIcon != null) trailingIcon,

@@ -5,6 +5,8 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../models/question_model.dart';
 import '../../utils/exam_score_calculator.dart';
+import '../../utils/mcq_answer_utils.dart';
+import 'pdf_network_image.dart';
 import 'exam_result_pdf_data.dart';
 import 'pdf_content_renderer.dart';
 import 'pdf_font_registry.dart';
@@ -598,6 +600,15 @@ class PdfLayoutWidgets {
       );
     }
 
+    pw.Widget? questionImageWidget;
+    if (question.imageUrl != null && question.imageUrl!.trim().isNotEmpty) {
+      questionImageWidget = await PdfNetworkImage.embed(
+        question.imageUrl!,
+        maxWidth: expandedContentMaxWidth,
+        maxHeight: blockImageMaxHeight,
+      );
+    }
+
     final optionWidgets = <pw.Widget>[];
     for (final entry in question.options.asMap().entries) {
       final option = entry.value;
@@ -622,12 +633,17 @@ class PdfLayoutWidgets {
         markerColor = errorColor;
       }
 
-      final optionText = await PdfMathRenderer.render(
-        fonts: fonts,
-        content: option,
-        fontSize: bodyFontSize,
+      final optionBody = await PdfNetworkImage.buildMcqOptionBody(
+        optionValue: option,
         maxWidth: expandedContentMaxWidth,
         maxHeight: inlineImageMaxHeight,
+        renderText: (content) => PdfMathRenderer.render(
+          fonts: fonts,
+          content: content,
+          fontSize: bodyFontSize,
+          maxWidth: expandedContentMaxWidth,
+          maxHeight: inlineImageMaxHeight,
+        ),
       );
 
       optionWidgets.add(
@@ -653,7 +669,7 @@ class PdfLayoutWidgets {
                     emphasize: true,
                   ),
                   pw.SizedBox(width: 6),
-                  pw.Expanded(child: _flexChild(optionText)),
+                  pw.Expanded(child: _flexChild(optionBody)),
                 ],
               ),
               if (marker != null) ...[
@@ -713,6 +729,10 @@ class PdfLayoutWidgets {
       if (descriptionRow != null) ...[
         pw.SizedBox(height: 4),
         descriptionRow,
+      ],
+      if (questionImageWidget != null) ...[
+        pw.SizedBox(height: 4),
+        questionImageWidget,
       ],
       if (formulaWidget != null) ...[
         pw.SizedBox(height: 4),
@@ -867,6 +887,15 @@ class PdfLayoutWidgets {
       );
     }
 
+    pw.Widget? questionImageWidget;
+    if (question.imageUrl != null && question.imageUrl!.trim().isNotEmpty) {
+      questionImageWidget = await PdfNetworkImage.embed(
+        question.imageUrl!,
+        maxWidth: expandedContentMaxWidth,
+        maxHeight: blockImageMaxHeight,
+      );
+    }
+
     final answerRow = await _labelValueRow(
       fonts: fonts,
       label: 'Your answer',
@@ -897,6 +926,10 @@ class PdfLayoutWidgets {
           if (descriptionRow != null) ...[
             pw.SizedBox(height: 4),
             descriptionRow,
+          ],
+          if (questionImageWidget != null) ...[
+            pw.SizedBox(height: 4),
+            questionImageWidget,
           ],
           pw.SizedBox(height: 4),
           pw.Container(

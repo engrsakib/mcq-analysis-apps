@@ -5,13 +5,14 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_app_bar.dart';
-import '../controllers/notification_controller.dart';
+import '../controllers/notification_list_controller.dart';
 import '../models/notification_model.dart';
 
 class NotificationScreen extends StatelessWidget {
   NotificationScreen({super.key});
 
-  final NotificationController controller = Get.put(NotificationController());
+  final NotificationListController controller =
+      Get.put(NotificationListController());
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +30,7 @@ class NotificationScreen extends StatelessWidget {
 
   // ─── Notification List ─────────────────────────────────────────────────────
 
-  Widget _buildList(NotificationController controller) {
+  Widget _buildList(NotificationListController controller) {
     // Group notifications by date
     final groups = _groupByDate(controller.notifications);
 
@@ -275,7 +276,7 @@ class NotificationScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildError(NotificationController controller) {
+  Widget _buildError(NotificationListController controller) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),

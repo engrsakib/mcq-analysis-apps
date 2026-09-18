@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../../core/local_storage/user_status.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../../routing/route_name.dart';
+import '../../fcm_token_service.dart';
 import '../../settings/controllers/user_info_controller.dart';
 import '../services/auth_service.dart';
 
@@ -69,6 +70,7 @@ class LoginController extends GetxController {
 
       final userInfoController = Get.put(UserInfoController());
       await userInfoController.fetchUserInfo();
+      await FcmTokenService.registerForLoggedInUser();
 
       Get.offAllNamed(RouteNames.home);
     } catch (_) {

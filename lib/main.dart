@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
@@ -11,7 +12,10 @@ import 'package:mcqanalysis/routing/routes.dart';
 
 import 'core/icons/material_icons_guard.dart';
 import 'core/icons/svg_assets.dart';
+import 'core/local_storage/hive_init.dart';
 import 'core/local_storage/user_status.dart';
+import 'feature/exam/services/connectivity_sync_service.dart';
+import 'feature/firebase_messaging_background.dart';
 import 'feature/firebase_notification_services.dart';
 import 'firebase_options.dart';
 
@@ -20,12 +24,16 @@ void main() async {
   MaterialIconsGuard.register();
   await SvgAssets.preload();
   await GetStorage.init();
+  await HiveInit.init();
   DioClient.instance;
+  Get.put(ConnectivitySyncService());
+  await Get.find<ConnectivitySyncService>().init();
 
   if (!kIsWeb) {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     await FirebaseNotificationServices().initFCM();
   }
 
@@ -69,4 +77,3 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-

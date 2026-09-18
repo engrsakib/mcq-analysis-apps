@@ -16,4 +16,5 @@ class APIEndpoin{
   static const String otpVerify = "otp/validate/verify";
   static const String otpRateLimitConfig = "otp/validate/rate-limit-config";
   static const String resetPassword = "user/reset-password";
+  static const String saveFcmToken = "user/save-token";
 }

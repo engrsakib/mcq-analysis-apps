@@ -11,7 +11,8 @@ List<ExamListModel> sortExamsDescending(List<ExamListModel> exams) {
   return sorted;
 }
 
-List<UpcomingExamData> sortUpcomingExamsDescending(
+/// Earliest exam date first (ascending).
+List<UpcomingExamData> sortUpcomingExamsAscending(
   List<UpcomingExamData> exams,
 ) {
   final sorted = List<UpcomingExamData>.from(exams);
@@ -20,9 +21,9 @@ List<UpcomingExamData> sortUpcomingExamsDescending(
         DateTime.fromMillisecondsSinceEpoch(0);
     final bDate = DateTime.tryParse(b.examDateTime ?? '') ??
         DateTime.fromMillisecondsSinceEpoch(0);
-    final byDate = bDate.compareTo(aDate);
+    final byDate = aDate.compareTo(bDate);
     if (byDate != 0) return byDate;
-    return (b.examNumber ?? 0).compareTo(a.examNumber ?? 0);
+    return (a.examNumber ?? 0).compareTo(b.examNumber ?? 0);
   });
   return sorted;
 }

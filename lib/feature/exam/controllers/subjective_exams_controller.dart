@@ -9,7 +9,9 @@ import '../utils/exam_sort_utils.dart';
 
 class SubjectiveExamsController extends GetxController {
   RxBool isLoading = false.obs;
+  RxBool isLiveLoading = false.obs;
   RxList<ExamListModel> examList = <ExamListModel>[].obs;
+  RxList<ExamListModel> liveExams = <ExamListModel>[].obs;
   RxString searchTerm = ''.obs;
   RxList<String> selectedSubjects = <String>[].obs;
   Timer? _debounce;
@@ -18,12 +20,46 @@ class SubjectiveExamsController extends GetxController {
   void onInit() {
     super.onInit();
     getExamList();
+    fetchLiveSubjectiveExams();
   }
 
   @override
   void onClose() {
     _debounce?.cancel();
     super.onClose();
+  }
+
+  Future<void> fetchLiveSubjectiveExams() async {
+    try {
+      isLiveLoading.value = true;
+      final response = await ApiClient.get(
+        'exam/user?page=1&limit=20&isLive=true&excludeSubject=Model Test',
+      );
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        final List data = responseData['data']['data'] ?? [];
+        liveExams.value = sortExamsDescending(
+          data
+              .map((e) => ExamListModel.fromJson(e))
+              .where((exam) => exam.isSubjectiveExam)
+              .toList(),
+        );
+      } else {
+        liveExams.clear();
+      }
+    } catch (_) {
+      liveExams.clear();
+    } finally {
+      isLiveLoading.value = false;
+    }
+  }
+
+  Future<void> refreshAll({String search = ''}) async {
+    await Future.wait([
+      getExamList(search: search),
+      fetchLiveSubjectiveExams(),
+    ]);
   }
 
   Future<void> getExamList({String search = ''}) async {

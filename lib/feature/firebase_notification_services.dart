@@ -1,23 +1,90 @@
 import 'dart:developer' as development;
+import 'dart:io';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
-import 'package:mcqanalysis/feature/home/controllers/notification_controller.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:get/get.dart';
+
+import 'fcm_token_service.dart';
+import 'notifications/screens/notification_screen.dart';
 
 class FirebaseNotificationServices {
-  final NotificationController notificationController = NotificationController();
-
   final FirebaseMessaging firebaseMessaging = FirebaseMessaging.instance;
 
-  @pragma('vm:entry-point')
-  Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-    print('Handling a background message: ${message.messageId}');
+  static final FlutterLocalNotificationsPlugin _localNotifications =
+      FlutterLocalNotificationsPlugin();
+
+  static const AndroidNotificationChannel _androidChannel =
+      AndroidNotificationChannel(
+    'mcq_analysis_high_importance',
+    'MCQ Analysis',
+    description: 'App notifications',
+    importance: Importance.high,
+  );
+
+  static bool _localNotificationsInitialized = false;
+
+  static Future<void> _initLocalNotifications() async {
+    if (_localNotificationsInitialized) return;
+
+    const androidInit = AndroidInitializationSettings('@drawable/ic_notification');
+    const iosInit = DarwinInitializationSettings();
+    await _localNotifications.initialize(
+      const InitializationSettings(android: androidInit, iOS: iosInit),
+      onDidReceiveNotificationResponse: (_) {
+        if (Get.context != null) {
+          Get.to(() => NotificationScreen());
+        }
+      },
+    );
+
+    if (!kIsWeb && Platform.isAndroid) {
+      final androidPlugin =
+          _localNotifications.resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      await androidPlugin?.createNotificationChannel(_androidChannel);
+      await androidPlugin?.requestNotificationsPermission();
+    }
+
+    _localNotificationsInitialized = true;
   }
 
+  Future<void> showForegroundNotification(RemoteMessage message) async {
+    await _initLocalNotifications();
 
-  initFCM() async{
-    NotificationSettings settings = await firebaseMessaging.requestPermission(
+    final notification = message.notification;
+    final title = notification?.title ??
+        message.data['title']?.toString() ??
+        'MCQ Analysis';
+    final body = notification?.body ??
+        message.data['body']?.toString() ??
+        message.data['description']?.toString() ??
+        '';
+
+    const androidDetails = AndroidNotificationDetails(
+      'mcq_analysis_high_importance',
+      'MCQ Analysis',
+      channelDescription: 'App notifications',
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+    const iosDetails = DarwinNotificationDetails();
+    const details =
+        NotificationDetails(android: androidDetails, iOS: iosDetails);
+
+    await _localNotifications.show(
+      message.hashCode,
+      title,
+      body,
+      details,
+    );
+  }
+
+  Future<void> initFCM() async {
+    await _initLocalNotifications();
+
+    final settings = await firebaseMessaging.requestPermission(
       alert: true,
       announcement: false,
       badge: true,
@@ -28,45 +95,28 @@ class FirebaseNotificationServices {
     );
 
     if (settings.authorizationStatus == AuthorizationStatus.authorized) {
-      print('User granted permission');
-    } else if (settings.authorizationStatus == AuthorizationStatus.provisional) {
-      print('User granted provisional permission');
+      development.log('FCM: user granted permission');
+    } else if (settings.authorizationStatus ==
+        AuthorizationStatus.provisional) {
+      development.log('FCM: provisional permission');
     } else {
-      print('User declined or has not accepted permission');
+      development.log('FCM: permission denied');
     }
 
-    await firebaseMessaging.deleteToken();
-    String? token = await firebaseMessaging.getToken();
-    development.log("FCM Token: $token");
-    notificationController.sendTokenOnServer(token ?? '');
+    FcmTokenService.listenForTokenRefresh();
 
-    FirebaseMessaging.onMessageOpenedApp.listen(
-            (RemoteMessage message) {
-          print('A new onMessageOpenedApp event was published!');
-          // if (message.notification != null) {
-          //   String title = message.notification!.title ?? '';
-          //   SnackbarHelper.showMsg(context: Get.context!, message: '$title');
-          //
-          // }
-        }
-    );
+    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+      development.log('Notification opened app: ${message.messageId}');
+      Get.to(() => NotificationScreen());
+    });
 
-    FirebaseMessaging.onMessage.listen(
-            (RemoteMessage message) {
-          bool isChatting = Get.currentRoute.contains('ChatScreen');
-          if (!isChatting) {
-            // NotificationService notificationService = NotificationService();
-            // notificationService.showNotification(
-            //   id: 0,
-            //   title: message.notification?.title ?? '',
-            //   body: message.notification?.body ?? '',
-            // );
-          } else {
-            print("User is already in ChatScreen. Skipping local notification.");
-          }
-        }
-    );
+    FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
+      await showForegroundNotification(message);
+    });
 
-    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+    final initialMessage = await firebaseMessaging.getInitialMessage();
+    if (initialMessage != null) {
+      Future.microtask(() => Get.to(() => NotificationScreen()));
+    }
   }
 }

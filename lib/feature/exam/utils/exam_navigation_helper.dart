@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import '../controllers/exam_controller.dart';
 import '../models/exam_list_model.dart';
 import '../screens/exam_taking_screen.dart';
+import '../session/exam_cache_store.dart';
+import '../utils/exam_network_utils.dart';
 
 class ExamNavigationHelper {
   ExamNavigationHelper._();
@@ -27,6 +29,16 @@ class ExamNavigationHelper {
         : Get.put(ExamController());
 
     try {
+      final online = await ExamNetworkUtils.hasNetwork();
+      if (!online && !ExamCacheStore.hasCache(examNumber)) {
+        Get.snackbar(
+          'Offline',
+          'Connect once while online to download this exam before taking it offline.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+
       await controller.fetchExam(examNumber);
       if (controller.exam != null) {
         Get.to(

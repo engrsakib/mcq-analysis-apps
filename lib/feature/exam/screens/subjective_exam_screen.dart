@@ -6,15 +6,23 @@ import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_app_bar.dart';
 import '../../../core/utils/date_time_utils.dart';
+import '../../home/widgets/live_exam_section.dart';
+import '../../home/widgets/pulsing_live_badge.dart';
 import '../controllers/subjective_exams_controller.dart';
 import '../models/exam_list_model.dart';
 import '../utils/exam_navigation_helper.dart';
+import '../utils/exam_sort_utils.dart';
 import '../widgets/subjective_subject_filter.dart';
 
 class SubjectiveExamScreen extends StatefulWidget {
   final bool isGoBack;
+  final bool liveExamsOnly;
 
-  const SubjectiveExamScreen({super.key, this.isGoBack = true});
+  const SubjectiveExamScreen({
+    super.key,
+    this.isGoBack = true,
+    this.liveExamsOnly = false,
+  });
 
   @override
   State<SubjectiveExamScreen> createState() => _SubjectiveExamScreenState();
@@ -28,10 +36,26 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
 
   String _searchQuery = '';
 
+  String get _appBarTitle => widget.liveExamsOnly
+      ? 'Live Subjective Exams'
+      : 'Subjective Model Test';
+
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  List<ExamListModel> _filterBySearch(List<ExamListModel> source) {
+    if (_searchQuery.isEmpty) return source;
+    final q = _searchQuery.toLowerCase();
+    return source
+        .where(
+          (exam) =>
+              exam.examName.toLowerCase().contains(q) ||
+              exam.subject.toLowerCase().contains(q),
+        )
+        .toList();
   }
 
   @override
@@ -39,11 +63,11 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
     return Scaffold(
       backgroundColor: SColor.surface ?? Colors.grey.shade100,
       appBar: widget.isGoBack
-          ? SAppBar(title: 'Subjective Model Test')
+          ? SAppBar(title: _appBarTitle)
           : AppBar(
               backgroundColor: SColor.primary,
               title: Text(
-                'Subjective Model Test',
+                _appBarTitle,
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 20.sp,
@@ -54,21 +78,27 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
               automaticallyImplyLeading: false,
             ),
       body: Obx(() {
-        final isLoading = examController.isLoading.value;
-        final sourceExams = examController.filteredExams;
-        final exams = _searchQuery.isEmpty
-            ? sourceExams
-            : sourceExams
-                .where(
-                  (exam) =>
-                      exam.examName
-                          .toLowerCase()
-                          .contains(_searchQuery.toLowerCase()) ||
-                      exam.subject
-                          .toLowerCase()
-                          .contains(_searchQuery.toLowerCase()),
-                )
-                .toList();
+        final isLoading = widget.liveExamsOnly
+            ? examController.isLiveLoading.value
+            : examController.isLoading.value;
+
+        final List<ExamListModel> sourceExams = widget.liveExamsOnly
+            ? examController.liveExams.toList()
+            : examController.filteredExams;
+
+        final exams = sortExamsDescending(_filterBySearch(sourceExams));
+
+        if (widget.liveExamsOnly) {
+          return _buildListBody(
+            isLoading: isLoading,
+            exams: exams,
+            countLabel: '${exams.length} Live Subjective Exam${exams.length == 1 ? '' : 's'}',
+            emptyState: _buildEmptyState(
+              title: 'No Live Subjective Exams Found',
+              subtitle: 'Live subjective exams will appear here when available.',
+            ),
+          );
+        }
 
         return Column(
           children: [
@@ -111,6 +141,13 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
               ),
             ),
             Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 0),
+              child: const LiveExamSection(
+                variant: LiveExamSectionVariant.subjective,
+                showSeeAll: true,
+              ),
+            ),
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
               child: Align(
                 alignment: Alignment.centerLeft,
@@ -124,28 +161,16 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
               ),
             ),
             Expanded(
-              child: isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : RefreshIndicator(
-                      onRefresh: () async {
-                        await examController.getExamList(
-                          search: examController.searchTerm.value,
-                        );
-                      },
-                      child: exams.isEmpty
-                          ? ListView(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              children: [_buildEmptyState()],
-                            )
-                          : ListView.builder(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: EdgeInsets.symmetric(horizontal: 10.w),
-                              itemCount: exams.length,
-                              itemBuilder: (context, index) {
-                                return _buildExamCard(exams[index]);
-                              },
-                            ),
-                    ),
+              child: _buildListBody(
+                isLoading: isLoading,
+                exams: exams,
+                countLabel: null,
+                emptyState: _buildEmptyState(
+                  title: 'No Subjective Model Tests Found',
+                  subtitle:
+                      'Try another subject filter or check again later',
+                ),
+              ),
             ),
           ],
         );
@@ -153,9 +178,78 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
     );
   }
 
+  Widget _buildListBody({
+    required bool isLoading,
+    required List<ExamListModel> exams,
+    required Widget emptyState,
+    String? countLabel,
+  }) {
+    if (isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return RefreshIndicator(
+      onRefresh: () => examController.refreshAll(
+        search: examController.searchTerm.value,
+      ),
+      child: exams.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                if (countLabel != null)
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 16.w,
+                      vertical: 10.h,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        countLabel,
+                        style: TextStyle(
+                          color: Colors.grey.shade700,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                emptyState,
+              ],
+            )
+          : ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.symmetric(horizontal: 10.w),
+              itemCount: exams.length + (countLabel != null ? 1 : 0),
+              itemBuilder: (context, index) {
+                if (countLabel != null && index == 0) {
+                  return Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 6.w,
+                      vertical: 10.h,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        countLabel,
+                        style: TextStyle(
+                          color: Colors.grey.shade700,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  );
+                }
+                final examIndex = countLabel != null ? index - 1 : index;
+                return _buildExamCard(exams[examIndex]);
+              },
+            ),
+    );
+  }
+
   Widget _buildExamCard(ExamListModel exam) {
     final formattedDate = DateTimeUtils.formatDate(exam.examDateTime);
     final formattedTime = DateTimeUtils.formatTime(exam.examDateTime);
+    final isLive = exam.isCurrentlyLive;
 
     return Container(
       margin: EdgeInsets.only(bottom: 14.h),
@@ -175,6 +269,7 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
@@ -208,6 +303,7 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
                   ],
                 ),
               ),
+              if (isLive) const PulsingLiveBadge(),
             ],
           ),
           SizedBox(height: 10.h),
@@ -302,6 +398,9 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
       exam.isCompleted || exam.isSubmitted;
 
   Color _statusBackgroundColor(ExamListModel exam) {
+    if (exam.isCurrentlyLive) {
+      return Colors.red.withOpacity(0.1);
+    }
     if (exam.isPracticeMode && exam.isCompleted) {
       return Colors.green.withOpacity(0.1);
     }
@@ -311,6 +410,9 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
   }
 
   Color _statusForegroundColor(ExamListModel exam) {
+    if (exam.isCurrentlyLive) {
+      return Colors.red;
+    }
     if (exam.isPracticeMode && exam.isCompleted) {
       return Colors.green;
     }
@@ -318,6 +420,9 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
   }
 
   IconData _statusIcon(ExamListModel exam) {
+    if (exam.isCurrentlyLive) {
+      return Icons.circle;
+    }
     if (exam.isPracticeMode && exam.isCompleted) {
       return Icons.check_circle;
     }
@@ -325,6 +430,9 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
   }
 
   String _statusText(ExamListModel exam) {
+    if (exam.isCurrentlyLive) {
+      return 'Live now — join the exam.';
+    }
     if (exam.isPracticeMode && exam.isCompleted) {
       return 'Exam completed. You can practice again.';
     }
@@ -349,6 +457,9 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
     }
     if (exam.isCompleted) {
       return 'Completed';
+    }
+    if (exam.isCurrentlyLive) {
+      return 'Join now';
     }
     return 'Start Exam';
   }
@@ -394,7 +505,10 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState({
+    required String title,
+    required String subtitle,
+  }) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -402,7 +516,7 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
           Icon(Icons.menu_book_outlined, size: 80.r, color: Colors.grey.shade300),
           SizedBox(height: 16.h),
           Text(
-            'No Subjective Model Tests Found',
+            title,
             style: STextTheme.subHeadLine().copyWith(
               fontSize: 18.sp,
               color: Colors.grey.shade700,
@@ -410,7 +524,7 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
           ),
           SizedBox(height: 8.h),
           Text(
-            'Try another subject filter or check again later',
+            subtitle,
             style: TextStyle(color: Colors.grey.shade500),
           ),
         ],

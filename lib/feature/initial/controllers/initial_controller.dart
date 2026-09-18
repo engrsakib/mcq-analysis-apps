@@ -3,8 +3,11 @@ import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/const/string_const/app_links.dart';
+import '../../../core/local_storage/user_status.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../announcements/controllers/announcement_controller.dart';
+import '../../fcm_token_service.dart';
+import '../../settings/controllers/user_info_controller.dart';
 
 class InitialController extends GetxController {
   final PageController pageController = PageController();
@@ -61,9 +64,20 @@ class InitialController extends GetxController {
   @override
   void onReady() {
     super.onReady();
+    _registerFcmIfLoggedIn();
     if (Get.isRegistered<AnnouncementController>()) {
       AnnouncementController.to.checkAndShowUnreadModal();
     }
+  }
+
+  Future<void> _registerFcmIfLoggedIn() async {
+    final accessToken = UserStatus.getAccessToken();
+    if (accessToken == null || accessToken.trim().isEmpty) return;
+
+    if (!Get.isRegistered<UserInfoController>()) {
+      Get.put(UserInfoController());
+    }
+    await FcmTokenService.registerForLoggedInUser();
   }
 
   @override

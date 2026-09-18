@@ -42,6 +42,11 @@ class ExamTabHubContent extends StatelessWidget {
         SizedBox(height: 24.h),
         _PreviousExamsSection(examsController: examsController),
         SizedBox(height: 24.h),
+        LiveExamSection(
+          variant: LiveExamSectionVariant.subjective,
+          showSeeAll: true,
+        ),
+        SizedBox(height: 24.h),
         _SubjectiveModelTestSection(
           subjectiveController: subjectiveController,
         ),

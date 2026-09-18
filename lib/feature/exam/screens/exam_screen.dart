@@ -65,7 +65,7 @@ class _ExamScreenState extends State<ExamScreen> {
       _examController.fetchLiveExams(),
       _examController.fetchUpcommingExam(),
       examController.getExamList(),
-      Get.find<SubjectiveExamsController>().getExamList(),
+      Get.find<SubjectiveExamsController>().refreshAll(),
     ]);
   }
 

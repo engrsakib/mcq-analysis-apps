@@ -28,6 +28,8 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
   late final double negativeMarkPerWrong;
   late final double totalDeduction;
   late final bool isOnTime;
+  late final bool isCheated;
+  late final bool submittedOffline;
   bool _isGeneratingPdf = false;
 
   bool get _pdfActionsEnabled => !_isGeneratingPdf;
@@ -48,7 +50,9 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
     negativeMarkPerWrong =
         (args['negative_mark_per_wrong'] as num?)?.toDouble() ?? 0;
     totalDeduction = (args['total_deduction'] as num?)?.toDouble() ?? 0;
-    isOnTime = args['is_on_time'] as bool;
+    isOnTime = args['is_on_time'] as bool? ?? true;
+    isCheated = args['is_cheated'] as bool? ?? false;
+    submittedOffline = args['submitted_offline'] as bool? ?? false;
   }
 
   ExamResultPdfData _buildPdfData() {
@@ -259,6 +263,36 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (submittedOffline)
+              Container(
+                width: double.infinity,
+                margin: EdgeInsets.only(bottom: 12.h),
+                padding: EdgeInsets.all(12.r),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: Border.all(color: Colors.orange.shade200),
+                ),
+                child: Text(
+                  'Submitted offline. Your result is saved on this device and will upload when you reconnect.',
+                  style: TextStyle(fontSize: 12.sp, color: Colors.orange.shade900),
+                ),
+              ),
+            if (isCheated)
+              Container(
+                width: double.infinity,
+                margin: EdgeInsets.only(bottom: 12.h),
+                padding: EdgeInsets.all(12.r),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Text(
+                  'This attempt was flagged for a proctoring violation and will not count for official ranking.',
+                  style: TextStyle(fontSize: 12.sp, color: Colors.red.shade900),
+                ),
+              ),
             _ScoreCard(
               examName: exam.examName,
               score: score,

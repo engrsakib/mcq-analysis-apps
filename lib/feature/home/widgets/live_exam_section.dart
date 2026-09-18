@@ -6,69 +6,102 @@ import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/utils/exam_time_utils.dart';
 import '../../exam/controllers/exam_controller.dart';
+import '../../exam/controllers/subjective_exams_controller.dart';
 import '../../exam/models/exam_list_model.dart';
+import '../../exam/screens/exam_screen.dart';
+import '../../exam/screens/subjective_exam_screen.dart';
 import '../../exam/utils/exam_navigation_helper.dart';
 import 'home_section_widgets.dart';
 import 'pulsing_live_badge.dart';
 
+enum LiveExamSectionVariant { modelTest, subjective }
+
 class LiveExamSection extends StatelessWidget {
   final bool showSeeAll;
   final VoidCallback? onSeeAll;
+  final LiveExamSectionVariant variant;
 
   const LiveExamSection({
     super.key,
     this.showSeeAll = false,
     this.onSeeAll,
+    this.variant = LiveExamSectionVariant.modelTest,
   });
+
+  bool get _isSubjective => variant == LiveExamSectionVariant.subjective;
+
+  String get _title =>
+      _isSubjective ? 'Live Subjective Exams' : 'Live Exams';
+
+  String get _emptyMessage => _isSubjective
+      ? 'No live subjective exam is currently available.'
+      : 'No live exam is currently available.';
+
+  VoidCallback? get _defaultSeeAll => _isSubjective
+      ? () => Get.to(() => const SubjectiveExamScreen(liveExamsOnly: true))
+      : () => Get.to(() => const ExamScreen(liveExamsOnly: true));
 
   @override
   Widget build(BuildContext context) {
+    if (_isSubjective) {
+      final controller = Get.find<SubjectiveExamsController>();
+      return Obx(() => _buildContent(
+            isLoading: controller.isLiveLoading.value,
+            exams: controller.liveExams,
+          ));
+    }
+
     final controller = Get.find<ExamController>();
+    return Obx(() => _buildContent(
+          isLoading: controller.isLiveLoading.value,
+          exams: controller.liveExams,
+        ));
+  }
 
-    return Obx(() {
-      if (controller.isLiveLoading.value) {
-        return SizedBox(
-          height: 160.h,
-          child: const Center(child: CircularProgressIndicator()),
-        );
-      }
+  Widget _buildContent({
+    required bool isLoading,
+    required List<ExamListModel> exams,
+  }) {
+    if (isLoading) {
+      return SizedBox(
+        height: 160.h,
+        child: const Center(child: CircularProgressIndicator()),
+      );
+    }
 
-      if (controller.liveExams.isEmpty) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            HomeSectionHeader(
-              title: 'Live Exams',
-              onSeeAll: showSeeAll ? onSeeAll : null,
-            ),
-            HomeEmptyHint(
-              message: 'No live exam is currently available.',
-            ),
-          ],
-        );
-      }
-
+    if (exams.isEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           HomeSectionHeader(
-            title: 'Live Exams',
-            onSeeAll: showSeeAll ? onSeeAll : null,
+            title: _title,
+            onSeeAll: showSeeAll ? (onSeeAll ?? _defaultSeeAll) : null,
           ),
-          SizedBox(
-            height: 168.h,
-            child: ListView.builder(
-              padding: EdgeInsets.symmetric(horizontal: 20.w),
-              scrollDirection: Axis.horizontal,
-              itemCount: controller.liveExams.length,
-              itemBuilder: (_, index) {
-                return LiveExamCard(exam: controller.liveExams[index]);
-              },
-            ),
-          ),
+          HomeEmptyHint(message: _emptyMessage),
         ],
       );
-    });
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        HomeSectionHeader(
+          title: _title,
+          onSeeAll: showSeeAll ? (onSeeAll ?? _defaultSeeAll) : null,
+        ),
+        SizedBox(
+          height: 168.h,
+          child: ListView.builder(
+            padding: EdgeInsets.symmetric(horizontal: 20.w),
+            scrollDirection: Axis.horizontal,
+            itemCount: exams.length,
+            itemBuilder: (_, index) {
+              return LiveExamCard(exam: exams[index]);
+            },
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -86,6 +119,7 @@ class LiveExamCard extends StatelessWidget {
 
     return HomeSurfaceCard(
       width: 300.w,
+      margin: EdgeInsets.only(right: 12.w),
       padding: EdgeInsets.all(16.r),
       borderColor: const Color(0xFFFFCDD2),
       child: Column(
@@ -115,6 +149,19 @@ class LiveExamCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
+          if (exam.isSubjectiveExam) ...[
+            SizedBox(height: 4.h),
+            Text(
+              exam.subject,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.purple.shade700,
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           SizedBox(height: 10.h),
           Row(
             children: [

@@ -15,14 +15,27 @@ class ExamTakingScreen extends StatefulWidget {
   State<ExamTakingScreen> createState() => _ExamTakingScreenState();
 }
 
-class _ExamTakingScreenState extends State<ExamTakingScreen> {
+class _ExamTakingScreenState extends State<ExamTakingScreen>
+    with WidgetsBindingObserver {
   final ExamController controller = Get.put(ExamController());
   final ScrollController _scrollController = ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    controller.onAppLifecycleState(state.name);
   }
 
   TextStyle _bodyTextStyle({FontWeight? fontWeight, Color? color}) {
@@ -104,7 +117,9 @@ class _ExamTakingScreenState extends State<ExamTakingScreen> {
         return Padding(
           padding: EdgeInsets.only(bottom: 10.h),
           child: InkWell(
-            onTap: () => ctrl.selectMcq(questionIndex, option),
+            onTap: ctrl.isCheated.value
+                ? null
+                : () => ctrl.selectMcq(questionIndex, option),
             borderRadius: BorderRadius.circular(12.r),
             child: Container(
               width: double.infinity,
@@ -228,7 +243,10 @@ class _ExamTakingScreenState extends State<ExamTakingScreen> {
                 TextFormField(
                   key: ValueKey('written_$questionIndex'),
                   initialValue: ctrl.answers[questionIndex]?.toString() ?? '',
-                  onChanged: (value) => ctrl.writeAnswer(questionIndex, value),
+                  readOnly: ctrl.isCheated.value,
+                  onChanged: ctrl.isCheated.value
+                      ? null
+                      : (value) => ctrl.writeAnswer(questionIndex, value),
                   maxLines: 6,
                   style: TextStyle(fontSize: 12.sp, color: SColor.textPrimary),
                   decoration: const InputDecoration(
@@ -446,54 +464,94 @@ class _ExamTakingScreenState extends State<ExamTakingScreen> {
       final exam = controller.exam!;
       final questions = exam.questions;
 
-      return Scaffold(
-        backgroundColor: SColor.surface,
-        appBar: AppBar(
-          backgroundColor: SColor.primary,
-          elevation: 0,
-          title: Text(
-            exam.examName,
-            style: TextStyle(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
-            ),
-          ),
-          centerTitle: true,
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios_new_rounded, size: 16.r),
-            onPressed: () => Get.back(),
-            color: Colors.white,
-          ),
-          actions: [
-            Container(
-              margin: EdgeInsets.only(right: 16.w),
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(20.r),
-                border: Border.all(color: Colors.white.withOpacity(0.3)),
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) return;
+          controller.onNavigationViolation();
+          Get.snackbar(
+            'Not allowed',
+            'Leaving the exam screen is recorded as a proctoring violation.',
+            snackPosition: SnackPosition.BOTTOM,
+          );
+        },
+        child: Scaffold(
+          backgroundColor: SColor.surface,
+          appBar: AppBar(
+            backgroundColor: SColor.primary,
+            elevation: 0,
+            automaticallyImplyLeading: false,
+            title: Text(
+              exam.examName,
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
               ),
-              child: Row(
-                children: [
-                  Icon(Icons.timer_outlined, size: 16.r, color: Colors.white),
-                  SizedBox(width: 6.w),
-                  Text(
-                    DateTimeUtils.formatCountdown(
-                        controller.remainingSeconds.value),
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
+            ),
+            centerTitle: true,
+            actions: [
+              Container(
+                margin: EdgeInsets.only(right: 16.w),
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(20.r),
+                  border: Border.all(color: Colors.white.withOpacity(0.3)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.timer_outlined, size: 16.r, color: Colors.white),
+                    SizedBox(width: 6.w),
+                    Text(
+                      DateTimeUtils.formatCountdown(
+                          controller.remainingSeconds.value),
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-        body: GetBuilder<ExamController>(
-          builder: (ctrl) => _buildQuestionsFeed(ctrl, questions),
+            ],
+          ),
+          body: Column(
+            children: [
+              if (controller.loadedFromOfflineCache.value)
+                Container(
+                  width: double.infinity,
+                  color: Colors.orange.shade100,
+                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                  child: Text(
+                    'Offline mode — using cached exam. Submit will queue until online.',
+                    style: TextStyle(fontSize: 11.sp, color: Colors.orange.shade900),
+                  ),
+                ),
+              Obx(() {
+                if (!controller.isCheated.value) {
+                  return const SizedBox.shrink();
+                }
+                return Container(
+                  width: double.infinity,
+                  color: Colors.red.shade100,
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                  child: Text(
+                    'Disqualified — focus violation detected. Answers are locked; submit to finalize.',
+                    style:
+                        TextStyle(fontSize: 11.sp, color: Colors.red.shade900),
+                  ),
+                );
+              }),
+              Expanded(
+                child: GetBuilder<ExamController>(
+                  builder: (ctrl) => _buildQuestionsFeed(ctrl, questions),
+                ),
+              ),
+            ],
+          ),
         ),
       );
     });

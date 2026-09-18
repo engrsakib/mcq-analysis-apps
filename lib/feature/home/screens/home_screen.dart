@@ -984,7 +984,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _examController.fetchLiveExams(),
             _examController.fetchUpcommingExam(),
             examController.getExamList(),
-            subjectiveExamController.getExamList(),
+            subjectiveExamController.refreshAll(),
             _examRoutineController.fetchHomePreview(),
             _examSolutionController.fetchExamSolutions(),
           ]);
@@ -1006,6 +1006,8 @@ class _HomeScreenState extends State<HomeScreen> {
               const ExamRoutineSection(),
               SizedBox(height: 20.h),
               _studyPlanSection(),
+              SizedBox(height: 20.h),
+              const LiveExamSection(variant: LiveExamSectionVariant.subjective),
               SizedBox(height: 20.h),
               _subjectivePracticeSection(),
               SizedBox(height: 20.h),

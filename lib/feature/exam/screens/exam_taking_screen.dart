@@ -530,6 +530,24 @@ class _ExamTakingScreenState extends State<ExamTakingScreen>
                   ),
                 ),
               Obx(() {
+                if (!controller.isLateAttempt.value) {
+                  return const SizedBox.shrink();
+                }
+                return Container(
+                  width: double.infinity,
+                  color: Colors.amber.shade100,
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                  child: Text(
+                    'Late attempt — official window ended. Submit will count as not on time.',
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      color: Colors.amber.shade900,
+                    ),
+                  ),
+                );
+              }),
+              Obx(() {
                 if (!controller.isCheated.value) {
                   return const SizedBox.shrink();
                 }

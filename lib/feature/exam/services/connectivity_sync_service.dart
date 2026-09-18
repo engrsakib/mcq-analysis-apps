@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:get/get.dart';
 
 import '../../../core/network/api_client.dart';
+import 'exam_activity_sync_service.dart';
 import '../offline/offline_submission_queue.dart';
 
 class ConnectivitySyncService extends GetxService {
@@ -15,15 +16,20 @@ class ConnectivitySyncService extends GetxService {
     _subscription = Connectivity().onConnectivityChanged.listen((results) {
       _onConnectivityChanged(results);
     });
-    unawaited(syncPendingSubmissions(showFeedback: false));
+    unawaited(syncAll(showFeedback: false));
     return this;
   }
 
   Future<void> _onConnectivityChanged(List<ConnectivityResult> results) async {
     final online = results.any((r) => r != ConnectivityResult.none);
     if (online) {
-      await syncPendingSubmissions(showFeedback: true);
+      await syncAll(showFeedback: true);
     }
+  }
+
+  Future<void> syncAll({bool showFeedback = false}) async {
+    await ExamActivitySyncService.syncPendingActivityEvents();
+    await syncPendingSubmissions(showFeedback: showFeedback);
   }
 
   Future<void> syncPendingSubmissions({bool showFeedback = false}) async {

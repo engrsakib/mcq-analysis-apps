@@ -11,6 +11,7 @@ class HiveInit {
       Hive.openBox<dynamic>(HiveBoxes.examCache),
       Hive.openBox<dynamic>(HiveBoxes.examSessions),
       Hive.openBox<dynamic>(HiveBoxes.pendingSubmissions),
+      Hive.openBox<dynamic>(HiveBoxes.pendingActivities),
     ]);
   }
 }

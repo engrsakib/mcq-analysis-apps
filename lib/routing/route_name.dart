@@ -16,4 +16,5 @@ class RouteNames {
   // === Settings Routes === //
   static const String tramsAndPrivacy = '/tramsAndPrivacy';
   static const String contactWithAdmin = '/contactWithAdmin';
+  static const String activityLog = '/activityLog';
 }

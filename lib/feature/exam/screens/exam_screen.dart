@@ -617,7 +617,7 @@ class _ExamScreenState extends State<ExamScreen> {
       return 'Practice Again';
     }
     if (exam.isCompleted) {
-      return 'Completed';
+      return 'Attend Late';
     }
     return 'Start Exam';
   }

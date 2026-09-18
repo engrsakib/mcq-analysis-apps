@@ -227,6 +227,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       children: [
                         MoreMenuItem(
                           icon: const Icon(
+                            Icons.history_rounded,
+                            size: 22,
+                            color: SColor.primary,
+                          ),
+                          title: 'Activity Log',
+                          subtitle: 'Exam start, submit, offline & proctoring',
+                          onTap: () => Get.toNamed(RouteNames.activityLog),
+                        ),
+                        MoreMenuItem(
+                          icon: const Icon(
                             Icons.share_outlined,
                             size: 22,
                             color: SColor.primary,

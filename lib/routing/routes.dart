@@ -10,6 +10,7 @@ import '../feature/auth/screens/update_password.dart';
 import '../feature/initial/controllers/initial_controller.dart';
 import '../feature/initial/screens/initial_screen.dart';
 import '../feature/legal/screens/terms_privacy_screen.dart';
+import '../feature/settings/screens/activity_log_screen.dart';
 import '../feature/settings/screens/settings_screen.dart';
 import 'bindings/auth_binding.dart';
 class Routes{
@@ -36,6 +37,7 @@ class Routes{
     GetPage(name: RouteNames.home, page: () => InitialScreen()),
     GetPage(name: RouteNames.profile, page: () => SettingsScreen()),
     GetPage(name: RouteNames.tramsAndPrivacy, page: () => TermsAndPrivacyPolicyScreen()),
+    GetPage(name: RouteNames.activityLog, page: () => const ActivityLogScreen()),
 
     GetPage(
       name: RouteNames.leaderboard,

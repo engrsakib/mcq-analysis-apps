@@ -4,19 +4,34 @@ class ExamSessionTiming {
   ExamSessionTiming._();
 
   static DateTime windowEndAt(ExamModel exam) {
-    return exam.examDateTime.add(Duration(minutes: exam.durationMinutes));
+    return exam.examDateTime
+        .toUtc()
+        .add(Duration(minutes: exam.durationMinutes));
   }
 
   static DateTime personalDeadlineAt(DateTime startedAt, ExamModel exam) {
-    return startedAt.add(Duration(minutes: exam.durationMinutes));
+    return startedAt.toUtc().add(Duration(minutes: exam.durationMinutes));
   }
 
+  static bool isWithinOfficialWindow(DateTime instant, ExamModel exam) {
+    final start = exam.examDateTime.toUtc();
+    final end = windowEndAt(exam);
+    return !instant.isBefore(start) && !instant.isAfter(end);
+  }
+
+  /// During the live window: min(personal, window end). After window: personal only (late attempt).
   static DateTime effectiveDeadlineAt({
     required DateTime startedAt,
+    required DateTime now,
     required ExamModel exam,
   }) {
     final personal = personalDeadlineAt(startedAt, exam);
     final windowEnd = windowEndAt(exam);
+
+    if (now.isAfter(windowEnd) || startedAt.isAfter(windowEnd)) {
+      return personal;
+    }
+
     return personal.isBefore(windowEnd) ? personal : windowEnd;
   }
 
@@ -25,8 +40,12 @@ class ExamSessionTiming {
     required DateTime startedAt,
     required ExamModel exam,
   }) {
-    final end = effectiveDeadlineAt(startedAt: startedAt, exam: exam);
-    final seconds = end.difference(now).inSeconds;
+    final end = effectiveDeadlineAt(
+      startedAt: startedAt,
+      now: now,
+      exam: exam,
+    );
+    final seconds = end.difference(now.toUtc()).inSeconds;
     return seconds < 0 ? 0 : seconds;
   }
 
@@ -35,7 +54,20 @@ class ExamSessionTiming {
     required DateTime startedAt,
     required ExamModel exam,
   }) {
-    final deadline = effectiveDeadlineAt(startedAt: startedAt, exam: exam);
-    return !submitAt.isAfter(deadline);
+    if (!isWithinOfficialWindow(submitAt.toUtc(), exam)) {
+      return false;
+    }
+
+    final windowEnd = windowEndAt(exam);
+    final personal = personalDeadlineAt(startedAt, exam);
+    final deadline = personal.isBefore(windowEnd) ? personal : windowEnd;
+    return !submitAt.toUtc().isAfter(deadline);
+  }
+
+  static bool isLateAttempt({
+    required DateTime now,
+    required ExamModel exam,
+  }) {
+    return !isWithinOfficialWindow(now.toUtc(), exam);
   }
 }

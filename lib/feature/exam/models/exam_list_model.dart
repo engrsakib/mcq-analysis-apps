@@ -31,8 +31,8 @@ class ExamListModel {
   bool get canRetakeInPracticeMode => isPracticeMode && is_Started;
 
   /// Whether the start/action button should be tappable.
-  bool get isActionEnabled =>
-      is_Started && (!isCompleted || isPracticeMode);
+  /// Completed exams stay open for late / practice attempts (is_on_time: false).
+  bool get isActionEnabled => is_Started;
 
   bool get isCurrentlyLive =>
       isLive || (is_Started && !isCompleted && !isSubmitted);

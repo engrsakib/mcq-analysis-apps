@@ -32,7 +32,7 @@ class ExamModel {
       id: json['_id'],
       examNumber: json['exam_number'],
       examName: json['exam_name'],
-      examDateTime: DateTime.parse(json['exam_date_time']),
+      examDateTime: DateTime.parse(json['exam_date_time'].toString()).toUtc(),
       durationMinutes: json['duration_minutes'],
       totalMarks: json['total_marks'],
       negativeMarks: (json['negative_mark'] ?? 0).toDouble(),

@@ -1,6 +1,17 @@
 import '../models/exam_list_model.dart';
 import '../models/upcomming_exam_list_model.dart';
 
+List<ExamListModel> mergeLiveExamLists(
+  List<ExamListModel> modelTests,
+  List<ExamListModel> subjective,
+) {
+  final byNumber = <int, ExamListModel>{};
+  for (final exam in [...modelTests, ...subjective]) {
+    byNumber[exam.examNumber] = exam;
+  }
+  return sortExamsDescending(byNumber.values.toList());
+}
+
 List<ExamListModel> sortExamsDescending(List<ExamListModel> exams) {
   final sorted = List<ExamListModel>.from(exams);
   sorted.sort((a, b) {

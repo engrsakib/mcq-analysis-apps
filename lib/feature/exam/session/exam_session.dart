@@ -1,15 +1,25 @@
 class ProctoringEventRecord {
   final String type;
   final String at;
+  final String? endedAt;
 
-  ProctoringEventRecord({required this.type, required this.at});
+  ProctoringEventRecord({
+    required this.type,
+    required this.at,
+    this.endedAt,
+  });
 
-  Map<String, dynamic> toJson() => {'type': type, 'at': at};
+  Map<String, dynamic> toJson() => {
+        'type': type,
+        'at': at,
+        if (endedAt != null) 'endedAt': endedAt,
+      };
 
   factory ProctoringEventRecord.fromJson(Map<String, dynamic> json) {
     return ProctoringEventRecord(
       type: json['type']?.toString() ?? '',
       at: json['at']?.toString() ?? '',
+      endedAt: json['endedAt']?.toString(),
     );
   }
 }

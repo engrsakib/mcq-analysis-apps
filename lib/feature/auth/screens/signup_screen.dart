@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../../core/const/string_const/image_path.dart';
+import '../../../core/universal_widgets/branding_logo.dart';
 import '../../../core/theme/SColor.dart';
 import '../../auth/controllers/signup_controller.dart';
 import '../../../core/theme/text_theme.dart';
@@ -39,21 +39,21 @@ class SignupScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // === Logo === //
-              Center(
-                  child: Image.asset(
-                      'assets/branding/full_logo.png',
-                      height: 200.r,
-                      width: 300.r,
-                      fit: BoxFit.contain,
-                      cacheHeight: 600,
-                      gaplessPlayback: true
-                  )
+              const Padding(
+                padding: EdgeInsets.only(top: 8, bottom: 8),
+                child: Center(
+                  child: BrandingLogo(size: BrandingLogoSize.authHero),
+                ),
               ),
 
               // === Login Form === //
               Text(
-                'SIGN UP',
-                style: STextTheme.headLine().copyWith(fontWeight: FontWeight.w500, color: SColor.textPrimary, fontSize: 24.sp),
+                'Register',
+                style: GoogleFonts.roboto(
+                  fontWeight: FontWeight.w500,
+                  color: SColor.textPrimary,
+                  fontSize: 24.sp,
+                ),
               ),
               SizedBox(height: 7.h),
               Text(
@@ -106,7 +106,7 @@ class SignupScreen extends StatelessWidget {
               Obx(
                   (){
                     return SFullBtn(
-                      text: controller.isLoading.value ? 'Signing Up...' : 'Sign Up',
+                      text: controller.isLoading.value ? 'Registering...' : 'Register',
                       onPressed: () {
                         if(!controller.isLoading.value){
                           controller.signUp(
@@ -138,7 +138,7 @@ class SignupScreen extends StatelessWidget {
                         Get.back();
                       },
                       child: Text(
-                        'Login',
+                        'Log In',
                         style: GoogleFonts.roboto(
                           color: SColor.textPrimary,
                           fontSize: 12.sp,

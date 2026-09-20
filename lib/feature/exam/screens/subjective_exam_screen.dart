@@ -6,7 +6,7 @@ import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_app_bar.dart';
 import '../../../core/utils/date_time_utils.dart';
-import '../../home/widgets/live_exam_section.dart';
+import '../../../core/utils/exam_number_format.dart';
 import '../../home/widgets/pulsing_live_badge.dart';
 import '../controllers/subjective_exams_controller.dart';
 import '../models/exam_list_model.dart';
@@ -138,13 +138,6 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
                   SizedBox(height: 12.h),
                   const SubjectiveSubjectFilter(),
                 ],
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 0),
-              child: const LiveExamSection(
-                variant: LiveExamSectionVariant.subjective,
-                showSeeAll: true,
               ),
             ),
             Padding(
@@ -294,7 +287,7 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
                       ),
                     ),
                     Text(
-                      'Exam ID: #${exam.examNumber}',
+                      'Exam ID: ${ExamNumberFormat.withHash(exam.examNumber)}',
                       style: TextStyle(
                         color: Colors.grey.shade600,
                         fontSize: 10.sp,
@@ -453,7 +446,7 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
 
   String _actionButtonText(ExamListModel exam) {
     if (exam.isPracticeMode && exam.isCompleted) {
-      return 'Practice Again';
+      return 'Practice';
     }
     if (exam.isCompleted) {
       return 'Completed';

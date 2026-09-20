@@ -1,5 +1,3 @@
-import 'dart:ui' show PointerDeviceKind;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import '../../../core/theme/SColor.dart';
@@ -79,11 +77,14 @@ class MathFormulaWidget extends StatelessWidget {
         for (final line in lines) ...[
           if (line.trim().isEmpty)
             const SizedBox(height: 8)
-          else if (MathContentUtils.isFormulaLine(line) ||
-              layout == MathContentLayout.formulaBlock)
+          else if (MathContentUtils.isFormulaLine(line))
             Padding(
               padding: formulaPadding,
-              child: _HybridMathRow(rawText: line.trim(), style: _baseStyle),
+              child: _HybridMathRow(
+                rawText: line.trim(),
+                style: _baseStyle,
+                textAlign: textAlign,
+              ),
             )
           else
             Padding(
@@ -117,19 +118,25 @@ class MathFormulaWidget extends StatelessWidget {
   Widget _buildHybridRow(String text) {
     return Padding(
       padding: formulaPadding,
-      child: _HybridMathRow(rawText: text, style: _baseStyle),
+      child: _HybridMathRow(
+        rawText: text,
+        style: _baseStyle,
+        textAlign: textAlign,
+      ),
     );
   }
 }
 
-/// Renders parsed chunks: [Math.tex] for math, [Text] + SolaimanLipi for Bengali.
+/// Inline math + Bengali using [Text.rich] so Indic shaping stays intact.
 class _HybridMathRow extends StatelessWidget {
   final String rawText;
   final TextStyle style;
+  final TextAlign textAlign;
 
   const _HybridMathRow({
     required this.rawText,
     required this.style,
+    this.textAlign = TextAlign.start,
   });
 
   @override
@@ -139,116 +146,91 @@ class _HybridMathRow extends StatelessWidget {
     if (segments.isEmpty) return const SizedBox.shrink();
 
     if (segments.length == 1 && !segments.first.isMath) {
-      return _horizontalText(
-        context,
-        segments.first.content,
-        MathContentUtils.resolveTextStyle(style, segments.first.content),
+      return MathContentUtils.buildProseText(
+        text: segments.first.content,
+        style: MathContentUtils.resolveTextStyle(style, segments.first.content),
+        textAlign: textAlign,
+        softWrap: true,
       );
     }
 
     if (segments.length == 1 && segments.first.isMath) {
-      return _horizontalMath(context, segments.first.content);
+      return _buildMathSegment(segments.first.content);
     }
 
-    return ScrollConfiguration(
-      behavior: ScrollConfiguration.of(context).copyWith(
-        scrollbars: true,
-        dragDevices: {
-          PointerDeviceKind.touch,
-          PointerDeviceKind.mouse,
-          PointerDeviceKind.trackpad,
-        },
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(
-          parent: AlwaysScrollableScrollPhysics(),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < segments.length; i++) ...[
-              if (i > 0) SizedBox(width: 6),
-              _buildSegment(context, segments[i]),
-            ],
+    return Text.rich(
+      TextSpan(
+        style: style,
+        children: [
+          for (final segment in segments) ...[
+            if (segment.isMath)
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: _buildMathSegment(segment.content),
+                ),
+              )
+            else
+              TextSpan(
+                text: segment.content,
+                style: MathContentUtils.resolveTextStyle(style, segment.content),
+              ),
           ],
-        ),
+        ],
       ),
-    );
-  }
-
-  Widget _buildSegment(BuildContext context, MathContentSegment segment) {
-    if (segment.isMath) {
-      return _buildMathSegment(segment.content);
-    }
-    return MathContentUtils.buildProseText(
-      text: segment.content,
-      style: style,
-      softWrap: false,
-      maxLines: 1,
+      textAlign: textAlign,
+      softWrap: true,
     );
   }
 
   Widget _buildMathSegment(String latex) {
+    if (latex.contains(r'\text{') ||
+        latex.contains(r'\textbf{') ||
+        latex.contains(r'\mathrm{')) {
+      final split = MathContentUtils.parseHybridContent(latex);
+      if (split.length > 1 || (split.isNotEmpty && !split.first.isMath)) {
+        return _HybridMathRow(
+          rawText: latex,
+          style: style,
+          textAlign: textAlign,
+        );
+      }
+    }
+
+    if (MathContentUtils.containsBanglaLetters(latex)) {
+      return MathContentUtils.buildProseText(
+        text: latex,
+        style: style,
+        softWrap: true,
+      );
+    }
+
     final prepared = MathContentUtils.prepareLatexForRender(latex);
+    if (prepared.isEmpty) return const SizedBox.shrink();
+
     final texStyle = MathContentUtils.mathTexStyle(style);
 
     return Math.tex(
       prepared,
       textStyle: texStyle,
       mathStyle: MathStyle.text,
-      onErrorFallback: (_) => Text(
-        prepared,
-        softWrap: false,
-        maxLines: 1,
-        style: texStyle,
-      ),
-    );
-  }
-
-  Widget _horizontalMath(BuildContext context, String latex) {
-    return ScrollConfiguration(
-      behavior: ScrollConfiguration.of(context).copyWith(
-        scrollbars: true,
-        dragDevices: {
-          PointerDeviceKind.touch,
-          PointerDeviceKind.mouse,
-          PointerDeviceKind.trackpad,
-        },
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(
-          parent: AlwaysScrollableScrollPhysics(),
-        ),
-        child: _buildMathSegment(latex),
-      ),
-    );
-  }
-
-  Widget _horizontalText(BuildContext context, String text, TextStyle textStyle) {
-    return ScrollConfiguration(
-      behavior: ScrollConfiguration.of(context).copyWith(
-        scrollbars: true,
-        dragDevices: {
-          PointerDeviceKind.touch,
-          PointerDeviceKind.mouse,
-          PointerDeviceKind.trackpad,
-        },
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(
-          parent: AlwaysScrollableScrollPhysics(),
-        ),
-        child: MathContentUtils.buildProseText(
-          text: text,
-          style: textStyle,
-          softWrap: false,
-          maxLines: 1,
-        ),
-      ),
+      onErrorFallback: (_) {
+        final fallback = MathContentUtils.parseHybridContent(latex);
+        if (fallback.length > 1 ||
+            (fallback.isNotEmpty && !fallback.first.isMath)) {
+          return _HybridMathRow(
+            rawText: latex,
+            style: style,
+            textAlign: textAlign,
+          );
+        }
+        return Text(
+          MathContentUtils.latexToPlainText(prepared),
+          softWrap: true,
+          style: texStyle,
+        );
+      },
     );
   }
 }

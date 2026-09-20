@@ -30,6 +30,7 @@ class ExamController extends GetxController {
   var isCheated = false.obs;
   var loadedFromOfflineCache = false.obs;
   var isLateAttempt = false.obs;
+  var isPracticePhase = false.obs;
 
   Map<int, dynamic> answers = {};
   RxList<UpcomingExamData> upcomingExams = <UpcomingExamData>[].obs;
@@ -39,8 +40,7 @@ class ExamController extends GetxController {
   Timer? timer;
   Timer? _persistDebounce;
   bool _submitInProgress = false;
-
-  DateTime? _inactiveSince;
+  String? _awayStartedAtIso;
 
   @override
   onInit() {
@@ -49,18 +49,24 @@ class ExamController extends GetxController {
     fetchLiveExams();
   }
 
-  Future<void> fetchExam(int examNumber) async {
+  void _resetBeforeLoad() {
+    timer?.cancel();
+    currentQuestionIndex.value = 0;
+    answers.clear();
+    exam = null;
+    session = null;
+    isCheated.value = false;
+    loadedFromOfflineCache.value = false;
+    isLateAttempt.value = false;
+    isPracticePhase.value = false;
+    _submitInProgress = false;
+    _awayStartedAtIso = null;
+  }
+
+  /// Loads exam JSON only — no session or countdown until [beginExamSession].
+  Future<bool> loadExamData(int examNumber) async {
     try {
-      timer?.cancel();
-      isLoading.value = true;
-      currentQuestionIndex.value = 0;
-      answers.clear();
-      exam = null;
-      session = null;
-      isCheated.value = false;
-      loadedFromOfflineCache.value = false;
-      isLateAttempt.value = false;
-      _submitInProgress = false;
+      _resetBeforeLoad();
 
       final online = await ExamNetworkUtils.hasNetwork();
 
@@ -72,31 +78,55 @@ class ExamController extends GetxController {
           final examJson = Map<String, dynamic>.from(responseData['data']);
           await ExamCacheStore.saveExamJson(examNumber, examJson);
           exam = ExamModel.fromJson(examJson);
-          if (!await _beginOrRestoreSession(exam!)) {
-            exam = null;
-            return;
-          }
-          startTimer();
-        } else {
-          Get.snackbar("Error", "Failed to load exam");
+          _syncExamPhase(DateTime.now().toUtc());
+          return true;
         }
-      } else {
-        await _loadExamFromCache(examNumber);
+        Get.snackbar('Error', 'Failed to load exam');
+        return false;
       }
+
+      return await _loadExamDataFromCache(examNumber);
     } on DioException {
-      await _loadExamFromCache(examNumber);
+      return await _loadExamDataFromCache(examNumber);
     } catch (e) {
-      print("Fetch exam error: $e");
-      final cached = await _loadExamFromCache(examNumber, silent: true);
-      if (!cached) {
-        Get.snackbar("Error", "Something went wrong");
-      }
-    } finally {
-      isLoading.value = false;
+      print('Load exam error: $e');
+      return await _loadExamDataFromCache(examNumber, silent: true);
     }
   }
 
-  Future<bool> _loadExamFromCache(int examNumber, {bool silent = false}) async {
+  Future<bool> beginExamSession() async {
+    final loaded = exam;
+    if (loaded == null) return false;
+    if (!await _beginOrRestoreSession(loaded)) {
+      exam = null;
+      session = null;
+      return false;
+    }
+    startTimer();
+    return true;
+  }
+
+  void cancelPreparedExam() {
+    timer?.cancel();
+    exam = null;
+    session = null;
+    answers.clear();
+    currentQuestionIndex.value = 0;
+    isCheated.value = false;
+    remainingSeconds.value = 0;
+    _awayStartedAtIso = null;
+  }
+
+  Future<void> fetchExam(int examNumber) async {
+    if (await loadExamData(examNumber)) {
+      await beginExamSession();
+    }
+  }
+
+  Future<bool> _loadExamDataFromCache(
+    int examNumber, {
+    bool silent = false,
+  }) async {
     final cached = ExamCacheStore.getExamJson(examNumber);
     if (cached == null) {
       if (!silent) {
@@ -110,47 +140,28 @@ class ExamController extends GetxController {
     }
     exam = ExamModel.fromJson(cached);
     loadedFromOfflineCache.value = true;
-    if (!await _beginOrRestoreSession(exam!)) {
-      exam = null;
-      return false;
-    }
-    startTimer();
+    _syncExamPhase(DateTime.now().toUtc());
     return true;
   }
 
-  /// Returns false only when no personal attempt time remains.
   Future<bool> _beginOrRestoreSession(ExamModel loadedExam) async {
     final now = DateTime.now().toUtc();
-    isLateAttempt.value = ExamSessionTiming.isLateAttempt(
-      now: now,
-      exam: loadedExam,
-    );
+    _syncExamPhase(now);
 
     final existing = ExamSessionStore.load(loadedExam.examNumber);
     if (existing != null) {
-      final remaining = ExamSessionTiming.effectiveRemainingSeconds(
-        now: now,
-        startedAt: existing.startedAtDate,
-        exam: loadedExam,
-      );
-      if (remaining > 0) {
-        session = existing;
-        isCheated.value = existing.isCheated;
-        answers.clear();
-        existing.answers.forEach((key, value) {
-          final index = int.tryParse(key);
-          if (index != null) {
-            answers[index] = value;
-          }
-        });
-        _syncRemainingFromSession();
-        isLateAttempt.value = ExamSessionTiming.isLateAttempt(
-          now: now,
-          exam: loadedExam,
-        );
-        return true;
-      }
-      await ExamSessionStore.clear(loadedExam.examNumber);
+      session = existing;
+      isCheated.value = existing.isCheated;
+      answers.clear();
+      existing.answers.forEach((key, value) {
+        final index = int.tryParse(key);
+        if (index != null) {
+          answers[index] = value;
+        }
+      });
+      _syncOfficialCountdown(now);
+      _hydrateOpenAwayFromSession();
+      return true;
     }
 
     final started = DateTime.now().toUtc();
@@ -172,44 +183,37 @@ class ExamController extends GetxController {
       ),
     );
 
-    _syncRemainingFromSession();
-    if (remainingSeconds.value <= 0) {
-      await ExamSessionStore.clear(loadedExam.examNumber);
-      session = null;
-      Get.snackbar(
-        'No time left',
-        'Your attempt time for this exam has expired.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-      return false;
-    }
-
+    _syncOfficialCountdown(now);
     return true;
   }
 
-  void _syncRemainingFromSession() {
-    if (exam == null || session == null) return;
-    remainingSeconds.value = ExamSessionTiming.effectiveRemainingSeconds(
-      now: DateTime.now().toUtc(),
-      startedAt: session!.startedAtDate,
+  void _syncExamPhase(DateTime now) {
+    if (exam == null) return;
+    isPracticePhase.value = ExamSessionTiming.isPracticePhase(
+      now: now,
       exam: exam!,
     );
+    isLateAttempt.value =
+        isPracticePhase.value ||
+        ExamSessionTiming.isLateAttempt(now: now, exam: exam!);
+  }
+
+  void _syncOfficialCountdown([DateTime? now]) {
+    if (exam == null) return;
+    final instant = (now ?? DateTime.now()).toUtc();
+    remainingSeconds.value = ExamSessionTiming.officialWindowRemainingSeconds(
+      now: instant,
+      exam: exam!,
+    );
+    _syncExamPhase(instant);
   }
 
   void startTimer() {
     timer?.cancel();
-    _syncRemainingFromSession();
-    if (remainingSeconds.value <= 0) {
-      return;
-    }
+    _syncOfficialCountdown();
 
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      final before = remainingSeconds.value;
-      _syncRemainingFromSession();
-      if (before > 0 && remainingSeconds.value <= 0) {
-        timer?.cancel();
-        submitExam(autoSubmit: true);
-      }
+      _syncOfficialCountdown();
     });
   }
 
@@ -231,37 +235,115 @@ class ExamController extends GetxController {
   }
 
   void onAppLifecycleState(String state) {
-    if (exam == null || session == null || isCheated.value) return;
-
-    if (state == 'inactive') {
-      _inactiveSince ??= DateTime.now();
-      return;
-    }
+    if (exam == null || session == null) return;
 
     if (state == 'paused' || state == 'hidden' || state == 'detached') {
-      _recordCheat('app_background');
+      _startAway('app_background');
       return;
     }
 
-    if (state == 'resumed' && _inactiveSince != null) {
-      final elapsed = DateTime.now().difference(_inactiveSince!);
-      _inactiveSince = null;
-      if (elapsed.inSeconds >= 2) {
-        _recordCheat('focus_lost');
-      }
+    if (state == 'resumed') {
+      _endAway();
     }
   }
 
-  void onNavigationViolation() {
-    _recordCheat('navigation');
+  void _hydrateOpenAwayFromSession() {
+    final events = session?.cheatEvents;
+    if (events == null || events.isEmpty) {
+      _awayStartedAtIso = null;
+      return;
+    }
+
+    final last = events.last;
+    if (last.endedAt == null && last.type == 'app_background') {
+      _awayStartedAtIso = last.at;
+      return;
+    }
+
+    _awayStartedAtIso = null;
+  }
+
+  void _startAway(String type) {
+    if (exam == null || session == null || _awayStartedAtIso != null) return;
+
+    if (!isCheated.value) {
+      isCheated.value = true;
+      session!.isCheated = true;
+    }
+
+    final at = ExamProctoringService.isoNow();
+    _awayStartedAtIso = at;
+    session!.cheatEvents.add(ProctoringEventRecord(type: type, at: at));
+    _persistSessionNow();
+
+    ExamProctoringService.sendEvent(
+      examNumber: exam!.examNumber,
+      eventType: type,
+      occurredAt: at,
+    );
+
+    update();
+  }
+
+  void _endAway({String? endedAt}) {
+    final started = _awayStartedAtIso;
+    if (started == null || exam == null || session == null) return;
+
+    final ended = endedAt ?? ExamProctoringService.isoNow();
+    _awayStartedAtIso = null;
+
+    final events = session!.cheatEvents;
+    for (var i = events.length - 1; i >= 0; i--) {
+      if (events[i].at == started && events[i].endedAt == null) {
+        events[i] = ProctoringEventRecord(
+          type: events[i].type,
+          at: events[i].at,
+          endedAt: ended,
+        );
+        break;
+      }
+    }
+    _persistSessionNow();
+
+    ExamProctoringService.sendEvent(
+      examNumber: exam!.examNumber,
+      eventType: 'app_background',
+      occurredAt: started,
+      endedAt: ended,
+    );
+  }
+
+  /// Records a proctoring violation but keeps the student on the exam screen.
+  void markProctoringViolation(String type) {
+    _recordCheat(type);
+  }
+
+  Future<void> leaveExamAsCheated() async {
+    if (!isCheated.value) {
+      _recordCheat('navigation');
+    }
+    timer?.cancel();
+    Get.back();
+  }
+
+  void leaveExamWithoutCheat() {
+    timer?.cancel();
+    Get.back();
   }
 
   void _recordCheat(String type) {
-    if (isCheated.value || exam == null || session == null) return;
+    if (exam == null || session == null) return;
+    if (type == 'app_background') {
+      _startAway(type);
+      return;
+    }
 
-    isCheated.value = true;
+    if (!isCheated.value) {
+      isCheated.value = true;
+      session!.isCheated = true;
+    }
+
     final at = ExamProctoringService.isoNow();
-    session!.isCheated = true;
     session!.cheatEvents.add(ProctoringEventRecord(type: type, at: at));
     _persistSessionNow();
 
@@ -275,14 +357,12 @@ class ExamController extends GetxController {
   }
 
   void selectMcq(int index, String option) {
-    if (isCheated.value) return;
     answers[index] = normalizeMcqText(option);
     _schedulePersistSession();
     update();
   }
 
   void writeAnswer(int index, String text) {
-    if (isCheated.value) return;
     answers[index] = normalizeMcqText(text);
     _schedulePersistSession();
     update();
@@ -327,6 +407,8 @@ class ExamController extends GetxController {
 
     timer?.cancel();
 
+    _endAway();
+
     final result = ExamScoreCalculator.calculate(
       questions: exam!.questions,
       answers: answers,
@@ -352,7 +434,7 @@ class ExamController extends GetxController {
       "wrongAnswers": result.wrongAnswers,
       "unanswered": result.unanswered,
       "is_cheated": isCheated.value,
-      "is_on_time": onTime && !isLateAttempt.value,
+      "is_on_time": onTime && !isLateAttempt.value && !isPracticePhase.value,
       "clientSubmittedAt": submitAt.toIso8601String(),
       "sessionStartedAt": session!.startedAt,
       "proctoringEvents": session!.proctoringPayload(),
@@ -375,28 +457,61 @@ class ExamController extends GetxController {
       'submitted_offline': false,
     };
 
+    var navigatedToResult = false;
     try {
-      isLoading.value = true;
       final response = await ApiClient.post('results/', body: payload);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         await ExamSessionStore.clear(exam!.examNumber);
+        navigatedToResult = true;
         Get.off(() => ExamResultScreen(), arguments: resultArgs);
-      } else {
-        _submitInProgress = false;
+        return;
+      }
+
+      Get.snackbar(
+        'Error',
+        'Failed to submit exam (${response.statusCode})',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } on DioException catch (e) {
+      if (await ExamNetworkUtils.hasNetwork()) {
         Get.snackbar(
-          "Error",
-          "Failed to submit exam (${response.statusCode})",
+          'Error',
+          e.message ?? 'Could not submit exam. Please try again.',
           snackPosition: SnackPosition.BOTTOM,
         );
+      } else {
+        navigatedToResult = true;
+        await _enqueueOfflineSubmit(payload, submitAt, resultArgs);
       }
-    } on DioException {
-      await _enqueueOfflineSubmit(payload, submitAt, resultArgs);
     } catch (e) {
+      final message = e.toString();
       print('[ExamController] Submit exam error: $e');
-      await _enqueueOfflineSubmit(payload, submitAt, resultArgs);
+
+      final alreadySubmitted = message.contains('409') &&
+          message.toLowerCase().contains('already submitted');
+      if (alreadySubmitted) {
+        await ExamSessionStore.clear(exam!.examNumber);
+        navigatedToResult = true;
+        Get.off(() => ExamResultScreen(), arguments: resultArgs);
+        return;
+      }
+
+      if (await ExamNetworkUtils.hasNetwork()) {
+        Get.snackbar(
+          'Error',
+          'Could not submit exam. Check your connection and try again.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      } else {
+        navigatedToResult = true;
+        await _enqueueOfflineSubmit(payload, submitAt, resultArgs);
+      }
     } finally {
-      isLoading.value = false;
+      if (!navigatedToResult) {
+        _submitInProgress = false;
+        startTimer();
+      }
     }
   }
 

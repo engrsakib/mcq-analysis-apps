@@ -70,4 +70,28 @@ class ExamSessionTiming {
   }) {
     return !isWithinOfficialWindow(now.toUtc(), exam);
   }
+
+  /// Countdown shown in the app bar: tied to exam start/end, not when the user joined.
+  static int officialWindowRemainingSeconds({
+    required DateTime now,
+    required ExamModel exam,
+  }) {
+    final start = exam.examDateTime.toUtc();
+    final end = windowEndAt(exam);
+    final nowUtc = now.toUtc();
+
+    if (nowUtc.isBefore(start)) {
+      return exam.durationMinutes * 60;
+    }
+
+    final seconds = end.difference(nowUtc).inSeconds;
+    return seconds < 0 ? 0 : seconds;
+  }
+
+  static bool isPracticePhase({
+    required DateTime now,
+    required ExamModel exam,
+  }) {
+    return now.toUtc().isAfter(windowEndAt(exam));
+  }
 }

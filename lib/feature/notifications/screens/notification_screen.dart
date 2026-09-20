@@ -8,11 +8,25 @@ import '../../../core/universal_widgets/s_app_bar.dart';
 import '../controllers/notification_list_controller.dart';
 import '../models/notification_model.dart';
 
-class NotificationScreen extends StatelessWidget {
+class NotificationScreen extends StatefulWidget {
   NotificationScreen({super.key});
 
-  final NotificationListController controller =
-      Get.put(NotificationListController());
+  @override
+  State<NotificationScreen> createState() => _NotificationScreenState();
+}
+
+class _NotificationScreenState extends State<NotificationScreen> {
+  late final NotificationListController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    if (Get.isRegistered<NotificationListController>()) {
+      Get.delete<NotificationListController>(force: true);
+    }
+    controller = Get.put(NotificationListController());
+    controller.fetchNotifications();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +52,7 @@ class NotificationScreen extends StatelessWidget {
       color: SColor.primary,
       onRefresh: () => controller.fetchNotifications(),
       child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 32),
         itemCount: groups.length,
         itemBuilder: (context, index) {
@@ -206,7 +221,12 @@ class NotificationScreen extends StatelessWidget {
       case 'exam':
         return Icons.quiz_rounded;
       case 'video':
+      case 'youtube':
         return Icons.ondemand_video_rounded;
+      case 'announcement':
+        return Icons.campaign_rounded;
+      case 'result':
+        return Icons.emoji_events_rounded;
       default:
         return Icons.notifications_rounded;
     }
@@ -221,7 +241,12 @@ class NotificationScreen extends StatelessWidget {
       case 'exam':
         return const Color(0xFFF59E0B); // amber
       case 'video':
+      case 'youtube':
         return const Color(0xFFEF4444); // red
+      case 'announcement':
+        return const Color(0xFF8B5CF6);
+      case 'result':
+        return const Color(0xFFF97316);
       default:
         return SColor.primary ?? const Color(0xFF6366F1);
     }
@@ -236,9 +261,14 @@ class NotificationScreen extends StatelessWidget {
       case 'exam':
         return 'Exam';
       case 'video':
+      case 'youtube':
         return 'Video';
+      case 'announcement':
+        return 'Announcement';
+      case 'result':
+        return 'Result';
       default:
-        return module;
+        return module.replaceAll('-', ' ');
     }
   }
 

@@ -1,8 +1,8 @@
 name: mcqanalysis
 description: "ExamHub is a comprehensive exam preparation mobile application designed specifically for Bangladeshi students preparing for BCS (Bangladesh Civil Service) preliminary exams and other competitive examinations. The app provides a complete learning ecosystem with practice exams, video tutorials, study guidance, and performance tracking."
-publish_to: 'none'
+publish_to: "none"
 
-version: 2.2.1+16
+version: 3.0.0+1
 
 environment:
   sdk: ^3.8.1
@@ -40,7 +40,8 @@ dependencies:
 
   ## === Image Handling === ##
   image_picker: ^1.2.1
-  flutter_image_compress: ^2.4.0
+  flutter_image_compress:
+    ^2.4.0
 
     ## === Firebase === ##
   firebase_core: ^4.7.0
@@ -79,17 +80,16 @@ flutter_icons:
   adaptive_icon_background: "#ffffff"
 
 flutter:
-
   uses-material-design: true
 
   assets:
-     - assets/branding/
-     - assets/banner/
-     - assets/images/
-     - assets/icons/
-     - assets/icons/book.svg
-     - assets/icons/exam.svg
-     - assets/fonts/SolaimanLipi.ttf
+    - assets/branding/
+    - assets/banner/
+    - assets/images/
+    - assets/icons/
+    - assets/icons/book.svg
+    - assets/icons/exam.svg
+    - assets/fonts/SolaimanLipi.ttf
 
   fonts:
     - family: LemonMilk

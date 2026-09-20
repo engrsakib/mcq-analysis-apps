@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -10,6 +9,7 @@ import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/app_svg_icon.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
+import '../../../core/utils/app_version_loader.dart';
 import '../../../routing/route_name.dart';
 import '../../announcements/screens/announcement_archive_screen.dart';
 import '../../exam/screens/subjective_exam_screen.dart';
@@ -182,10 +182,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     MoreSectionCard(
                       children: [
                         MoreMenuItem(
-                          icon: Image.network(
+                          icon: _smallNetworkIcon(
                             'https://upload.wikimedia.org/wikipedia/commons/0/05/Facebook_Logo_%282019%29.png',
-                            width: 22,
-                            height: 22,
+                            fallback: const Icon(
+                              Icons.facebook_rounded,
+                              size: 22,
+                              color: Color(0xFF1877F2),
+                            ),
                           ),
                           title: 'Gazi Mizanur Rahman',
                           subtitle: 'Join our Facebook group',
@@ -196,10 +199,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ),
                         MoreMenuItem(
-                          icon: Image.network(
+                          icon: _smallNetworkIcon(
                             'https://upload.wikimedia.org/wikipedia/commons/e/ef/Youtube_logo.png',
-                            width: 22,
-                            height: 22,
+                            fallback: const Icon(
+                              Icons.play_circle_fill_rounded,
+                              size: 22,
+                              color: Color(0xFFFF0000),
+                            ),
                           ),
                           title: 'BCS Preliminary Analysis',
                           subtitle: 'Watch on YouTube',
@@ -314,14 +320,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _shareApp() async {
-    final packageInfo = await PackageInfo.fromPlatform();
+    final packageInfo = await AppVersionLoader.loadPackageInfo();
     final appLink =
         'https://play.google.com/store/apps/details?id=${packageInfo.packageName}';
     Share.share('Check out this amazing MCQ Analysis app: $appLink');
   }
 
+  static Widget _smallNetworkIcon(String url, {required Widget fallback}) {
+    return SizedBox(
+      width: 22,
+      height: 22,
+      child: Image.network(
+        url,
+        width: 22,
+        height: 22,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => fallback,
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) return child;
+          return const SizedBox(
+            width: 22,
+            height: 22,
+            child: Center(
+              child: SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(strokeWidth: 1.5),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _rateApp() async {
-    final packageInfo = await PackageInfo.fromPlatform();
+    final packageInfo = await AppVersionLoader.loadPackageInfo();
     final uri = Uri.parse(
       'https://play.google.com/store/apps/details?id=${packageInfo.packageName}',
     );
@@ -404,7 +438,9 @@ class _ProfileHeader extends StatelessWidget {
       );
     }
 
-    if (imageUrl.isNotEmpty) {
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+
+    if (_isLoadableProfileImageUrl(imageUrl)) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: Image.network(
@@ -412,12 +448,39 @@ class _ProfileHeader extends StatelessWidget {
           width: 56,
           height: 56,
           fit: BoxFit.cover,
+          filterQuality: FilterQuality.medium,
+          errorBuilder: (_, __, ___) => _avatarFallback(initial),
+          loadingBuilder: (context, child, progress) {
+            if (progress == null) return child;
+            return Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: SColor.cardAccent,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              alignment: Alignment.center,
+              child: const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            );
+          },
         ),
       );
     }
 
-    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
     return _avatarFallback(initial);
+  }
+
+  static bool _isLoadableProfileImageUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return false;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return false;
+    return (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty;
   }
 
   Widget _avatarFallback(String initial) {
@@ -441,39 +504,75 @@ class _ProfileHeader extends StatelessWidget {
   }
 
   Widget _buildInfo() {
-    if (isLoading) {
-      return Text(
-        'Loading profile...',
-        style: STextTheme.subHeadLine().copyWith(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          color: SColor.textPrimary,
-        ),
-      );
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: STextTheme.subHeadLine().copyWith(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: SColor.textPrimary,
+        if (isLoading)
+          Text(
+            'Loading profile...',
+            style: STextTheme.subHeadLine().copyWith(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: SColor.textPrimary,
+            ),
+          )
+        else ...[
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: STextTheme.subHeadLine().copyWith(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: SColor.textPrimary,
+            ),
           ),
-        ),
+          const SizedBox(height: 4),
+          Text(
+            'View profile & account',
+            style: STextTheme.subHeadLine().copyWith(
+              fontSize: 13,
+              color: SColor.textSecondary,
+            ),
+          ),
+        ],
         const SizedBox(height: 4),
-        Text(
-          'View profile & account',
-          style: STextTheme.subHeadLine().copyWith(
-            fontSize: 13,
-            color: SColor.textSecondary,
-          ),
-        ),
+        const _ProfileAppVersionLabel(),
       ],
+    );
+  }
+}
+
+class _ProfileAppVersionLabel extends StatefulWidget {
+  const _ProfileAppVersionLabel();
+
+  @override
+  State<_ProfileAppVersionLabel> createState() =>
+      _ProfileAppVersionLabelState();
+}
+
+class _ProfileAppVersionLabelState extends State<_ProfileAppVersionLabel> {
+  late final Future<String> _versionFuture = AppVersionLoader.displayLabel();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String>(
+      future: _versionFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SizedBox(height: 14);
+        }
+        if (!snapshot.hasData || snapshot.data!.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        return Text(
+          snapshot.data!,
+          style: STextTheme.subHeadLine().copyWith(
+            fontSize: 12,
+            color: SColor.textSecondary.withValues(alpha: 0.75),
+          ),
+        );
+      },
     );
   }
 }

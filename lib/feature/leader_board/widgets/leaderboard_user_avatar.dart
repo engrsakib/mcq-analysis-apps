@@ -17,10 +17,18 @@ class LeaderboardUserAvatar extends StatelessWidget {
   });
 
   String? get _imageUrl {
-    final image = user['image'] ?? user['student_image'] ?? user['profile_image'];
+    final image =
+        user['image'] ?? user['student_image'] ?? user['profile_image'];
     if (image == null) return null;
     final url = image.toString().trim();
-    return url.isNotEmpty ? url : null;
+    if (url.isEmpty) return null;
+    final uri = Uri.tryParse(url);
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty) {
+      return null;
+    }
+    return url;
   }
 
   String get _initial {
@@ -28,9 +36,25 @@ class LeaderboardUserAvatar extends StatelessWidget {
     return name.isNotEmpty ? name[0].toUpperCase() : '?';
   }
 
+  Widget _initialAvatar() {
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: SColor.primary.withOpacity(0.12),
+      child: Text(
+        _initial,
+        style: TextStyle(
+          color: SColor.primary,
+          fontWeight: FontWeight.w700,
+          fontSize: radius * 0.65,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final imageUrl = _imageUrl;
+    final size = radius * 2;
 
     return Container(
       decoration: BoxDecoration(
@@ -47,21 +71,33 @@ class LeaderboardUserAvatar extends StatelessWidget {
           ),
         ],
       ),
-      child: CircleAvatar(
-        radius: radius,
-        backgroundColor: SColor.primary.withOpacity(0.12),
-        backgroundImage:
-            imageUrl != null ? NetworkImage(imageUrl) : null,
-        child: imageUrl == null
-            ? Text(
-                _initial,
-                style: TextStyle(
-                  color: SColor.primary,
-                  fontWeight: FontWeight.w700,
-                  fontSize: radius * 0.65,
-                ),
+      child: ClipOval(
+        child: imageUrl != null
+            ? Image.network(
+                imageUrl,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _initialAvatar(),
+                loadingBuilder: (context, child, progress) {
+                  if (progress == null) return child;
+                  return SizedBox(
+                    width: size,
+                    height: size,
+                    child: Center(
+                      child: SizedBox(
+                        width: radius * 0.5,
+                        height: radius * 0.5,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: SColor.primary,
+                        ),
+                      ),
+                    ),
+                  );
+                },
               )
-            : null,
+            : _initialAvatar(),
       ),
     );
   }

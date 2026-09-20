@@ -7,6 +7,7 @@ import '../../auth/widgets/s_text_field.dart';
 import '../../exam/controllers/exams_controller.dart';
 import '../../initial/controllers/initial_controller.dart';
 import '../coltrollers/leaderboard_controller.dart';
+import '../widgets/leaderboard_exam_picker.dart';
 import '../widgets/leaderboard_podium.dart';
 import '../widgets/leaderboard_rank_card.dart';
 
@@ -63,7 +64,7 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
     Map<String, dynamic> user,
     LeaderBoardController controller,
   ) {
-    final current = controller.currentUser;
+    final current = controller.currentUser.value;
     if (current == null) return false;
     return user['student_phone'] == current['student_phone'];
   }
@@ -72,7 +73,7 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
     List<Map<String, dynamic>> list,
     LeaderBoardController controller,
   ) {
-    final currentPhone = controller.currentUser?['student_phone'];
+    final currentPhone = controller.currentUser.value?['student_phone'];
     return list.where((user) {
       if (_parseRank(user['rank']) <= 3) return false;
       if (currentPhone != null && user['student_phone'] == currentPhone) {
@@ -94,24 +95,45 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
           _buildFilters(controller, examsController),
           Expanded(
             child: Obx(() {
-              if (controller.isLoading.value) {
+              if (controller.isLoading.value &&
+                  controller.leaderboardList.isEmpty &&
+                  controller.currentUser.value == null) {
                 return Center(
-                  child: CircularProgressIndicator(color: SColor.primary),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      CircularProgressIndicator(color: SColor.primary),
+                      SizedBox(height: 16.h),
+                      Text(
+                        'Loading rankings…',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          color: SColor.textSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
                 );
               }
 
               if (controller.leaderboardList.isEmpty &&
-                  controller.currentUser == null) {
-                return _buildEmptyState();
+                  controller.currentUser.value == null &&
+                  !controller.showNoPersonalResultHint) {
+                return _buildEmptyState(
+                  message: controller.loadMessage.value,
+                );
               }
 
               final list = controller.leaderboardList;
               final currentPhone =
-                  controller.currentUser?['student_phone']?.toString();
+                  controller.currentUser.value?['student_phone']?.toString();
               final hasPodiumUsers =
                   list.any((u) => _parseRank(u['rank']) <= 3);
               final remaining = _remainingUsers(list, controller);
-              final showCurrentUserSection = controller.currentUser != null;
+              final showCurrentUserSection =
+                  controller.currentUser.value != null;
+              final showNoResultHint = controller.showNoPersonalResultHint;
 
               return RefreshIndicator(
                 color: SColor.primary,
@@ -144,9 +166,29 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
                               ),
                               SizedBox(height: 8.h),
                               LeaderboardRankCard(
-                                user: controller.currentUser!,
+                                user: controller.currentUser.value!,
                                 isCurrentUser: true,
                               ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (showNoResultHint)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Your Position',
+                                style: STextTheme.headLine().copyWith(
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              SizedBox(height: 8.h),
+                              _buildNoPersonalResultCard(),
                             ],
                           ),
                         ),
@@ -182,7 +224,8 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
                       ),
                     if (!hasPodiumUsers &&
                         remaining.isEmpty &&
-                        !showCurrentUserSection)
+                        !showCurrentUserSection &&
+                        !showNoResultHint)
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: _buildEmptyState(),
@@ -278,23 +321,34 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
     LeaderBoardController controller,
     ExamsController examsController,
   ) {
-    return Container(
-      margin: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 8.h),
+    return Transform.translate(
+      offset: Offset(0, -18.h),
+      child: Container(
+      margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 12.r,
-            offset: Offset(0, 4.h),
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 16.r,
+            offset: Offset(0, 6.h),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            'Find exam',
+            style: STextTheme.subHeadLine().copyWith(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w600,
+              color: SColor.textSecondary,
+            ),
+          ),
+          SizedBox(height: 10.h),
           STextField(
             labelText: 'Search Exam',
             hintText: 'Enter exam name',
@@ -302,57 +356,50 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
             onChanged: examsController.searchExams,
           ),
           SizedBox(height: 14.h),
-          Obx(() {
-            return DropdownButtonFormField<int>(
-              value: examsController.examList.any(
-                (e) => e.examNumber == controller.selectedExamNumber.value,
-              )
-                  ? controller.selectedExamNumber.value
-                  : null,
-              hint: Text(
-                'Select Exam',
-                style: TextStyle(fontSize: 14.sp, color: SColor.textSecondary),
+          LeaderboardExamPicker(
+            searchController: _searchController,
+            onSearchChanged: examsController.searchExams,
+          ),
+        ],
+      ),
+      ),
+    );
+  }
+
+  Widget _buildNoPersonalResultCard() {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+      decoration: BoxDecoration(
+        color: SColor.primary.withOpacity(0.06),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: SColor.primary.withOpacity(0.25)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.person_outline_rounded, color: SColor.primary, size: 28.r),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Text(
+              'You have not submitted this exam yet, so there is no rank for you on this leaderboard.',
+              style: TextStyle(
+                fontSize: 13.sp,
+                height: 1.35,
+                color: SColor.textPrimary,
+                fontWeight: FontWeight.w500,
               ),
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: SColor.surface,
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12.r),
-                  borderSide: BorderSide(color: SColor.borderColor),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12.r),
-                  borderSide: BorderSide(color: SColor.borderColor),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12.r),
-                  borderSide:
-                      const BorderSide(color: SColor.primary, width: 1.5),
-                ),
-              ),
-              items: examsController.examList.map((exam) {
-                return DropdownMenuItem(
-                  value: exam.examNumber,
-                  child: Text(
-                    exam.examName,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14.sp),
-                  ),
-                );
-              }).toList(),
-              onChanged: (val) {
-                if (val != null) controller.updateSelectedExam(val);
-              },
-            );
-          }),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState({String? message}) {
+    final subtitle = message?.trim().isNotEmpty == true
+        ? message!.trim()
+        : 'Select an exam or check back after results are published.';
+
     return Center(
       child: Padding(
         padding: EdgeInsets.all(32.r),
@@ -372,7 +419,7 @@ class _LeaderBoardScreenState extends State<LeaderBoardScreen> {
             ),
             SizedBox(height: 8.h),
             Text(
-              'Select an exam or check back after results are published.',
+              subtitle,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13.sp,

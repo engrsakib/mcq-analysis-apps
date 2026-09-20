@@ -20,16 +20,23 @@ class NotificationModel {
   });
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) {
+    final timeRaw = json['time']?.toString();
+    final createdRaw = json['createdAt']?.toString();
+
+    final parsedTime = timeRaw != null ? DateTime.tryParse(timeRaw) : null;
+    final parsedCreated =
+        createdRaw != null ? DateTime.tryParse(createdRaw) : null;
+    final fallback = parsedCreated ?? parsedTime ?? DateTime.now();
+
     return NotificationModel(
-      id: json['_id'] as String,
-      title: json['title'] as String,
-      description: json['description'] as String,
-      module: json['module'] as String,
-      userId: json['userId'] as String,
-      time: DateTime.parse(json['time'] as String),
-      isRead: json['isRead'] as bool,
-      createdAt: DateTime.parse(json['createdAt'] as String),
+      id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      module: json['module']?.toString() ?? 'general',
+      userId: json['userId']?.toString() ?? '',
+      time: parsedTime ?? fallback,
+      isRead: json['isRead'] == true,
+      createdAt: parsedCreated ?? fallback,
     );
   }
-
 }

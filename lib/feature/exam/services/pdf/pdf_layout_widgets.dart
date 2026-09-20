@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../../../core/utils/exam_number_format.dart';
 import '../../models/question_model.dart';
 import '../../utils/exam_score_calculator.dart';
 import '../../utils/mcq_answer_utils.dart';
@@ -196,7 +197,7 @@ class PdfLayoutWidgets {
                 'Exam No.',
                 PdfRichTextBuilder.build(
                   fonts: fonts,
-                  content: '${data.exam.examNumber}',
+                  content: ExamNumberFormat.format(data.exam.examNumber),
                   fontSize: bodyFontSize,
                   color: PdfColors.white,
                 ),

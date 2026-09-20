@@ -6,6 +6,7 @@ import '../../models/question_model.dart';
 import '../../utils/exam_score_calculator.dart';
 import '../../utils/mcq_answer_utils.dart';
 import 'pdf_network_image.dart';
+import '../../../../core/utils/exam_number_format.dart';
 import 'exam_result_pdf_data.dart';
 import 'pdf_content_renderer.dart';
 import 'pdf_font_registry.dart';
@@ -148,7 +149,8 @@ class PdfTwoColumnLayout {
             pw.SizedBox(height: 2),
             PdfRichTextBuilder.build(
               fonts: fonts,
-              content: 'Exam No: ${data.exam.examNumber}  |  Generated: $generatedAt',
+              content:
+                  'Exam No: ${ExamNumberFormat.format(data.exam.examNumber)}  |  Generated: $generatedAt',
               fontSize: 7.5,
               color: PdfColors.grey600,
             ),

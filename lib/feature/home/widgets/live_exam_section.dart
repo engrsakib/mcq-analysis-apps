@@ -5,62 +5,52 @@ import 'package:get/get.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/utils/exam_time_utils.dart';
+import '../../../core/utils/exam_number_format.dart';
 import '../../exam/controllers/exam_controller.dart';
 import '../../exam/controllers/subjective_exams_controller.dart';
 import '../../exam/models/exam_list_model.dart';
 import '../../exam/screens/exam_screen.dart';
-import '../../exam/screens/subjective_exam_screen.dart';
 import '../../exam/utils/exam_navigation_helper.dart';
+import '../../exam/utils/exam_sort_utils.dart';
 import 'home_section_widgets.dart';
 import 'pulsing_live_badge.dart';
-
-enum LiveExamSectionVariant { modelTest, subjective }
 
 class LiveExamSection extends StatelessWidget {
   final bool showSeeAll;
   final VoidCallback? onSeeAll;
-  final LiveExamSectionVariant variant;
 
   const LiveExamSection({
     super.key,
     this.showSeeAll = false,
     this.onSeeAll,
-    this.variant = LiveExamSectionVariant.modelTest,
   });
-
-  bool get _isSubjective => variant == LiveExamSectionVariant.subjective;
-
-  String get _title =>
-      _isSubjective ? 'Live Subjective Exams' : 'Live Exams';
-
-  String get _emptyMessage => _isSubjective
-      ? 'No live subjective exam is currently available.'
-      : 'No live exam is currently available.';
-
-  VoidCallback? get _defaultSeeAll => _isSubjective
-      ? () => Get.to(() => const SubjectiveExamScreen(liveExamsOnly: true))
-      : () => Get.to(() => const ExamScreen(liveExamsOnly: true));
 
   @override
   Widget build(BuildContext context) {
-    if (_isSubjective) {
-      final controller = Get.find<SubjectiveExamsController>();
-      return Obx(() => _buildContent(
-            isLoading: controller.isLiveLoading.value,
-            exams: controller.liveExams,
-          ));
-    }
+    final examController = Get.find<ExamController>();
+    final subjectiveController = Get.find<SubjectiveExamsController>();
 
-    final controller = Get.find<ExamController>();
-    return Obx(() => _buildContent(
-          isLoading: controller.isLiveLoading.value,
-          exams: controller.liveExams,
-        ));
+    return Obx(() {
+      final isLoading = examController.isLiveLoading.value ||
+          subjectiveController.isLiveLoading.value;
+      final exams = mergeLiveExamLists(
+        examController.liveExams,
+        subjectiveController.liveExams,
+      );
+
+      return _buildContent(
+        isLoading: isLoading,
+        exams: exams,
+        onSeeAll: onSeeAll ??
+            () => Get.to(() => const ExamScreen(liveExamsOnly: true)),
+      );
+    });
   }
 
   Widget _buildContent({
     required bool isLoading,
     required List<ExamListModel> exams,
+    required VoidCallback onSeeAll,
   }) {
     if (isLoading) {
       return SizedBox(
@@ -74,10 +64,12 @@ class LiveExamSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           HomeSectionHeader(
-            title: _title,
-            onSeeAll: showSeeAll ? (onSeeAll ?? _defaultSeeAll) : null,
+            title: 'Live Exams',
+            onSeeAll: showSeeAll ? onSeeAll : null,
           ),
-          HomeEmptyHint(message: _emptyMessage),
+          const HomeEmptyHint(
+            message: 'No live exam is currently available.',
+          ),
         ],
       );
     }
@@ -86,8 +78,8 @@ class LiveExamSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         HomeSectionHeader(
-          title: _title,
-          onSeeAll: showSeeAll ? (onSeeAll ?? _defaultSeeAll) : null,
+          title: 'Live Exams',
+          onSeeAll: showSeeAll ? onSeeAll : null,
         ),
         SizedBox(
           height: 168.h,
@@ -130,7 +122,7 @@ class LiveExamCard extends StatelessWidget {
             children: [
               const PulsingLiveBadge(),
               Text(
-                '#${exam.examNumber}',
+                ExamNumberFormat.withHash(exam.examNumber),
                 style: TextStyle(
                   color: SColor.textSecondary,
                   fontSize: 11.sp,

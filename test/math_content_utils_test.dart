@@ -30,6 +30,44 @@ void main() {
       expect(segments.any((s) => !s.isMath && s.content.contains('মোট')), isTrue);
     });
 
+    test('renders sqrt with Bengali digits as math', () {
+      const option = r'\sqrt{২}';
+      final segments = MathContentUtils.parseHybridContent(option);
+      expect(segments.length, 1);
+      expect(segments.first.isMath, isTrue);
+      expect(
+        MathContentUtils.prepareLatexForRender(segments.first.content),
+        r'\sqrt{2}',
+      );
+    });
+
+    test('converts unicode nth-root with Bengali digits', () {
+      const option = '√[৩]{৮}';
+      final segments = MathContentUtils.parseHybridContent(option);
+      expect(segments.length, 1);
+      expect(segments.first.isMath, isTrue);
+      expect(
+        MathContentUtils.prepareLatexForRender(segments.first.content),
+        r'\sqrt[3]{8}',
+      );
+    });
+
+    test('splits trig LaTeX before Bengali \\text{}', () {
+      const line = r'\sin75^{\circ}\text{ এর সঠিক মান কোনটি?}';
+      final segments = MathContentUtils.parseHybridContent(line);
+      expect(segments.length, greaterThan(1));
+      expect(segments.first.isMath, isTrue);
+      expect(segments.first.content, contains(r'\sin'));
+      expect(
+        segments.any((s) => !s.isMath && s.content.contains('সঠিক')),
+        isTrue,
+      );
+      expect(
+        MathContentUtils.prepareLatexForRender(segments.first.content),
+        contains(r'\sin 75'),
+      );
+    });
+
     test('shouldUseMathTex for LaTeX commands', () {
       expect(MathContentUtils.shouldUseMathTex(r'\frac{1}{2}'), isTrue);
       expect(MathContentUtils.shouldUseMathTex('x^2 + y_1'), isTrue);
@@ -79,6 +117,25 @@ void main() {
       final parts = MathContentUtils.splitPreservingFillInBlanks(line);
       expect(parts, contains('___'));
       expect(parts.join(), line);
+    });
+
+    test('normalizes spaced Bengali letters into one segment', () {
+      const broken = r'\frac{a}{b}+\frac{b}{a}=1 হ ল ে, a^3+b^3 এর মান কত?';
+      final segments = MathContentUtils.parseHybridContent(broken);
+      final text = segments.where((s) => !s.isMath).map((s) => s.content).join();
+      expect(text, contains('হলে'));
+      expect(text, isNot(contains('হ ল')));
+    });
+
+    test('joins Bengali prose around inline math without extra spaces', () {
+      final segments = MathContentUtils.parseHybridContent(
+        r'\frac{a}{b}+\frac{b}{a}=1 হলে, $a^3+b^3$ এর মান কত?',
+      );
+      final joinedText =
+          segments.where((s) => !s.isMath).map((s) => s.content).join('|');
+      expect(joinedText, contains('হলে'));
+      expect(joinedText, contains('এর মান'));
+      expect(segments.any((s) => s.isMath), isTrue);
     });
 
     test('latexToPlainText converts common math to readable unicode', () {

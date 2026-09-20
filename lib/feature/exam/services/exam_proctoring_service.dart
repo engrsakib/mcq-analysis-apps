@@ -9,6 +9,7 @@ class ExamProctoringService {
     required int examNumber,
     required String eventType,
     required String occurredAt,
+    String? endedAt,
   }) async {
     try {
       await ApiClient.post(
@@ -17,6 +18,7 @@ class ExamProctoringService {
           'exam_number': examNumber,
           'eventType': eventType,
           'occurredAt': occurredAt,
+          if (endedAt != null) 'endedAt': endedAt,
         },
       );
     } on DioException catch (e) {

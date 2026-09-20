@@ -16,7 +16,14 @@ class LeaderboardRankCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rank = user['rank'] ?? 0;
+    final rank = user['rank'];
+    final isCheater = rank?.toString().toLowerCase() == 'cheater' ||
+        user['is_cheated'] == true;
+    final rankLabel = isCheater
+        ? 'Cheater'
+        : rank == null
+            ? 'Unranked'
+            : rank.toString();
 
     return Container(
       margin: EdgeInsets.only(bottom: 10.h),
@@ -44,15 +51,19 @@ class LeaderboardRankCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 36.w,
-            alignment: Alignment.center,
+          SizedBox(
+            width: 44.w,
             child: Text(
-              rank.toString(),
+              isCheater ? 'Cheater' : rankLabel,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 15.sp,
+                fontSize: isCheater ? 10.sp : 15.sp,
                 fontWeight: FontWeight.w800,
-                color: isCurrentUser ? SColor.primary : SColor.textSecondary,
+                color: isCheater
+                    ? SColor.error
+                    : (isCurrentUser ? SColor.primary : SColor.textSecondary),
               ),
             ),
           ),

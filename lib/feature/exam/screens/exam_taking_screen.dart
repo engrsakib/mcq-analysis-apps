@@ -38,6 +38,175 @@ class _ExamTakingScreenState extends State<ExamTakingScreen>
     controller.onAppLifecycleState(state.name);
   }
 
+  Future<void> _handleBackPress() async {
+    if (controller.isCheated.value) {
+      final shouldLeave = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16.r),
+            ),
+            title: Text(
+              'Leave exam?',
+              style: TextStyle(
+                fontSize: 18.sp,
+                fontWeight: FontWeight.w600,
+                color: SColor.textPrimary,
+              ),
+            ),
+            content: Text(
+              'This attempt is already marked as cheated. You can leave now or stay to change answers and submit.',
+              style: TextStyle(
+                fontSize: 14.sp,
+                height: 1.4,
+                color: SColor.textSecondary,
+              ),
+            ),
+            actionsPadding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
+            actions: [
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(false),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: EdgeInsets.symmetric(vertical: 12.h),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10.r),
+                        ),
+                      ),
+                      child: Text(
+                        'Stay',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: SColor.error,
+                        side: BorderSide(
+                          color: SColor.error.withValues(alpha: 0.5),
+                        ),
+                        padding: EdgeInsets.symmetric(vertical: 12.h),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10.r),
+                        ),
+                      ),
+                      child: Text(
+                        'Leave',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
+      );
+
+      if (shouldLeave == true && mounted) {
+        controller.leaveExamWithoutCheat();
+      }
+      return;
+    }
+
+    final markCheated = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16.r),
+          ),
+          title: Text(
+            'Leave exam?',
+            style: TextStyle(
+              fontSize: 18.sp,
+              fontWeight: FontWeight.w600,
+              color: SColor.textPrimary,
+            ),
+          ),
+          content: Text(
+            'No — stay in the exam. Yes — record a proctoring violation (cheated); you stay on this screen and can still answer and submit.',
+            style: TextStyle(
+              fontSize: 14.sp,
+              height: 1.4,
+              color: SColor.textSecondary,
+            ),
+          ),
+          actionsPadding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
+          actions: [
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                    child: Text(
+                      'No',
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: SColor.error,
+                      side: BorderSide(color: SColor.error.withValues(alpha: 0.5)),
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                    child: Text(
+                      'Yes',
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+
+    if (markCheated == true && mounted) {
+      controller.markProctoringViolation('navigation');
+    }
+  }
+
   TextStyle _bodyTextStyle({FontWeight? fontWeight, Color? color}) {
     return TextStyle(
       fontSize: 16.sp,
@@ -117,9 +286,7 @@ class _ExamTakingScreenState extends State<ExamTakingScreen>
         return Padding(
           padding: EdgeInsets.only(bottom: 10.h),
           child: InkWell(
-            onTap: ctrl.isCheated.value
-                ? null
-                : () => ctrl.selectMcq(questionIndex, option),
+            onTap: () => ctrl.selectMcq(questionIndex, option),
             borderRadius: BorderRadius.circular(12.r),
             child: Container(
               width: double.infinity,
@@ -243,10 +410,7 @@ class _ExamTakingScreenState extends State<ExamTakingScreen>
                 TextFormField(
                   key: ValueKey('written_$questionIndex'),
                   initialValue: ctrl.answers[questionIndex]?.toString() ?? '',
-                  readOnly: ctrl.isCheated.value,
-                  onChanged: ctrl.isCheated.value
-                      ? null
-                      : (value) => ctrl.writeAnswer(questionIndex, value),
+                  onChanged: (value) => ctrl.writeAnswer(questionIndex, value),
                   maxLines: 6,
                   style: TextStyle(fontSize: 12.sp, color: SColor.textPrimary),
                   decoration: const InputDecoration(
@@ -468,12 +632,7 @@ class _ExamTakingScreenState extends State<ExamTakingScreen>
         canPop: false,
         onPopInvokedWithResult: (didPop, result) {
           if (didPop) return;
-          controller.onNavigationViolation();
-          Get.snackbar(
-            'Not allowed',
-            'Leaving the exam screen is recorded as a proctoring violation.',
-            snackPosition: SnackPosition.BOTTOM,
-          );
+          _handleBackPress();
         },
         child: Scaffold(
           backgroundColor: SColor.surface,
@@ -491,30 +650,56 @@ class _ExamTakingScreenState extends State<ExamTakingScreen>
             ),
             centerTitle: true,
             actions: [
-              Container(
-                margin: EdgeInsets.only(right: 16.w),
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(20.r),
-                  border: Border.all(color: Colors.white.withOpacity(0.3)),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.timer_outlined, size: 16.r, color: Colors.white),
-                    SizedBox(width: 6.w),
-                    Text(
-                      DateTimeUtils.formatCountdown(
-                          controller.remainingSeconds.value),
+              Obx(() {
+                if (controller.isPracticePhase.value) {
+                  return Container(
+                    margin: EdgeInsets.only(right: 16.w),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 12.w,
+                      vertical: 6.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(20.r),
+                      border: Border.all(color: Colors.white.withOpacity(0.35)),
+                    ),
+                    child: Text(
+                      'Practice',
                       style: TextStyle(
                         fontSize: 12.sp,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                         color: Colors.white,
                       ),
                     ),
-                  ],
-                ),
-              ),
+                  );
+                }
+
+                return Container(
+                  margin: EdgeInsets.only(right: 16.w),
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(20.r),
+                    border: Border.all(color: Colors.white.withOpacity(0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.timer_outlined, size: 16.r, color: Colors.white),
+                      SizedBox(width: 6.w),
+                      Text(
+                        DateTimeUtils.formatCountdown(
+                          controller.remainingSeconds.value,
+                        ),
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
             ],
           ),
           body: Column(
@@ -530,6 +715,21 @@ class _ExamTakingScreenState extends State<ExamTakingScreen>
                   ),
                 ),
               Obx(() {
+                if (controller.isPracticePhase.value) {
+                  return Container(
+                    width: double.infinity,
+                    color: Colors.green.shade50,
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                    child: Text(
+                      'Practice mode — official exam time has ended. Submit when ready (not on time).',
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        color: Colors.green.shade900,
+                      ),
+                    ),
+                  );
+                }
                 if (!controller.isLateAttempt.value) {
                   return const SizedBox.shrink();
                 }
@@ -539,7 +739,7 @@ class _ExamTakingScreenState extends State<ExamTakingScreen>
                   padding:
                       EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                   child: Text(
-                    'Late attempt — official window ended. Submit will count as not on time.',
+                    'Late attempt — submit before the official timer ends for on-time credit.',
                     style: TextStyle(
                       fontSize: 11.sp,
                       color: Colors.amber.shade900,
@@ -557,7 +757,7 @@ class _ExamTakingScreenState extends State<ExamTakingScreen>
                   padding:
                       EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
                   child: Text(
-                    'Disqualified — focus violation detected. Answers are locked; submit to finalize.',
+                    'Proctoring violation recorded — you can still answer and submit (marked cheated, not on-time).',
                     style:
                         TextStyle(fontSize: 11.sp, color: Colors.red.shade900),
                   ),

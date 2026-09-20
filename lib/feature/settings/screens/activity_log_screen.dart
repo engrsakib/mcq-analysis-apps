@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
+import '../../../core/utils/date_time_utils.dart';
+import '../../../core/utils/exam_number_format.dart';
 import '../controllers/activity_log_controller.dart';
 import '../services/activity_log_api.dart';
 
@@ -26,10 +27,23 @@ class ActivityLogScreen extends StatelessWidget {
         .join(' ');
   }
 
+  static final _isoStamp = RegExp(
+    r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?',
+  );
+
   String _formatDateTime(String iso) {
     final date = DateTime.tryParse(iso);
     if (date == null) return iso;
-    return DateFormat('MMM d, yyyy · h:mm a').format(date.toLocal());
+    return DateTimeUtils.formatDateTime(
+      date,
+      pattern: 'MMM d, yyyy · h:mm a',
+    );
+  }
+
+  String _humanizeDescription(String text) {
+    return text.replaceAllMapped(_isoStamp, (match) {
+      return _formatDateTime(match[0]!);
+    });
   }
 
   @override
@@ -144,6 +158,7 @@ class ActivityLogScreen extends StatelessWidget {
                       log: log,
                       actionLabel: _formatActionLabel(log.action),
                       timeLabel: _formatDateTime(log.createdAt),
+                      description: _humanizeDescription(log.description),
                     );
                   },
                 ),
@@ -209,11 +224,13 @@ class _ActivityTile extends StatelessWidget {
     required this.log,
     required this.actionLabel,
     required this.timeLabel,
+    required this.description,
   });
 
   final ActivityLogEntry log;
   final String actionLabel;
   final String timeLabel;
+  final String description;
 
   @override
   Widget build(BuildContext context) {
@@ -267,7 +284,7 @@ class _ActivityTile extends StatelessWidget {
           if (log.examNumber != null) ...[
             const SizedBox(height: 4),
             Text(
-              'Exam #${log.examNumber}',
+              'Exam ${ExamNumberFormat.withHash(log.examNumber!)}',
               style: STextTheme.subHeadLine().copyWith(
                 fontSize: 11,
                 color: SColor.textSecondary,
@@ -276,7 +293,7 @@ class _ActivityTile extends StatelessWidget {
           ],
           const SizedBox(height: 6),
           Text(
-            log.description,
+            description,
             style: STextTheme.subHeadLine().copyWith(
               fontSize: 12,
               color: SColor.textSecondary,

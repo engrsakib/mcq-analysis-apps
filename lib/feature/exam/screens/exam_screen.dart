@@ -7,6 +7,7 @@ import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_app_bar.dart';
 import '../../../core/utils/date_time_utils.dart';
+import '../../../core/utils/exam_number_format.dart';
 import '../controllers/exam_controller.dart';
 import '../controllers/exams_controller.dart';
 import '../controllers/subjective_exams_controller.dart';
@@ -15,7 +16,6 @@ import '../models/upcomming_exam_list_model.dart';
 import '../utils/exam_navigation_helper.dart';
 import '../utils/exam_sort_utils.dart';
 import '../widgets/exam_tab_hub_content.dart';
-import 'exam_taking_screen.dart';
 
 class ExamScreen extends StatefulWidget {
   final bool isGoBack;
@@ -57,7 +57,16 @@ class _ExamScreenState extends State<ExamScreen> {
 
     if (widget.isHubMode) {
       _refreshHubData();
+    } else if (widget.liveExamsOnly) {
+      _refreshLiveExams();
     }
+  }
+
+  Future<void> _refreshLiveExams() async {
+    await Future.wait([
+      _examController.fetchLiveExams(),
+      Get.find<SubjectiveExamsController>().fetchLiveSubjectiveExams(),
+    ]);
   }
 
   Future<void> _refreshHubData() async {
@@ -81,14 +90,23 @@ class _ExamScreenState extends State<ExamScreen> {
     if (widget.previousExamsOnly) {
       exams = exams.where((exam) => exam.isPreviousExam);
     } else if (widget.liveExamsOnly) {
-      return sortExamsDescending(
-        _examController.liveExams.where((exam) {
-          if (_searchQuery.isEmpty) return true;
-          return exam.examName
-              .toLowerCase()
-              .contains(_searchQuery.toLowerCase());
-        }).toList(),
+      final subjectiveController = Get.find<SubjectiveExamsController>();
+      final merged = mergeLiveExamLists(
+        _examController.liveExams,
+        subjectiveController.liveExams,
       );
+      if (_searchQuery.isEmpty) {
+        return merged;
+      }
+      final q = _searchQuery.toLowerCase();
+      return merged
+          .where(
+            (exam) =>
+                exam.examName.toLowerCase().contains(q) ||
+                (exam.isSubjectiveExam &&
+                    exam.subject.toLowerCase().contains(q)),
+          )
+          .toList();
     }
 
     final modelTestExams = exams.toList();
@@ -187,10 +205,12 @@ class _ExamScreenState extends State<ExamScreen> {
               automaticallyImplyLeading: false,
             ),
       body: Obx(() {
+        final subjectiveController = Get.find<SubjectiveExamsController>();
         final isLoading = widget.upcomingExamsOnly
             ? _examController.isLoading.value
             : widget.liveExamsOnly
-                ? _examController.isLiveLoading.value
+                ? (_examController.isLiveLoading.value ||
+                    subjectiveController.isLiveLoading.value)
                 : examController.isLoading.value;
 
         return Column(
@@ -252,7 +272,7 @@ class _ExamScreenState extends State<ExamScreen> {
                         if (widget.upcomingExamsOnly) {
                           await _examController.fetchUpcommingExam();
                         } else if (widget.liveExamsOnly) {
-                          await _examController.fetchLiveExams();
+                          await _refreshLiveExams();
                         } else {
                           await examController.getExamList();
                         }
@@ -356,7 +376,7 @@ class _ExamScreenState extends State<ExamScreen> {
                 ),
               ),
               Text(
-                '#${exam.examNumber}',
+                ExamNumberFormat.withHash(exam.examNumber),
                 style: TextStyle(color: Colors.grey.shade400, fontSize: 10.sp),
               ),
             ],
@@ -387,11 +407,8 @@ class _ExamScreenState extends State<ExamScreen> {
             width: double.infinity,
             height: 38.h,
             child: ElevatedButton(
-              onPressed: isStarted
-                  ? () => Get.to(
-                        () => ExamTakingScreen(),
-                        arguments: {'examNumber': exam.examNumber},
-                      )
+              onPressed: isStarted && exam.examNumber != null
+                  ? () => ExamNavigationHelper.openExam(exam.examNumber!)
                   : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: isStarted ? SColor.primary : Colors.grey.shade200,
@@ -469,7 +486,7 @@ class _ExamScreenState extends State<ExamScreen> {
                       ),
                     ),
                     Text(
-                      'Exam ID: #${exam.examNumber}',
+                      'Exam ID: ${ExamNumberFormat.withHash(exam.examNumber)}',
                       style: TextStyle(
                         color: Colors.grey.shade600,
                         fontSize: 10.sp,
@@ -614,7 +631,7 @@ class _ExamScreenState extends State<ExamScreen> {
 
   String _actionButtonText(ExamListModel exam) {
     if (exam.isPracticeMode && exam.isCompleted) {
-      return 'Practice Again';
+      return 'Practice';
     }
     if (exam.isCompleted) {
       return 'Attend Late';

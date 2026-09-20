@@ -7,13 +7,13 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/utils/date_time_utils.dart';
+import '../../../core/utils/exam_number_format.dart';
 import '../controllers/exam_controller.dart';
 import '../controllers/exams_controller.dart';
 import '../controllers/subjective_exams_controller.dart';
 import '../models/exam_list_model.dart';
 import '../models/upcomming_exam_list_model.dart';
 import '../screens/exam_screen.dart';
-import '../screens/exam_taking_screen.dart';
 import '../screens/subjective_exam_screen.dart';
 import '../utils/exam_navigation_helper.dart';
 import '../utils/exam_sort_utils.dart';
@@ -41,11 +41,6 @@ class ExamTabHubContent extends StatelessWidget {
         _UpcomingExamsSection(examController: examController),
         SizedBox(height: 24.h),
         _PreviousExamsSection(examsController: examsController),
-        SizedBox(height: 24.h),
-        LiveExamSection(
-          variant: LiveExamSectionVariant.subjective,
-          showSeeAll: true,
-        ),
         SizedBox(height: 24.h),
         _SubjectiveModelTestSection(
           subjectiveController: subjectiveController,
@@ -157,7 +152,7 @@ class _UpcomingExamCard extends StatelessWidget {
                     children: [
                       _statusBadge(statusText, statusColor),
                       Text(
-                        '#${exam.examNumber}',
+                        ExamNumberFormat.withHash(exam.examNumber),
                         style: TextStyle(
                           color: Colors.grey.shade400,
                           fontSize: 9.sp,
@@ -194,11 +189,9 @@ class _UpcomingExamCard extends StatelessWidget {
                     width: double.infinity,
                     height: 35.h,
                     child: ElevatedButton(
-                      onPressed: isStarted
-                          ? () => Get.to(
-                                () => ExamTakingScreen(),
-                                arguments: {'examNumber': exam.examNumber},
-                              )
+                      onPressed: isStarted && exam.examNumber != null
+                          ? () =>
+                              ExamNavigationHelper.openExam(exam.examNumber!)
                           : null,
                       style: ElevatedButton.styleFrom(
                         backgroundColor:
@@ -409,7 +402,7 @@ class ExamPreviewCarousel extends StatelessWidget {
                           ),
                         ],
                         Text(
-                          'Exam ID: #${exam.examNumber}',
+                          'Exam ID: ${ExamNumberFormat.withHash(exam.examNumber)}',
                           style: TextStyle(
                             color: Colors.grey.shade600,
                             fontSize: 10.sp,
@@ -476,7 +469,7 @@ class ExamPreviewCarousel extends StatelessWidget {
                   ),
                   child: Text(
                     isPracticeAvailable
-                        ? 'Practice Again'
+                        ? 'Practice'
                         : isDone
                             ? 'Already Attended'
                             : isLive

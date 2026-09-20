@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:url_launcher/url_launcher.dart' as UrlLauncher;
 import '../../../core/theme/text_theme.dart';
-import '../../../core/const/string_const/image_path.dart';
+import '../../../core/universal_widgets/branding_logo.dart';
 import '../../../core/theme/SColor.dart';
 
 
@@ -32,15 +32,11 @@ class ContactAdminResetScreen extends StatelessWidget {
             children: [
 
               // === Logo === //
-              Center(
-                  child: Image.asset(
-                      'assets/branding/full_logo.png',
-                      height: 200.r,
-                      width: 300.r,
-                      fit: BoxFit.contain,
-                      cacheHeight: 600,
-                      gaplessPlayback: true
-                  )
+              const Padding(
+                padding: EdgeInsets.only(top: 8, bottom: 8),
+                child: Center(
+                  child: BrandingLogo(size: BrandingLogoSize.authHero),
+                ),
               ),
 
               // === Title === //

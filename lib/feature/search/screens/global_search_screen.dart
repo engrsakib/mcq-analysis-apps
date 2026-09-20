@@ -7,6 +7,7 @@ import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_app_bar.dart';
 import '../../../core/utils/date_time_utils.dart';
+import '../../../core/utils/exam_number_format.dart';
 import '../../exam/models/exam_list_model.dart';
 import '../../exam/utils/exam_navigation_helper.dart';
 import '../../guidance/models/book_model.dart';
@@ -298,7 +299,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         child: Icon(Icons.quiz_outlined, color: SColor.primary, size: 22.r),
       ),
       title: exam.examName,
-      subtitle: '#${exam.examNumber} · $formattedDate · $formattedTime',
+      subtitle:
+          '${ExamNumberFormat.withHash(exam.examNumber)} · $formattedDate · $formattedTime',
       trailing: exam.isCompleted
           ? _badge('Completed', Colors.green)
           : exam.is_Started

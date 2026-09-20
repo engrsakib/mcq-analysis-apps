@@ -11,9 +11,11 @@ import 'package:mcqanalysis/feature/home/widgets/banner_slider.dart';
 import 'package:mcqanalysis/feature/home/widgets/facebook_page_widget.dart';
 import 'package:mcqanalysis/feature/notifications/screens/notification_screen.dart';
 import 'package:mcqanalysis/feature/search/screens/global_search_screen.dart';
+import '../../../core/universal_widgets/branding_logo.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/utils/date_time_utils.dart';
+import '../../../core/utils/exam_number_format.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../exam/controllers/exam_controller.dart';
 import '../../exam/models/exam_list_model.dart';
@@ -109,22 +111,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return HomeSectionHeader(title: title, onSeeAll: onSeeAll);
   }
 
-  Widget _horizontalListShell({
-    required double height,
-    required int itemCount,
-    required Widget Function(BuildContext, int) itemBuilder,
-  }) {
-    return SizedBox(
-      height: height,
-      child: ListView.builder(
-        padding: EdgeInsets.symmetric(horizontal: 20.w),
-        scrollDirection: Axis.horizontal,
-        itemCount: itemCount,
-        itemBuilder: itemBuilder,
-      ),
-    );
-  }
-
   Widget _card({
     required Widget child,
     double? width,
@@ -152,15 +138,22 @@ class _HomeScreenState extends State<HomeScreen> {
         return _loadingPlaceholder(160.h);
       }
       if (_examController.upcomingExams.isEmpty) return const SizedBox.shrink();
+      final upcoming = _examController.upcomingExams;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _sectionHeader('Upcoming Exams'),
-          _horizontalListShell(
-            height: 160.h,
-            itemCount: _examController.upcomingExams.length,
-            itemBuilder: (_, index) {
-              final exam = _examController.upcomingExams[index];
+          CarouselSlider.builder(
+            options: CarouselOptions(
+              height: 180.h,
+              autoPlay: true,
+              viewportFraction: 0.85,
+              enlargeCenterPage: true,
+              enableInfiniteScroll: upcoming.length > 1,
+            ),
+            itemCount: upcoming.length,
+            itemBuilder: (_, index, __) {
+              final exam = upcoming[index];
               final isStarted = exam.isStarted ?? false;
               final isCompleted = exam.isCompleted ?? false;
               final statusColor = isStarted
@@ -173,9 +166,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 DateTime.parse(exam.examDateTime.toString()).toLocal(),
               );
 
-              return HomeSurfaceCard(
-                width: 300.w,
+              return Container(
+                width: double.infinity,
+                margin: EdgeInsets.symmetric(horizontal: 6.w),
                 padding: EdgeInsets.all(16.r),
+                decoration: homeMinimalDecoration(
+                  borderRadius: BorderRadius.circular(16.r),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -184,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         _statusBadge(statusText, statusColor),
                         Text(
-                          '#${exam.examNumber}',
+                          ExamNumberFormat.withHash(exam.examNumber ?? 0),
                           style: TextStyle(
                             color: SColor.textSecondary,
                             fontSize: 11.sp,
@@ -409,7 +406,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ],
                         Text(
-                          'Exam ID: #${exam.examNumber}',
+                          'Exam ID: ${ExamNumberFormat.withHash(exam.examNumber)}',
                           style: TextStyle(
                             color: Colors.grey.shade600,
                             fontSize: 10.sp,
@@ -531,7 +528,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   child: Text(
                     isPracticeAvailable
-                        ? 'Practice Again'
+                        ? 'Practice'
                         : isDone
                             ? 'Already Attended'
                             : isLive
@@ -959,13 +956,10 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: SColor.surfaceAlt,
         elevation: 0,
         scrolledUnderElevation: 0,
-        toolbarHeight: 64.h,
-        title: Image.asset(
-          'assets/branding/full_logo.png',
-          height: 44.h,
-          fit: BoxFit.contain,
-        ),
+        toolbarHeight: 72.h,
+        title: const BrandingLogo(size: BrandingLogoSize.appBar),
         centerTitle: true,
+        titleSpacing: 0,
         actions: [
           _appBarAction(
             icon: Icons.search_rounded,
@@ -1006,8 +1000,6 @@ class _HomeScreenState extends State<HomeScreen> {
               const ExamRoutineSection(),
               SizedBox(height: 20.h),
               _studyPlanSection(),
-              SizedBox(height: 20.h),
-              const LiveExamSection(variant: LiveExamSectionVariant.subjective),
               SizedBox(height: 20.h),
               _subjectivePracticeSection(),
               SizedBox(height: 20.h),

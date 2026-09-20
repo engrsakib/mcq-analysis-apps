@@ -8,6 +8,7 @@ import '../../../core/theme/text_theme.dart';
 import '../../../routing/route_name.dart';
 import '../widgets/s_full_btn.dart';
 import '../widgets/s_text_field.dart';
+import '../../../core/universal_widgets/branding_logo.dart';
 
 class LoginScreen extends StatelessWidget {
   LoginScreen({super.key});
@@ -32,22 +33,22 @@ class LoginScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // === Logo === //
-                Center(
-                  child: Image.asset(
-                    'assets/branding/full_logo.png',
-                    height: 200.r,
-                    width: 300.r,
-                    fit: BoxFit.contain,
-                    cacheHeight: 600,
-                      gaplessPlayback: true
-                  )
+                const Padding(
+                  padding: EdgeInsets.only(top: 8, bottom: 8),
+                  child: Center(
+                    child: BrandingLogo(size: BrandingLogoSize.authHero),
+                  ),
                 ),
 
 
                 // === Login Form === //
                 Text(
-                  'LOGIN',
-                  style: STextTheme.headLine().copyWith(fontWeight: FontWeight.w500, color: SColor.textPrimary, fontSize: 24.sp),
+                  'Log In',
+                  style: GoogleFonts.roboto(
+                    fontWeight: FontWeight.w500,
+                    color: SColor.textPrimary,
+                    fontSize: 24.sp,
+                  ),
                 ),
                 SizedBox(height: 7.h),
                 Text(
@@ -169,7 +170,7 @@ class LoginScreen extends StatelessWidget {
                           Get.toNamed(RouteNames.signup);
                         },
                         child: Text(
-                          'Sign Up',
+                          'Register',
                           style: GoogleFonts.roboto(
                             color: SColor.textPrimary,
                             fontSize: 12.sp,

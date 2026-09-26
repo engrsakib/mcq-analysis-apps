@@ -19,7 +19,7 @@ class AnnouncementModal extends StatefulWidget {
 }
 
 class _AnnouncementModalState extends State<AnnouncementModal> {
-  static const int _closeDelaySeconds = 10;
+  static const int _closeDelaySeconds = 4;
 
   Timer? _countdownTimer;
   int _secondsRemaining = _closeDelaySeconds;

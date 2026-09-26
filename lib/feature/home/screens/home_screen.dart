@@ -12,6 +12,7 @@ import 'package:mcqanalysis/feature/home/widgets/facebook_page_widget.dart';
 import 'package:mcqanalysis/feature/notifications/screens/notification_screen.dart';
 import 'package:mcqanalysis/feature/search/screens/global_search_screen.dart';
 import '../../../core/universal_widgets/branding_logo.dart';
+import '../../../core/universal_widgets/network_thumbnail.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/utils/date_time_utils.dart';
@@ -196,8 +197,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w700,
                         color: SColor.textPrimary,
+                        height: 1.25,
                       ),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     SizedBox(height: 10.h),
@@ -327,9 +329,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     return CarouselSlider.builder(
       options: CarouselOptions(
-        height: 180.h,
+        height: 190.h,
         autoPlay: true,
-        viewportFraction: 0.85,
+        viewportFraction: 0.88,
         enlargeCenterPage: true,
         enableInfiniteScroll: exams.length > 1,
       ),
@@ -345,133 +347,73 @@ class _HomeScreenState extends State<HomeScreen> {
         final canAttend = exam.isActionEnabled;
         final isPracticeAvailable = exam.isPracticeMode && exam.isCompleted;
 
+        final badgeText = isLive
+            ? 'LIVE'
+            : isPracticeAvailable
+                ? 'PRACTICE'
+                : isDone
+                    ? 'COMPLETED'
+                    : 'PREVIOUS';
+        final badgeColor = isLive
+            ? Colors.red
+            : isPracticeAvailable
+                ? Colors.purple
+                : isDone
+                    ? Colors.green
+                    : SColor.primary;
+
         return Container(
           width: double.infinity,
           margin: EdgeInsets.symmetric(horizontal: 6.w),
-          padding: EdgeInsets.all(16.r),
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
           decoration: homeMinimalDecoration(
             borderRadius: BorderRadius.circular(16.r),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              /// Top Row (Icon & Title)
+              /// Top Row: Badge & Exam ID
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    width: 44.r,
-                    height: 44.r,
-                    decoration: BoxDecoration(
-                      color: SColor.cardAccent,
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                    child: Center(
-                      child: Text(
-                        exam.examName.isNotEmpty
-                            ? exam.examName[0].toUpperCase()
-                            : 'E',
-                        style: TextStyle(
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.w700,
-                          color: SColor.primary,
-                        ),
-                      ),
+                  _statusBadge(badgeText, badgeColor),
+                  Text(
+                    ExamNumberFormat.withHash(exam.examNumber),
+                    style: TextStyle(
+                      color: SColor.textSecondary,
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          exam.examName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: STextTheme.subHeadLine().copyWith(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (showSubjectLabel) ...[
-                          SizedBox(height: 2.h),
-                          Text(
-                            exam.subject,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.purple.shade700,
-                              fontSize: 10.sp,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                        Text(
-                          'Exam ID: ${ExamNumberFormat.withHash(exam.examNumber)}',
-                          style: TextStyle(
-                            color: Colors.grey.shade600,
-                            fontSize: 10.sp,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // Live / Done Badge
-                  if (isLive)
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                      decoration: BoxDecoration(
-                        color: Colors.red.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8.r),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.circle, color: Colors.red, size: 8.r),
-                          SizedBox(width: 4.w),
-                          Text(
-                            'LIVE',
-                            style: TextStyle(
-                              color: Colors.red,
-                              fontSize: 10.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else if (isPracticeAvailable)
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                      decoration: BoxDecoration(
-                        color: Colors.purple.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8.r),
-                      ),
-                      child: Text(
-                        'PRACTICE',
-                        style: TextStyle(
-                          color: Colors.purple,
-                          fontSize: 10.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    )
-                  else if (isDone)
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                      decoration: BoxDecoration(
-                        color: Colors.green.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8.r),
-                      ),
-                      child: Text(
-                        'COMPLETED',
-                        style: TextStyle(
-                          color: Colors.green,
-                          fontSize: 10.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
                 ],
               ),
+              SizedBox(height: 8.h),
+
+              /// Exam Title (Full width, 2 lines, high-contrast, proper line-height)
+              Text(
+                exam.examName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: STextTheme.subHeadLine().copyWith(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w700,
+                  color: SColor.textPrimary,
+                  height: 1.25,
+                ),
+              ),
+              if (showSubjectLabel && exam.subject.isNotEmpty) ...[
+                SizedBox(height: 3.h),
+                Text(
+                  exam.subject,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.purple.shade700,
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
 
               const Spacer(),
 
@@ -479,23 +421,23 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(
                 children: [
                   Icon(Icons.calendar_today_outlined,
-                      size: 14.r, color: SColor.textSecondary),
-                  SizedBox(width: 6.w),
+                      size: 13.r, color: SColor.textSecondary),
+                  SizedBox(width: 5.w),
                   Text(
                     formattedDate,
                     style: TextStyle(
-                      fontSize: 12.sp,
+                      fontSize: 11.sp,
                       color: SColor.textSecondary,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  SizedBox(width: 16.w),
-                  Icon(Icons.access_time, size: 14.r, color: SColor.textSecondary),
-                  SizedBox(width: 6.w),
+                  SizedBox(width: 14.w),
+                  Icon(Icons.access_time, size: 13.r, color: SColor.textSecondary),
+                  SizedBox(width: 5.w),
                   Text(
                     formattedTime,
                     style: TextStyle(
-                      fontSize: 12.sp,
+                      fontSize: 11.sp,
                       color: SColor.textSecondary,
                       fontWeight: FontWeight.w500,
                     ),
@@ -503,12 +445,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
 
-              const Spacer(),
+              SizedBox(height: 10.h),
 
               /// Action Button
               SizedBox(
                 width: double.infinity,
-                height: 38.h,
+                height: 36.h,
                 child: ElevatedButton(
                   onPressed: canAttend
                       ? () => ExamNavigationHelper.openExam(
@@ -523,7 +465,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         canAttend ? Colors.white : Colors.grey.shade500,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
+                      borderRadius: BorderRadius.circular(10.r),
                     ),
                   ),
                   child: Text(
@@ -535,7 +477,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ? 'Start Exam'
                                 : 'Starts at $formattedTime',
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 12.sp,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -825,20 +767,12 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius:
-            BorderRadius.vertical(top: Radius.circular(12.r)),
-            child: Image.network(
-              book.thumbnailUrl,
-              width: double.infinity,
-              height: 130.h,
-              fit: BoxFit.fitWidth,
-              errorBuilder: (_, __, ___) => Container(
-                height: 140.h,
-                color: Colors.grey[300],
-                child: Icon(Icons.error, size: 50.r, color: Colors.red),
-              ),
-            ),
+          NetworkThumbnail(
+            url: book.thumbnailUrl,
+            width: double.infinity,
+            height: 130.h,
+            fit: BoxFit.cover,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(12.r)),
           ),
           Expanded(
             child: Padding(

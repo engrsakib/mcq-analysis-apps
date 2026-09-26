@@ -7,6 +7,7 @@ import '../../../core/local_storage/user_status.dart';
 import '../../../core/universal_widgets/s_snackbar.dart';
 import '../../announcements/controllers/announcement_controller.dart';
 import '../../fcm_token_service.dart';
+import '../../notifications/controllers/custom_notification_popup_controller.dart';
 import '../../settings/controllers/user_info_controller.dart';
 
 class InitialController extends GetxController {
@@ -68,6 +69,11 @@ class InitialController extends GetxController {
     if (Get.isRegistered<AnnouncementController>()) {
       AnnouncementController.to.checkAndShowUnreadModal();
     }
+
+    if (!Get.isRegistered<CustomNotificationPopupController>()) {
+      Get.put(CustomNotificationPopupController(), permanent: true);
+    }
+    Get.find<CustomNotificationPopupController>().checkUnseenFromApi();
   }
 
   Future<void> _registerFcmIfLoggedIn() async {

@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
+import '../../../core/universal_widgets/network_thumbnail.dart';
 import '../../../core/universal_widgets/s_app_bar.dart';
 import '../controllers/books_controller.dart';
 import '../controllers/guideline_controller.dart';
@@ -448,19 +449,12 @@ class GuidanceScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
+          NetworkThumbnail(
+            url: book.thumbnailUrl,
+            width: double.infinity,
+            height: 140.h,
+            fit: BoxFit.cover,
             borderRadius: BorderRadius.vertical(top: Radius.circular(12.r)),
-            child: Image.network(
-              book.thumbnailUrl,
-              width: double.infinity,
-              height: 140.h,
-              fit: BoxFit.fitWidth,
-              errorBuilder: (context, error, stackTrace) => Container(
-                height: 140.h,
-                color: Colors.grey[300],
-                child: Icon(Icons.error, size: 50.r, color: Colors.red),
-              ),
-            ),
           ),
           Expanded(
             child: Padding(

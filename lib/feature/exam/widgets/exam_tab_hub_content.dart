@@ -166,8 +166,10 @@ class _UpcomingExamCard extends StatelessWidget {
                     style: STextTheme.subHeadLine().copyWith(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.bold,
+                      color: SColor.textPrimary,
+                      height: 1.25,
                     ),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   SizedBox(height: 12.h),
@@ -319,9 +321,9 @@ class ExamPreviewCarousel extends StatelessWidget {
   Widget build(BuildContext context) {
     return CarouselSlider.builder(
       options: CarouselOptions(
-        height: 180.h,
+        height: 190.h,
         autoPlay: true,
-        viewportFraction: 0.85,
+        viewportFraction: 0.88,
         enlargeCenterPage: true,
         enableInfiniteScroll: exams.length > 1,
       ),
@@ -335,9 +337,24 @@ class ExamPreviewCarousel extends StatelessWidget {
         final canAttend = exam.isActionEnabled;
         final isPracticeAvailable = exam.isPracticeMode && exam.isCompleted;
 
+        final badgeText = isLive
+            ? 'LIVE'
+            : isPracticeAvailable
+                ? 'PRACTICE'
+                : isDone
+                    ? 'COMPLETED'
+                    : 'PREVIOUS';
+        final badgeColor = isLive
+            ? Colors.red
+            : isPracticeAvailable
+                ? Colors.purple
+                : isDone
+                    ? Colors.green
+                    : SColor.primary;
+
         return Container(
           width: double.infinity,
-          padding: EdgeInsets.all(16.r),
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18.r),
@@ -353,103 +370,75 @@ class ExamPreviewCarousel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    width: 45.r,
-                    height: 45.r,
-                    decoration: BoxDecoration(
-                      color: SColor.primary.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(14.r),
-                    ),
-                    child: Center(
-                      child: Text(
-                        exam.examName.isNotEmpty
-                            ? exam.examName[0].toUpperCase()
-                            : 'E',
-                        style: TextStyle(
-                          fontSize: 20.sp,
-                          fontWeight: FontWeight.bold,
-                          color: SColor.primary,
-                        ),
-                      ),
+                  _miniBadge(badgeText, badgeColor),
+                  Text(
+                    ExamNumberFormat.withHash(exam.examNumber),
+                    style: TextStyle(
+                      color: Colors.grey.shade600,
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          exam.examName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: STextTheme.subHeadLine().copyWith(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (showSubjectLabel) ...[
-                          SizedBox(height: 2.h),
-                          Text(
-                            exam.subject,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.purple.shade700,
-                              fontSize: 10.sp,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                        Text(
-                          'Exam ID: ${ExamNumberFormat.withHash(exam.examNumber)}',
-                          style: TextStyle(
-                            color: Colors.grey.shade600,
-                            fontSize: 10.sp,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (isLive)
-                    _miniBadge('LIVE', Colors.red)
-                  else if (isPracticeAvailable)
-                    _miniBadge('PRACTICE', Colors.purple)
-                  else if (isDone)
-                    _miniBadge('COMPLETED', Colors.green),
                 ],
               ),
+              SizedBox(height: 8.h),
+              Text(
+                exam.examName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: STextTheme.subHeadLine().copyWith(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w700,
+                  color: SColor.textPrimary,
+                  height: 1.25,
+                ),
+              ),
+              if (showSubjectLabel && exam.subject.isNotEmpty) ...[
+                SizedBox(height: 3.h),
+                Text(
+                  exam.subject,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.purple.shade700,
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
               const Spacer(),
               Row(
                 children: [
                   Icon(Icons.calendar_today_outlined,
-                      size: 14.r, color: Colors.blue),
-                  SizedBox(width: 6.w),
+                      size: 13.r, color: Colors.blue),
+                  SizedBox(width: 5.w),
                   Text(
                     formattedDate,
                     style: TextStyle(
-                      fontSize: 12.sp,
+                      fontSize: 11.sp,
                       color: Colors.grey.shade700,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  SizedBox(width: 16.w),
-                  Icon(Icons.access_time, size: 14.r, color: Colors.orange),
-                  SizedBox(width: 6.w),
+                  SizedBox(width: 14.w),
+                  Icon(Icons.access_time, size: 13.r, color: Colors.orange),
+                  SizedBox(width: 5.w),
                   Text(
                     formattedTime,
                     style: TextStyle(
-                      fontSize: 12.sp,
+                      fontSize: 11.sp,
                       color: Colors.grey.shade700,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
               ),
-              const Spacer(),
+              SizedBox(height: 10.h),
               SizedBox(
                 width: double.infinity,
-                height: 38.h,
+                height: 36.h,
                 child: ElevatedButton(
                   onPressed: canAttend
                       ? () => ExamNavigationHelper.openExam(
@@ -464,7 +453,7 @@ class ExamPreviewCarousel extends StatelessWidget {
                         canAttend ? Colors.white : Colors.grey.shade500,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
+                      borderRadius: BorderRadius.circular(10.r),
                     ),
                   ),
                   child: Text(
@@ -476,7 +465,7 @@ class ExamPreviewCarousel extends StatelessWidget {
                                 ? 'Start Exam'
                                 : 'Starts at $formattedTime',
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 12.sp,
                       fontWeight: FontWeight.bold,
                     ),
                   ),

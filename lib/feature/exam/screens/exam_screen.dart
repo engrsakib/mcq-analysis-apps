@@ -387,7 +387,11 @@ class _ExamScreenState extends State<ExamScreen> {
             style: STextTheme.subHeadLine().copyWith(
               fontSize: 14.sp,
               fontWeight: FontWeight.w700,
+              color: SColor.textPrimary,
+              height: 1.25,
             ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
           SizedBox(height: 12.h),
           Row(
@@ -450,54 +454,57 @@ class _ExamScreenState extends State<ExamScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                width: 45.r,
-                height: 45.r,
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                 decoration: BoxDecoration(
-                  color: SColor.primary.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(14.r),
+                  color: _statusBackgroundColor(exam),
+                  borderRadius: BorderRadius.circular(8.r),
                 ),
-                child: Center(
-                  child: Text(
-                    exam.examName.isNotEmpty
-                        ? exam.examName[0].toUpperCase()
-                        : 'E',
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
-                      color: SColor.primary,
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      exam.examName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: STextTheme.subHeadLine().copyWith(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Icon(
+                      _statusIcon(exam),
+                      color: _statusForegroundColor(exam),
+                      size: 13.r,
                     ),
+                    SizedBox(width: 4.w),
                     Text(
-                      'Exam ID: ${ExamNumberFormat.withHash(exam.examNumber)}',
+                      _statusBadgeText(exam),
                       style: TextStyle(
-                        color: Colors.grey.shade600,
+                        color: _statusForegroundColor(exam),
                         fontSize: 10.sp,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ],
                 ),
               ),
+              Text(
+                ExamNumberFormat.withHash(exam.examNumber),
+                style: TextStyle(
+                  color: Colors.grey.shade500,
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ],
           ),
-          SizedBox(height: 10.h),
+          SizedBox(height: 12.h),
+          Text(
+            exam.examName,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: STextTheme.subHeadLine().copyWith(
+              fontSize: 15.sp,
+              fontWeight: FontWeight.w700,
+              color: SColor.textPrimary,
+              height: 1.25,
+            ),
+          ),
+          SizedBox(height: 12.h),
           Row(
             children: [
               Expanded(
@@ -521,7 +528,7 @@ class _ExamScreenState extends State<ExamScreen> {
           ),
           SizedBox(height: 10.h),
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 7.h),
             decoration: BoxDecoration(
               color: _statusBackgroundColor(exam),
               borderRadius: BorderRadius.circular(10.r),
@@ -533,14 +540,14 @@ class _ExamScreenState extends State<ExamScreen> {
                   color: _statusForegroundColor(exam),
                   size: 14.r,
                 ),
-                SizedBox(width: 4.w),
+                SizedBox(width: 6.w),
                 Expanded(
                   child: Text(
                     _statusText(exam),
                     style: TextStyle(
                       color: _statusForegroundColor(exam),
                       fontWeight: FontWeight.w600,
-                      fontSize: 7.sp,
+                      fontSize: 11.sp,
                     ),
                   ),
                 ),
@@ -551,7 +558,7 @@ class _ExamScreenState extends State<ExamScreen> {
           if (exam.is_Started)
             SizedBox(
               width: double.infinity,
-              height: 35.h,
+              height: 38.h,
               child: ElevatedButton(
                 onPressed:
                     exam.isActionEnabled ? () => _startExam(exam) : null,
@@ -575,6 +582,14 @@ class _ExamScreenState extends State<ExamScreen> {
         ],
       ),
     );
+  }
+
+  String _statusBadgeText(ExamListModel exam) {
+    if (exam.isPracticeMode && exam.isCompleted) return 'PRACTICE';
+    if (exam.isCompleted) return 'COMPLETED';
+    if (exam.isSubmitted) return 'SUBMITTED';
+    if (exam.is_Started) return 'IN PROGRESS';
+    return 'PREVIOUS';
   }
 
   Future<void> _startExam(ExamListModel exam) async {

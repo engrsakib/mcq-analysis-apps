@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
+import '../../../core/universal_widgets/network_thumbnail.dart';
 import '../../../core/universal_widgets/s_app_bar.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/exam_number_format.dart';
@@ -411,20 +412,13 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   }
 
   Widget _thumbnail(String url, IconData fallback) {
-    return ClipRRect(
+    return NetworkThumbnail(
+      url: url,
+      width: 44.r,
+      height: 44.r,
+      fit: BoxFit.cover,
       borderRadius: BorderRadius.circular(10.r),
-      child: Image.network(
-        url,
-        width: 44.r,
-        height: 44.r,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Container(
-          width: 44.r,
-          height: 44.r,
-          color: SColor.primary.withOpacity(0.1),
-          child: Icon(fallback, color: SColor.primary, size: 22.r),
-        ),
-      ),
+      errorIcon: fallback,
     );
   }
 

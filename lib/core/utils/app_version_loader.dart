@@ -10,13 +10,13 @@ class AppVersionLoader {
     return _packageInfoFuture ??= PackageInfo.fromPlatform();
   }
 
-  /// e.g. `v3.0.0+1` from `version: 3.0.0+1` in pubspec.yaml.
+  /// e.g. `Version: 3.1.1+1` from `version: 3.1.1+1` in pubspec.yaml.
   static Future<String> displayLabel() async {
     final info = await loadPackageInfo();
     final build = info.buildNumber.trim();
     if (build.isNotEmpty) {
-      return 'v${info.version}+$build';
+      return 'Version: ${info.version}+$build';
     }
-    return 'v${info.version}';
+    return 'Version: ${info.version}';
   }
 }

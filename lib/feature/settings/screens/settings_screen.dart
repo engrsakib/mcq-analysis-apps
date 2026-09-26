@@ -559,17 +559,19 @@ class _ProfileAppVersionLabelState extends State<_ProfileAppVersionLabel> {
     return FutureBuilder<String>(
       future: _versionFuture,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const SizedBox(height: 14);
-        }
-        if (!snapshot.hasData || snapshot.data!.isEmpty) {
+        final label = snapshot.hasData && snapshot.data!.isNotEmpty
+            ? snapshot.data!
+            : snapshot.connectionState == ConnectionState.waiting
+                ? 'Version: …'
+                : null;
+        if (label == null) {
           return const SizedBox.shrink();
         }
         return Text(
-          snapshot.data!,
+          label,
           style: STextTheme.subHeadLine().copyWith(
             fontSize: 12,
-            color: SColor.textSecondary.withValues(alpha: 0.75),
+            color: SColor.textSecondary.withValues(alpha: 0.85),
           ),
         );
       },

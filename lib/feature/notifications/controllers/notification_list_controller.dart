@@ -98,4 +98,33 @@ class NotificationListController extends GetxController {
     hasError.value = true;
     errorMessage.value = message;
   }
+
+  Future<void> markAsRead(String notificationId) async {
+    if (notificationId.isEmpty) return;
+
+    try {
+      final response = await ApiClient.patch(
+        'notifications/$notificationId/read',
+      );
+      if (response.statusCode != 200) return;
+
+      final index = notifications.indexWhere((n) => n.id == notificationId);
+      if (index < 0) return;
+
+      final current = notifications[index];
+      notifications[index] = NotificationModel(
+        id: current.id,
+        title: current.title,
+        description: current.description,
+        module: current.module,
+        userId: current.userId,
+        time: current.time,
+        isRead: true,
+        createdAt: current.createdAt,
+        kind: current.kind,
+        campaignId: current.campaignId,
+      );
+      notifications.refresh();
+    } catch (_) {}
+  }
 }

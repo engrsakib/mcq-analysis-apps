@@ -137,8 +137,9 @@ class LiveExamCard extends StatelessWidget {
               fontSize: 15.sp,
               fontWeight: FontWeight.w700,
               color: SColor.textPrimary,
+              height: 1.25,
             ),
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           if (exam.isSubjectiveExam) ...[

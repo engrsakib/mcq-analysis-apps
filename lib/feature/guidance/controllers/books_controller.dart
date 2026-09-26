@@ -32,8 +32,12 @@ class BooksController extends GetxController {
 
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
-        final List<dynamic> data = responseData['data']['data'];
-        bookList.value = data.map((e) => BookModel.fromJson(e)).toList();
+        final List<dynamic> data =
+            responseData['data']?['data'] as List<dynamic>? ?? [];
+        bookList.value = data
+            .whereType<Map>()
+            .map((e) => BookModel.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
       } else {
         bookList.clear();
         print('Error fetching books: ${response.statusCode}');

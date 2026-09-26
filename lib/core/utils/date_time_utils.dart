@@ -30,6 +30,29 @@ class DateTimeUtils {
     return DateFormat(pattern).format(toBangladeshTime(dateTime));
   }
 
+  static const List<String> _englishMonthsShort = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  /// e.g. `24 Sep` (English 3-letter month, BST, date only).
+  static String formatExamScheduleShort(DateTime dateTime) {
+    final bst = toBangladeshTime(dateTime);
+    final day = bst.day.toString().padLeft(2, '0');
+    final month = _englishMonthsShort[bst.month - 1];
+    return '$day $month';
+  }
+
   /// Formats exam countdown seconds as `MM:SS` or `HH:MM:SS`.
   static String formatCountdown(int totalSeconds) {
     final hours = totalSeconds ~/ 3600;

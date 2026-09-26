@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
+import '../../../core/universal_widgets/network_thumbnail.dart';
 import '../../../core/universal_widgets/s_app_bar.dart';
 import '../../auth/widgets/s_text_field.dart';
 import '../controllers/books_controller.dart';
@@ -124,19 +125,12 @@ class _BookCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
+          NetworkThumbnail(
+            url: book.thumbnailUrl,
+            width: double.infinity,
+            height: 160.h,
+            fit: BoxFit.cover,
             borderRadius: BorderRadius.vertical(top: Radius.circular(12.r)),
-            child: Image.network(
-              book.thumbnailUrl,
-              width: double.infinity,
-              height: 160.h,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                height: 160.h,
-                color: Colors.grey.shade200,
-                child: Icon(Icons.menu_book, size: 48.r, color: Colors.grey),
-              ),
-            ),
           ),
           Padding(
             padding: EdgeInsets.all(12.r),

@@ -6,7 +6,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 
+import 'fcm_foreground_notification_helpers.dart';
 import 'fcm_token_service.dart';
+import 'notifications/controllers/custom_notification_popup_controller.dart';
 import 'notifications/screens/notification_screen.dart';
 
 class FirebaseNotificationServices {
@@ -21,22 +23,42 @@ class FirebaseNotificationServices {
     'MCQ Analysis',
     description: 'App notifications',
     importance: Importance.high,
+    playSound: true,
+    enableVibration: true,
   );
 
   static bool _localNotificationsInitialized = false;
 
+  static void _ensurePopupController() {
+    if (!Get.isRegistered<CustomNotificationPopupController>()) {
+      Get.put(CustomNotificationPopupController(), permanent: true);
+    }
+  }
+
+  static void _onLocalNotificationTap(NotificationResponse response) {
+    final campaignMessage =
+        remoteMessageFromLocalNotificationPayload(response.payload);
+    if (campaignMessage != null) {
+      _ensurePopupController();
+      Get.find<CustomNotificationPopupController>()
+          .openFromNotificationTap(campaignMessage);
+      return;
+    }
+
+    if (Get.context != null) {
+      Get.to(() => NotificationScreen());
+    }
+  }
+
   static Future<void> _initLocalNotifications() async {
     if (_localNotificationsInitialized) return;
 
-    const androidInit = AndroidInitializationSettings('@drawable/ic_notification');
+    const androidInit =
+        AndroidInitializationSettings('@drawable/ic_notification');
     const iosInit = DarwinInitializationSettings();
     await _localNotifications.initialize(
       const InitializationSettings(android: androidInit, iOS: iosInit),
-      onDidReceiveNotificationResponse: (_) {
-        if (Get.context != null) {
-          Get.to(() => NotificationScreen());
-        }
-      },
+      onDidReceiveNotificationResponse: _onLocalNotificationTap,
     );
 
     if (!kIsWeb && Platform.isAndroid) {
@@ -53,14 +75,10 @@ class FirebaseNotificationServices {
   Future<void> showForegroundNotification(RemoteMessage message) async {
     await _initLocalNotifications();
 
-    final notification = message.notification;
-    final title = notification?.title ??
-        message.data['title']?.toString() ??
-        'MCQ Analysis';
-    final body = notification?.body ??
-        message.data['body']?.toString() ??
-        message.data['description']?.toString() ??
-        '';
+    final title = resolveForegroundNotificationTitle(message);
+    final body = resolveForegroundNotificationBody(message);
+    final notificationId = foregroundNotificationIdFromMessage(message);
+    final payload = buildLocalNotificationTapPayload(message);
 
     const androidDetails = AndroidNotificationDetails(
       'mcq_analysis_high_importance',
@@ -68,16 +86,23 @@ class FirebaseNotificationServices {
       channelDescription: 'App notifications',
       importance: Importance.high,
       priority: Priority.high,
+      playSound: true,
+      enableVibration: true,
     );
-    const iosDetails = DarwinNotificationDetails();
+    const iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentSound: true,
+      presentBadge: true,
+    );
     const details =
         NotificationDetails(android: androidDetails, iOS: iosDetails);
 
     await _localNotifications.show(
-      message.hashCode,
+      notificationId,
       title,
       body,
       details,
+      payload: payload,
     );
   }
 
@@ -107,16 +132,33 @@ class FirebaseNotificationServices {
 
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       development.log('Notification opened app: ${message.messageId}');
-      Get.to(() => NotificationScreen());
+      _handleNotificationOpen(message);
     });
 
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
+      if (CustomNotificationPopupController.isCustomCampaignMessage(message)) {
+        _ensurePopupController();
+        await Get.find<CustomNotificationPopupController>()
+            .handleRemoteMessage(message);
+        await showForegroundNotification(message);
+        return;
+      }
       await showForegroundNotification(message);
     });
 
     final initialMessage = await firebaseMessaging.getInitialMessage();
     if (initialMessage != null) {
-      Future.microtask(() => Get.to(() => NotificationScreen()));
+      Future.microtask(() => _handleNotificationOpen(initialMessage));
     }
+  }
+
+  void _handleNotificationOpen(RemoteMessage message) {
+    if (CustomNotificationPopupController.isCustomCampaignMessage(message)) {
+      _ensurePopupController();
+      Get.find<CustomNotificationPopupController>()
+          .openFromNotificationTap(message);
+      return;
+    }
+    Get.to(() => NotificationScreen());
   }
 }

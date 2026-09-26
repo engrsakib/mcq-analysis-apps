@@ -119,12 +119,22 @@ class _NotificationScreenState extends State<NotificationScreen> {
     final moduleColor = _moduleColor(item.module);
     final timeStr = DateFormat('hh:mm a').format(item.time.toLocal());
 
-    return Container(
+    return InkWell(
+      onTap: () {
+        if (!item.isRead) {
+          controller.markAsRead(item.id);
+        }
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: item.isRead ? Colors.white : const Color(0xFFF0FDF4),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade100, width: 1),
+        border: Border.all(
+          color: item.isRead ? Colors.grey.shade100 : SColor.primary.withValues(alpha: 0.25),
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
             color: moduleColor.withOpacity(0.06),
@@ -158,9 +168,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
                       Expanded(
                         child: Text(
                           item.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                            fontWeight:
+                                item.isRead ? FontWeight.w600 : FontWeight.w800,
                             color: Colors.black87,
                             height: 1.3,
                           ),
@@ -207,6 +218,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -214,6 +226,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
   IconData _moduleIcon(String module) {
     switch (module) {
+      case 'admin-broadcast':
+        return Icons.campaign_outlined;
       case 'study-plan':
         return Icons.menu_book_rounded;
       case 'books':
@@ -234,6 +248,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
   Color _moduleColor(String module) {
     switch (module) {
+      case 'admin-broadcast':
+        return SColor.primary;
       case 'study-plan':
         return const Color(0xFF3B82F6); // blue
       case 'books':
@@ -254,6 +270,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
   String _moduleLabel(String module) {
     switch (module) {
+      case 'admin-broadcast':
+        return 'Admin message';
       case 'study-plan':
         return 'Study Plan';
       case 'books':

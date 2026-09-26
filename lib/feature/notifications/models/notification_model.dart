@@ -7,6 +7,8 @@ class NotificationModel {
   final DateTime time;
   final bool isRead;
   final DateTime createdAt;
+  final String? kind;
+  final String? campaignId;
 
   const NotificationModel({
     required this.id,
@@ -17,7 +19,11 @@ class NotificationModel {
     required this.time,
     required this.isRead,
     required this.createdAt,
+    this.kind,
+    this.campaignId,
   });
+
+  bool get isCustomCampaign => kind == 'custom_campaign';
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) {
     final timeRaw = json['time']?.toString();
@@ -37,6 +43,8 @@ class NotificationModel {
       time: parsedTime ?? fallback,
       isRead: json['isRead'] == true,
       createdAt: parsedCreated ?? fallback,
+      kind: json['kind']?.toString(),
+      campaignId: json['campaignId']?.toString(),
     );
   }
 }

@@ -275,6 +275,8 @@ class _SubjectiveExamScreenState extends State<SubjectiveExamScreen> {
                       style: STextTheme.subHeadLine().copyWith(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
+                        color: SColor.textPrimary,
+                        height: 1.25,
                       ),
                     ),
                     SizedBox(height: 4.h),

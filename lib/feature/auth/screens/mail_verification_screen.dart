@@ -31,7 +31,7 @@ class MailVerificationScreen extends StatelessWidget {
             children: [
               Center(
                 child: Image(
-                  width: 100.r,
+                  width: 110.r,
                   image: const AssetImage(ImagePath.logo),
                 ),
               ),

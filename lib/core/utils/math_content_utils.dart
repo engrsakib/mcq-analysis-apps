@@ -73,6 +73,10 @@ class MathContentUtils {
 
     if (trimmed.contains('^')) return true;
 
+    if (RegExp(r'[\u00B2\u00B3\u00B9\u2070-\u207F\u2080-\u209F]').hasMatch(trimmed)) {
+      return true;
+    }
+
     // Subscript underscore (e.g. x_2), not fill-in-blank runs (___).
     return RegExp(r'(?<!_)_(?!_)\w').hasMatch(trimmed);
   }
@@ -80,6 +84,14 @@ class MathContentUtils {
   static bool _isEquationHeuristic(String trimmed) {
     final hasEquals = trimmed.contains('=');
     final hasOperator = _mathOperatorPattern.hasMatch(trimmed);
+
+    // A normal English sentence may contain a dash or hyphen. Do not send
+    // multi-word prose to Math.tex, because math mode removes word spacing.
+    if (!hasEquals &&
+        !containsBangla(trimmed) &&
+        trimmed.split(RegExp(r'\s+')).length > 4) {
+      return false;
+    }
 
     if (hasEquals && (hasOperator || containsBangla(trimmed))) return true;
 
@@ -103,9 +115,119 @@ class MathContentUtils {
     return _hasExplicitLatex(trimmed) || _isEquationHeuristic(trimmed);
   }
 
+  /// Prose-safe: ZWSP/BOM only (preserve Bengali ZWNJ U+200C).
+  static String stripProseInvisibleChars(String text) {
+    return text.replaceAll(RegExp(r'[\u200B\uFEFF]'), '');
+  }
+
+  /// Math segments: also strip ZWJ (U+200D) that breaks Math.tex tokenization.
+  static String stripMathInvisibleChars(String text) {
+    return text.replaceAll(RegExp(r'[\u200B\u200D\uFEFF]'), '');
+  }
+
+  /// CMS unicode scripts (x², a₁) → `^` / `_` (preserves `\\text{}` blocks).
+  static String normalizeUnicodeMathScripts(String input) {
+    final buffer = StringBuffer();
+    var i = 0;
+    while (i < input.length) {
+      if (input.startsWith(r'\text{', i)) {
+        final openBrace = i + 5;
+        if (openBrace < input.length && input[openBrace] == '{') {
+          final close = _findMatchingBrace(input, openBrace);
+          buffer.write(input.substring(i, close + 1));
+          i = close + 1;
+          continue;
+        }
+      }
+
+      final ch = input[i];
+      final code = ch.codeUnitAt(0);
+      final prev = buffer.isEmpty ? '' : buffer.toString()[buffer.length - 1];
+      final prevIsBase = RegExp(r'[a-zA-Z0-9)\}]').hasMatch(prev);
+
+      if (prevIsBase) {
+        final sup = _mapSuperscriptChar(code);
+        if (sup != null) {
+          buffer.write(sup.length > 1 ? '^${sup}' : '^$sup');
+          i += 1;
+          continue;
+        }
+        final sub = _mapSubscriptChar(code);
+        if (sub != null) {
+          buffer.write(sub.length > 1 ? '_$sub' : '_$sub');
+          i += 1;
+          continue;
+        }
+      }
+
+      if (ch == '\u2212' || ch == '\u2013' || ch == '\u2014') {
+        buffer.write('-');
+        i += 1;
+        continue;
+      }
+
+      buffer.write(ch);
+      i += 1;
+    }
+    return buffer.toString();
+  }
+
+  /// CMS spaced superscripts (`x ^ { 2 }`) → `x^{2}` (math segments only).
+  static String normalizeSpacedMathSuperscripts(String input) {
+    var s = input;
+    String prev;
+    do {
+      prev = s;
+      s = s.replaceAllMapped(
+        RegExp(r'([a-zA-Z0-9)\}])\s*\^\s*\{\s*([^}]+?)\s*\}'),
+        (m) => '${m[1]}^{${m[2]!.trim()}}',
+      );
+      s = s.replaceAllMapped(
+        RegExp(r'([a-zA-Z0-9)\}])\s*\^\s*([0-9a-zA-Z])'),
+        (m) => '${m[1]}^${m[2]}',
+      );
+    } while (s != prev);
+    return s;
+  }
+
+  static String? _mapSuperscriptChar(int code) {
+    const map = <int, String>{
+      0x00B9: '1',
+      0x00B2: '2',
+      0x00B3: '3',
+      0x2070: '0',
+      0x2074: '4',
+      0x2075: '5',
+      0x2076: '6',
+      0x2077: '7',
+      0x2078: '8',
+      0x2079: '9',
+      0x207A: '+',
+      0x207B: '-',
+      0x207E: '=',
+    };
+    if (map.containsKey(code)) return map[code];
+    if (code >= 0x2070 && code <= 0x2079) {
+      return code == 0x2070 ? '0' : '${code - 0x2070}';
+    }
+    return null;
+  }
+
+  static String? _mapSubscriptChar(int code) {
+    if (code >= 0x2080 && code <= 0x2089) return '${code - 0x2080}';
+    if (code == 0x208A) return '+';
+    if (code == 0x208B) return '-';
+    if (code == 0x208E) return '=';
+    return null;
+  }
+
   /// Converts Bengali numerals and unicode roots to LaTeX-friendly ASCII math.
   static String normalizeMathInput(String input) {
-    var value = normalizeBanglaDigitsToAscii(input);
+    var value = normalizeSpacedMathSuperscripts(
+      normalizeUnicodeMathScripts(
+        stripMathInvisibleChars(normalizeBanglaDigitsToAscii(input)),
+      ),
+    );
     value = _normalizeUnicodeRootNotation(value);
     return value;
   }
@@ -188,18 +310,56 @@ class MathContentUtils {
 
   /// Collapses CMS typos like `হ ল ে` → `হলে` without touching word spaces.
   static String normalizeBanglaSpacing(String text) {
-    return text.replaceAllMapped(
-      RegExp(r'[\u0980-\u09FF\u200C\u200D](?:\s+[\u0980-\u09FF\u200C\u200D]){2,}'),
-      (match) => match.group(0)!.replaceAll(RegExp(r'\s+'), ''),
+    final parts = text.split(RegExp(r'(\s+)'));
+    final output = StringBuffer();
+    var index = 0;
+
+    while (index < parts.length) {
+      final part = parts[index];
+      if (part.trim().isEmpty || !_isShortBanglaToken(part)) {
+        output.write(part);
+        index++;
+        continue;
+      }
+
+      final run = <String>[part];
+      var cursor = index;
+      while (cursor + 2 < parts.length &&
+          parts[cursor + 1].trim().isEmpty &&
+          _isShortBanglaToken(parts[cursor + 2])) {
+        run.add(parts[cursor + 2]);
+        cursor += 2;
+      }
+
+      if (run.length >= 3) {
+        output.write(run.join());
+        index = cursor + 1;
+      } else {
+        output.write(part);
+        index++;
+      }
+    }
+
+    return output.toString();
+  }
+
+  static bool _isShortBanglaToken(String value) {
+    // Only join single-code-point OCR fragments. Joining two-code-point
+    // chunks can silently concatenate legitimate Bengali words.
+    if (value.isEmpty || value.runes.length != 1) return false;
+    return value.runes.every(
+      (code) => (code >= 0x0980 && code <= 0x09FF) ||
+          code == 0x200C ||
+          code == 0x200D,
     );
   }
 
   /// Splits hybrid strings into [Math.tex] segments and Flutter [Text] segments.
   static List<MathContentSegment> parseHybridContent(String input) {
-    var value = normalizeBanglaSpacing(
-      normalizeMathInput(
-        _standardizeInlineDelimiters(normalizeLatex(input)),
-      ),
+    // Preserve database prose exactly. Math normalization is applied later
+    // to math segments only, never to the complete question string.
+    var value = stripProseInvisibleChars(
+      _standardizeInlineDelimiters(normalizeLatex(input)),
     );
     if (value.isEmpty) return [];
 
@@ -208,23 +368,124 @@ class MathContentUtils {
 
     // Pure Bengali prose — render entirely as Flutter Text.
     if (containsBanglaLetters(value) && !_hasExplicitLatex(value)) {
-      return [MathContentSegment(isMath: false, content: value)];
+      final hasLatin = RegExp(r'[a-zA-Z]').hasMatch(value);
+      final hasEquationEquals = value.contains('=');
+      if (!hasLatin || !hasEquationEquals) {
+        return [MathContentSegment(isMath: false, content: value)];
+      }
     }
 
     // LaTeX with \text{…} (often Bengali) must be split — Math.tex cannot render it.
     if (_hasTextCommand(value)) {
-      return coalesceDisplaySegments(_mergeAdjacentSegments(_parseMixedContent(value)));
+      return coalesceDisplaySegments(
+        coalesceConsecutiveMathSegments(
+          _mergeAdjacentSegments(_parseMixedContent(value)),
+        ),
+      );
     }
 
     // Pure LaTeX without Bengali letters — whole-line formulas only.
     if (!containsBanglaLetters(value) && _hasExplicitLatex(value)) {
       if (_hasInlineDelimitedLatex(value)) {
-        return _parseMixedContent(value);
+        return coalesceConsecutiveMathSegments(
+          coalesceDisplaySegments(_mergeAdjacentSegments(_parseMixedContent(value))),
+        );
       }
       return [MathContentSegment(isMath: true, content: value)];
     }
 
-    return _parseMixedContent(value);
+    return coalesceConsecutiveMathSegments(
+      coalesceDisplaySegments(_mergeAdjacentSegments(_parseMixedContent(value))),
+    );
+  }
+
+  /// Alternating math + Bengali prose → one `Math.tex` document.
+  static String? tryComposeUnifiedHybridLatex(String raw) {
+    final cleaned = stripProseInvisibleChars(raw.trim());
+    if (cleaned.isEmpty || !containsBanglaLetters(cleaned)) return null;
+
+    final segments = parseHybridContent(cleaned);
+    if (segments.length < 2) return null;
+    if (!segments.any((s) => s.isMath) || !segments.any((s) => !s.isMath)) {
+      return null;
+    }
+
+    final buffer = StringBuffer();
+    for (var i = 0; i < segments.length; i++) {
+      final segment = segments[i];
+      final next = i + 1 < segments.length ? segments[i + 1] : null;
+      if (segment.isMath) {
+        final prepared = prepareLatexForRender(segment.content);
+        if (prepared.isEmpty) return null;
+        buffer.write(prepared);
+        if (next != null && !next.isMath) {
+          buffer.write(r'\;');
+        }
+      } else {
+        var text = segment.content.trim();
+        if (text.isEmpty) continue;
+        final prev = i > 0 ? segments[i - 1] : null;
+        if (prev != null && prev.isMath && !text.startsWith(' ') && !text.startsWith('\u2009')) {
+          text = ' $text';
+        }
+        if (next != null && next.isMath && !text.endsWith(' ')) {
+          text = '$text ';
+        }
+        final escaped = text
+            .replaceAll(r'\', r'\textbackslash{}')
+            .replaceAll('}', r'\}');
+        buffer.write('\\text{$escaped}');
+        if (next != null && next.isMath) {
+          buffer.write(r'\;');
+        }
+      }
+    }
+
+    final composed = buffer.toString().trim();
+    return composed.isEmpty ? null : composed;
+  }
+
+  /// Thin space before Bengali when math and prose were abutted in the source.
+  static String proseAfterMathSpacing(String math, String prose) {
+    if (prose.isEmpty) return prose;
+    if (prose.startsWith(' ') || prose.startsWith('\u2009')) return prose;
+
+    final trimmedMath = math.trimRight();
+    if (trimmedMath.isEmpty) return prose;
+
+    final last = trimmedMath[trimmedMath.length - 1];
+    if (RegExp(r'[\d)\}]').hasMatch(last) &&
+        RegExp(r'[\u0980-\u09FF]').hasMatch(prose[0])) {
+      return '\u2009$prose';
+    }
+    return prose;
+  }
+
+  static int _firstBanglaLetterIndex(String value) {
+    for (var i = 0; i < value.length; i++) {
+      final code = value.codeUnitAt(i);
+      if (code >= 0x0980 && code <= 0x09FF) {
+        if (code < 0x09E6 || code > 0x09EF) return i;
+      }
+    }
+    return -1;
+  }
+
+  static bool _isInsideTextBlock(String value, int index) {
+    var i = 0;
+    while (i < value.length) {
+      if (value.startsWith(r'\text{', i)) {
+        final openBrace = i + 5;
+        if (openBrace < value.length && value[openBrace] == '{') {
+          final close = _findMatchingBrace(value, openBrace);
+          if (index >= i && index <= close) return true;
+          i = close + 1;
+          continue;
+        }
+      }
+      i++;
+    }
+    return false;
   }
 
   static bool _hasTextCommand(String value) => _textCommandPattern.hasMatch(value);
@@ -293,15 +554,65 @@ class MathContentUtils {
       final end = _readPlainRunEnd(value, cursor);
       final chunk = value.substring(cursor, end).trim();
       if (chunk.isNotEmpty) {
-        final isMath = _hasExplicitLatex(chunk) &&
-            !containsBanglaLetters(chunk) &&
-            RegExp(r'[a-zA-Z\d^_\\]').hasMatch(chunk);
+        final isMath = !containsBanglaLetters(chunk) &&
+            RegExp(r'[a-zA-Z]').hasMatch(chunk) &&
+            (_hasExplicitLatex(chunk) || _isEquationHeuristic(chunk)) &&
+            RegExp(r'[a-zA-Z\d^_\\=+\-×÷*/^()]').hasMatch(chunk);
         _appendSegment(segments, isMath, chunk);
       }
       cursor = end;
     }
 
-    return coalesceDisplaySegments(_mergeAdjacentSegments(segments));
+    return coalesceConsecutiveMathSegments(
+      coalesceDisplaySegments(_mergeAdjacentSegments(segments)),
+    );
+  }
+
+  /// Merges consecutive [Math.tex] chunks without injecting gaps at operators.
+  static List<MathContentSegment> coalesceConsecutiveMathSegments(
+    List<MathContentSegment> segments,
+  ) {
+    if (segments.length < 2) return segments;
+
+    final merged = <MathContentSegment>[segments.first];
+    for (var i = 1; i < segments.length; i++) {
+      final current = segments[i];
+      final previous = merged.last;
+      if (previous.isMath && current.isMath) {
+        merged[merged.length - 1] = MathContentSegment(
+          isMath: true,
+          content: _joinMathSegmentContents(previous.content, current.content),
+        );
+      } else {
+        merged.add(current);
+      }
+    }
+    return merged;
+  }
+
+  static String _joinMathSegmentContents(String left, String right) {
+    if (left.isEmpty) return right;
+    if (right.isEmpty) return left;
+
+    var r = right.trimLeft();
+    r = r.replaceFirst(RegExp(r'^-\s+'), '-');
+    r = r.replaceFirst(RegExp(r'^\+\s+'), '+');
+
+    if (left.endsWith(' ') || r.startsWith(' ')) {
+      return '$left$r';
+    }
+
+    final leftLast = left[left.length - 1];
+    final rightFirst = r[0];
+    if ('+-*/^=≠≤≥<>('.contains(leftLast) ||
+        '+-*/^=)('.contains(rightFirst)) {
+      return '$left$r';
+    }
+    if (RegExp(r'[\d\}\)]').hasMatch(leftLast) &&
+        RegExp(r'[\-+*/^=(\d]').hasMatch(rightFirst)) {
+      return '$left$r';
+    }
+    return '$left $r';
   }
 
   /// Merges consecutive text segments for a single shaping run; keeps math separate.
@@ -376,7 +687,7 @@ class MathContentUtils {
         merged[merged.length - 1] = MathContentSegment(
           isMath: previous.isMath,
           content: previous.isMath
-              ? '${previous.content} ${current.content}'.trim()
+              ? _joinMathSegmentContents(previous.content, current.content)
               : _joinTextSegmentContents(previous.content, current.content),
         );
       } else {
@@ -487,7 +798,9 @@ class MathContentUtils {
 
   /// Prepares a pure math segment for [Math.tex] (never wraps Bengali).
   static String prepareLatexForRender(String input) {
-    var value = normalizeMathInput(normalizeLatex(input));
+    var value = stripMathInvisibleChars(
+      normalizeMathInput(normalizeLatex(input)),
+    );
     if (value.isEmpty) return value;
 
     value = value.replaceAll(RegExp(r'^[,;:\s]+|[,;:\s]+$'), '').trim();
@@ -570,7 +883,8 @@ class MathContentUtils {
     bool softWrap = true,
     int? maxLines,
   }) {
-    final normalized = normalizeBanglaSpacing(text);
+    // Prose must retain the spaces authored in the database.
+    final normalized = stripProseInvisibleChars(text);
     final resolvedBase = resolveTextStyle(style, normalized);
 
     if (!containsFillInBlankMarkers(normalized)) {

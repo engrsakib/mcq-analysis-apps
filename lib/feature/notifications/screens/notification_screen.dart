@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import '../../../core/utils/html_content.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../../../core/universal_widgets/s_app_bar.dart';
@@ -166,9 +167,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: Text(
-                          item.title,
-                          style: TextStyle(
+                        child: NotificationRichBody(
+                          htmlOrText: item.title,
+                          textStyle: TextStyle(
                             fontSize: 14,
                             fontWeight:
                                 item.isRead ? FontWeight.w600 : FontWeight.w800,
@@ -186,9 +187,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    item.description,
-                    style: TextStyle(
+                  NotificationRichBody(
+                    htmlOrText: item.description,
+                    textStyle: TextStyle(
                       fontSize: 13,
                       color: Colors.grey.shade500,
                       height: 1.4,

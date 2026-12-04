@@ -145,6 +145,29 @@ class _HybridMathRow extends StatelessWidget {
 
     if (segments.isEmpty) return const SizedBox.shrink();
 
+    // A unified Math.tex document is not safely wrappable when it contains
+    // Bengali text. Render mixed Bengali/math content as separate segments so
+    // the formula card can wrap without clipping or overlapping text.
+    final unified = MathContentUtils.containsBanglaLetters(rawText)
+        ? null
+        : MathContentUtils.tryComposeUnifiedHybridLatex(rawText);
+    if (unified != null) {
+      final prepared = MathContentUtils.prepareLatexForRender(unified);
+      if (prepared.isNotEmpty) {
+        final texStyle = MathContentUtils.mathTexStyle(style);
+        return Math.tex(
+          prepared,
+          textStyle: texStyle,
+          mathStyle: MathStyle.text,
+          onErrorFallback: (_) => _buildSplitHybridRow(segments),
+        );
+      }
+    }
+
+    return _buildSplitHybridRow(segments);
+  }
+
+  Widget _buildSplitHybridRow(List<MathContentSegment> segments) {
     if (segments.length == 1 && !segments.first.isMath) {
       return MathContentUtils.buildProseText(
         text: segments.first.content,
@@ -162,19 +185,28 @@ class _HybridMathRow extends StatelessWidget {
       TextSpan(
         style: style,
         children: [
-          for (final segment in segments) ...[
-            if (segment.isMath)
+          for (var i = 0; i < segments.length; i++) ...[
+            if (segments[i].isMath)
               WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
+                alignment: PlaceholderAlignment.baseline,
+                baseline: TextBaseline.alphabetic,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: _buildMathSegment(segment.content),
+                  child: _buildMathSegment(segments[i].content),
                 ),
               )
             else
               TextSpan(
-                text: segment.content,
-                style: MathContentUtils.resolveTextStyle(style, segment.content),
+                text: i > 0 && segments[i - 1].isMath
+                    ? MathContentUtils.proseAfterMathSpacing(
+                        segments[i - 1].content,
+                        segments[i].content,
+                      )
+                    : segments[i].content,
+                style: MathContentUtils.resolveTextStyle(
+                  style,
+                  segments[i].content,
+                ),
               ),
           ],
         ],

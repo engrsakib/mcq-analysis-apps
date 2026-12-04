@@ -11,6 +11,9 @@ class BrandingLogo extends StatelessWidget {
     this.size = BrandingLogoSize.authHero,
   });
 
+  /// Global logo scale (10% larger than baseline responsive sizes).
+  static const double scale = 1.1;
+
   final BrandingLogoSize size;
 
   @override
@@ -18,8 +21,10 @@ class BrandingLogo extends StatelessWidget {
     final screenWidth = MediaQuery.sizeOf(context).width;
 
     final double width = switch (size) {
-      BrandingLogoSize.appBar => (screenWidth * 0.48).clamp(180.0, 280.0),
-      BrandingLogoSize.authHero => (screenWidth * 0.82).clamp(280.0, 520.0),
+      BrandingLogoSize.appBar =>
+        (screenWidth * 0.48 * scale).clamp(198.0, 308.0),
+      BrandingLogoSize.authHero =>
+        (screenWidth * 0.82 * scale).clamp(308.0, 572.0),
     };
 
     final double height = switch (size) {

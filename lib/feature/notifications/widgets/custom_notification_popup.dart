@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 
+import '../../../core/utils/html_content.dart';
 import '../../../core/theme/SColor.dart';
 import '../../../core/theme/text_theme.dart';
 import '../models/notification_model.dart';
@@ -54,9 +55,9 @@ class CustomNotificationPopup extends StatelessWidget {
               ],
             ),
             SizedBox(height: 8.h),
-            Text(
-              notification.title,
-              style: STextTheme.subHeadLine().copyWith(
+            NotificationRichBody(
+              htmlOrText: notification.title,
+              textStyle: STextTheme.subHeadLine().copyWith(
                 fontSize: 17.sp,
                 fontWeight: FontWeight.w700,
                 color: SColor.textPrimary,
@@ -64,12 +65,17 @@ class CustomNotificationPopup extends StatelessWidget {
               ),
             ),
             SizedBox(height: 10.h),
-            Text(
-              notification.description,
-              style: TextStyle(
-                fontSize: 14.sp,
-                height: 1.45,
-                color: SColor.textSecondary,
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: 220.h),
+              child: SingleChildScrollView(
+                child: NotificationRichBody(
+                  htmlOrText: notification.description,
+                  textStyle: TextStyle(
+                    fontSize: 14.sp,
+                    height: 1.45,
+                    color: SColor.textSecondary,
+                  ),
+                ),
               ),
             ),
             SizedBox(height: 18.h),

@@ -19,6 +19,7 @@ import '../widgets/more_grid_tile.dart';
 import '../widgets/more_menu_item.dart';
 import '../widgets/profile_sheet.dart';
 import 'personal_growth_screen.dart';
+import '../../study_room/screens/study_room_list_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -114,6 +115,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           iconBackground: SColor.cardAccent,
                           onTap: () =>
                               Get.find<InitialController>().openLeaderboard(),
+                        ),
+                        MoreGridTile(
+                          icon: const Icon(
+                            Icons.mic_none_rounded,
+                            color: SColor.primary,
+                            size: 24,
+                          ),
+                          title: 'Study Room',
+                          iconBackground: SColor.cardAccent,
+                          onTap: () => Get.to(
+                            () => const StudyRoomListScreen(),
+                          ),
                         ),
                         MoreGridTile(
                           icon: const Icon(

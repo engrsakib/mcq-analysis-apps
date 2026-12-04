@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 
+import '../core/utils/html_content.dart';
 import 'notifications/controllers/custom_notification_popup_controller.dart';
 
 const String defaultForegroundNotificationTitle = 'MCQ Analysis';
@@ -10,12 +11,14 @@ String resolveForegroundNotificationTitle(RemoteMessage message) {
   final notification = message.notification;
   final fromNotification = notification?.title?.trim();
   if (fromNotification != null && fromNotification.isNotEmpty) {
-    return fromNotification;
+    return stripHtmlToPlainText(fromNotification);
   }
 
   for (final key in ['subject', 'title']) {
     final value = message.data[key]?.toString().trim();
-    if (value != null && value.isNotEmpty) return value;
+    if (value != null && value.isNotEmpty) {
+      return stripHtmlToPlainText(value);
+    }
   }
 
   return defaultForegroundNotificationTitle;
@@ -25,12 +28,14 @@ String resolveForegroundNotificationBody(RemoteMessage message) {
   final notification = message.notification;
   final fromNotification = notification?.body?.trim();
   if (fromNotification != null && fromNotification.isNotEmpty) {
-    return fromNotification;
+    return stripHtmlToPlainText(fromNotification);
   }
 
   for (final key in ['body', 'description']) {
     final value = message.data[key]?.toString().trim();
-    if (value != null && value.isNotEmpty) return value;
+    if (value != null && value.isNotEmpty) {
+      return stripHtmlToPlainText(value);
+    }
   }
 
   return '';

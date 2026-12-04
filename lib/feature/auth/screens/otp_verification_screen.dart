@@ -65,7 +65,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             children: [
               Center(
                 child: Image(
-                  width: 100.r,
+                  width: 110.r,
                   image: const AssetImage(ImagePath.logo),
                 ),
               ),

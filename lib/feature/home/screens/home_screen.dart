@@ -890,7 +890,7 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: SColor.surfaceAlt,
         elevation: 0,
         scrolledUnderElevation: 0,
-        toolbarHeight: 72.h,
+        toolbarHeight: 80.h,
         title: const BrandingLogo(size: BrandingLogoSize.appBar),
         centerTitle: true,
         titleSpacing: 0,

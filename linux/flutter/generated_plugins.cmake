@@ -4,6 +4,8 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   file_selector_linux
+  flutter_webrtc
+  livekit_client
   open_file_linux
   printing
   url_launcher_linux

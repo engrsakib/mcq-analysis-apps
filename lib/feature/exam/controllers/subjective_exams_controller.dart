@@ -29,12 +29,11 @@ class SubjectiveExamsController extends GetxController {
     super.onClose();
   }
 
-  Future<void> fetchLiveSubjectiveExams() async {
+  Future<void> fetchLiveSubjectiveExams({String? examTypeId}) async {
     try {
       isLiveLoading.value = true;
-      final response = await ApiClient.get(
-        'exam/user?page=1&limit=20&isLive=true&excludeSubject=Model Test',
-      );
+      final typeQuery = examTypeId == null ? '' : '&exam_type_id=${Uri.encodeQueryComponent(examTypeId)}';
+      final response = await ApiClient.get('exam/user?page=1&limit=20&isLive=true&excludeSubject=Model Test$typeQuery');
 
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
@@ -55,20 +54,19 @@ class SubjectiveExamsController extends GetxController {
     }
   }
 
-  Future<void> refreshAll({String search = ''}) async {
+  Future<void> refreshAll({String search = '', String? examTypeId}) async {
     await Future.wait([
-      getExamList(search: search),
-      fetchLiveSubjectiveExams(),
+      getExamList(search: search, examTypeId: examTypeId),
+      fetchLiveSubjectiveExams(examTypeId: examTypeId),
     ]);
   }
 
-  Future<void> getExamList({String search = ''}) async {
+  Future<void> getExamList({String search = '', String? examTypeId}) async {
     try {
       isLoading.value = true;
       final encodedSearch = Uri.encodeQueryComponent(search);
-      final response = await ApiClient.get(
-        'exam/user?page=1&limit=100&searchTerm=$encodedSearch&excludeSubject=Model Test',
-      );
+      final typeQuery = examTypeId == null ? '' : '&exam_type_id=${Uri.encodeQueryComponent(examTypeId)}';
+      final response = await ApiClient.get('exam/user?page=1&limit=100&searchTerm=$encodedSearch&excludeSubject=Model Test$typeQuery');
 
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);

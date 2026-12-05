@@ -9,7 +9,6 @@ import '../../announcements/controllers/announcement_controller.dart';
 import '../../fcm_token_service.dart';
 import '../../notifications/controllers/custom_notification_popup_controller.dart';
 import '../../settings/controllers/user_info_controller.dart';
-import '../../exam/screens/exam_screen.dart';
 
 class InitialController extends GetxController {
   final PageController pageController = PageController();
@@ -29,7 +28,10 @@ class InitialController extends GetxController {
 
   void onTap(int index) {
     if (index == examTabIndex) {
-      Get.to(() => const ExamScreen());
+      if (currentIndex.value != examTabIndex) {
+        pageController.jumpToPage(examTabIndex);
+        currentIndex.value = examTabIndex;
+      }
       return;
     }
 

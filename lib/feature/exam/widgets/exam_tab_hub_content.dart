@@ -289,15 +289,15 @@ class _SubjectiveModelTestSection extends StatelessWidget {
               child: const Center(child: CircularProgressIndicator()),
             )
           else if (exams.isEmpty)
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-              child: Text(
-                'No subjective model tests yet. Open Subjective Model Test from the menu to browse subjects.',
-                style: TextStyle(
-                  color: Colors.grey.shade600,
-                  fontSize: 13.sp,
-                ),
-              ),
+            Container(
+              margin: EdgeInsets.symmetric(horizontal: 16.w),
+              padding: EdgeInsets.all(16.r),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16.r)),
+              child: Row(children: [
+                Icon(Icons.menu_book_outlined, color: SColor.primary),
+                SizedBox(width: 10.w),
+                Expanded(child: Text('No subjective model test is currently available.', style: TextStyle(color: Colors.grey.shade600, fontSize: 13.sp))),
+              ]),
             )
           else
             ExamPreviewCarousel(exams: exams, showSubjectLabel: true),

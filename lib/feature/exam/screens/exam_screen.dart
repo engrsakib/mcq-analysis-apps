@@ -18,6 +18,7 @@ import '../utils/exam_sort_utils.dart';
 import '../widgets/exam_tab_hub_content.dart';
 import '../../../core/network/api_client.dart';
 import 'dart:convert';
+import 'package:get_storage/get_storage.dart';
 
 class ExamScreen extends StatefulWidget {
   final bool isGoBack;
@@ -59,6 +60,8 @@ class _ExamScreenState extends State<ExamScreen> {
   String? _selectedExamTypeId;
   String? _selectedExamTypeName;
   bool _showAllExamTypes = false;
+  bool _isPickerOpen = false;
+  static const _examTypeStorageKey = 'selected_exam_type';
 
   String? get _activeExamTypeId => _showAllExamTypes ? null : (_selectedExamTypeId ?? widget.examTypeId);
   String? get _activeExamTypeName => _showAllExamTypes ? null : (_selectedExamTypeName ?? widget.examTypeName);
@@ -71,19 +74,45 @@ class _ExamScreenState extends State<ExamScreen> {
     _examController = Get.put(ExamController());
     Get.put(SubjectiveExamsController());
 
-    if (widget.isHubMode) {
-      _refreshHubData().then((_) {
-        if (!mounted) return;
-        WidgetsBinding.instance.addPostFrameCallback((_) => _showExamTypePicker());
-      });
-    } else if (widget.liveExamsOnly) {
-      _refreshLiveExams().then((_) {
-        if (mounted) WidgetsBinding.instance.addPostFrameCallback((_) => _showExamTypePicker());
-      });
+    _initializeExamFlow();
+  }
+
+  Future<void> _initializeExamFlow() async {
+    final storage = GetStorage();
+    final saved = storage.read(_examTypeStorageKey);
+    if (widget.examTypeId != null) {
+      _selectedExamTypeId = widget.examTypeId;
+      _selectedExamTypeName = widget.examTypeName;
+      await storage.write(_examTypeStorageKey, {'id': widget.examTypeId, 'name': widget.examTypeName});
+    } else if (saved is Map && saved['id'] != null && mounted) {
+      final savedId = saved?['id']?.toString();
+      _showAllExamTypes = savedId == '__all__';
+      _selectedExamTypeId = _showAllExamTypes ? null : savedId;
+      _selectedExamTypeName = _showAllExamTypes ? null : saved?['name']?.toString();
     }
+
+    if (widget.isHubMode) {
+      await _refreshHubData(examTypeId: _activeExamTypeId);
+    } else if (widget.liveExamsOnly) {
+      await _refreshLiveExams(examTypeId: _activeExamTypeId);
+    } else {
+      await Future.wait([
+        _examController.fetchLiveExams(examTypeId: _activeExamTypeId),
+        _examController.fetchUpcommingExam(examTypeId: _activeExamTypeId),
+        examController.getExamList(examTypeId: _activeExamTypeId),
+        Get.find<SubjectiveExamsController>().refreshAll(examTypeId: _activeExamTypeId),
+      ]);
+    }
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showExamTypePicker());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   Future<void> _showExamTypePicker() async {
+    if (_isPickerOpen || !mounted) return;
+    _isPickerOpen = true;
     final options = <String, String>{};
     try {
       final response = await ApiClient.get('exam/exam-types');
@@ -108,38 +137,62 @@ class _ExamScreenState extends State<ExamScreen> {
     for (final exam in _examController.upcomingExams) {
       if (exam.examTypeId != null && exam.examTypeName != null) options[exam.examTypeId!] = exam.examTypeName!;
     }
-    if (!mounted) return;
+    if (!mounted) {
+      _isPickerOpen = false;
+      return;
+    }
     options.removeWhere((id, _) => id.isEmpty);
     final allOptions = <String, String>{'__all__': 'সকল পরীক্ষা', ...options};
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _ExamTypePicker(options: allOptions, onSelected: (id, name) {
+      builder: (_) => _ExamTypePicker(selectedId: _activeExamTypeId ?? '__all__', options: allOptions, onSelected: (id, name) {
         Navigator.of(context).pop();
-        setState(() {
-          _showAllExamTypes = id == '__all__';
-          _selectedExamTypeId = id == '__all__' ? null : id;
-          _selectedExamTypeName = id == '__all__' ? null : name;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          setState(() {
+            _showAllExamTypes = id == '__all__';
+            _selectedExamTypeId = id == '__all__' ? null : id;
+            _selectedExamTypeName = id == '__all__' ? null : name;
+          });
+          GetStorage().write(_examTypeStorageKey, {'id': id, 'name': name});
+          _refreshForSelectedType(id == '__all__' ? null : id);
         });
       }),
     );
+    _isPickerOpen = false;
   }
 
-  Future<void> _refreshLiveExams() async {
+  Future<void> _refreshLiveExams({String? examTypeId}) async {
     await Future.wait([
-      _examController.fetchLiveExams(),
-      Get.find<SubjectiveExamsController>().fetchLiveSubjectiveExams(),
+      _examController.fetchLiveExams(examTypeId: examTypeId),
+      Get.find<SubjectiveExamsController>().fetchLiveSubjectiveExams(examTypeId: examTypeId),
     ]);
   }
 
-  Future<void> _refreshHubData() async {
+  Future<void> _refreshHubData({String? examTypeId}) async {
     await Future.wait([
-      _examController.fetchLiveExams(),
-      _examController.fetchUpcommingExam(),
-      examController.getExamList(),
-      Get.find<SubjectiveExamsController>().refreshAll(),
+      _examController.fetchLiveExams(examTypeId: examTypeId),
+      _examController.fetchUpcommingExam(examTypeId: examTypeId),
+      examController.getExamList(examTypeId: examTypeId),
+      Get.find<SubjectiveExamsController>().refreshAll(examTypeId: examTypeId),
     ]);
+  }
+
+  Future<void> _refreshForSelectedType(String? examTypeId) async {
+    if (widget.isHubMode) {
+      await _refreshHubData(examTypeId: examTypeId);
+    } else if (widget.liveExamsOnly) {
+      await _refreshLiveExams(examTypeId: examTypeId);
+    } else {
+      await Future.wait([
+        _examController.fetchLiveExams(examTypeId: examTypeId),
+        _examController.fetchUpcommingExam(examTypeId: examTypeId),
+        examController.getExamList(examTypeId: examTypeId),
+        Get.find<SubjectiveExamsController>().refreshAll(examTypeId: examTypeId),
+      ]);
+    }
   }
 
   @override
@@ -872,9 +925,10 @@ class _ExamScreenState extends State<ExamScreen> {
 }
 
 class _ExamTypePicker extends StatelessWidget {
-  const _ExamTypePicker({required this.options, required this.onSelected});
+  const _ExamTypePicker({required this.options, required this.onSelected, required this.selectedId});
   final Map<String, String> options;
   final void Function(String id, String name) onSelected;
+  final String selectedId;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -886,7 +940,21 @@ class _ExamTypePicker extends StatelessWidget {
         const SizedBox(height: 4),
         Text('Select a category to browse its exams', style: TextStyle(color: Colors.grey.shade600)),
         const SizedBox(height: 14),
-        ...options.entries.map((entry) => ListTile(leading: CircleAvatar(backgroundColor: SColor.primary.withOpacity(.1), child: Icon(Icons.menu_book_outlined, color: SColor.primary)), title: Text(entry.value, style: const TextStyle(fontWeight: FontWeight.w600)), trailing: const Icon(Icons.chevron_right), onTap: () => onSelected(entry.key, entry.value))),
+        ...options.entries.map((entry) {
+          final isSelected = entry.key == selectedId;
+          return Container(
+            decoration: BoxDecoration(
+              color: isSelected ? SColor.primary.withOpacity(.07) : Colors.transparent,
+              border: Border(bottom: BorderSide(color: isSelected ? SColor.primary : Colors.transparent, width: 2)),
+            ),
+            child: ListTile(
+              leading: CircleAvatar(backgroundColor: SColor.primary.withOpacity(.1), child: Icon(Icons.menu_book_outlined, color: SColor.primary)),
+              title: Text(entry.value, style: TextStyle(fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600, color: isSelected ? SColor.primary : Colors.black87)),
+              trailing: isSelected ? Icon(Icons.check_circle, color: SColor.primary) : const Icon(Icons.chevron_right),
+              onTap: () => onSelected(entry.key, entry.value),
+            ),
+          );
+        }),
       ]),
     ),
   );

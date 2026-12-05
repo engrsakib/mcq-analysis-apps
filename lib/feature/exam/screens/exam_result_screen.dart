@@ -614,6 +614,11 @@ class _McqReviewCard extends StatelessWidget {
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
         color: Colors.white,
+        image: const DecorationImage(
+          image: AssetImage('assets/branding/logo.png'),
+          opacity: 0.27,
+          fit: BoxFit.contain,
+        ),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: statusColor.withOpacity(0.3), width: 1.5.w),
         boxShadow: [
@@ -840,6 +845,11 @@ class _WrittenReviewCard extends StatelessWidget {
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
         color: Colors.white,
+        image: const DecorationImage(
+          image: AssetImage('assets/branding/logo.png'),
+          opacity: 0.27,
+          fit: BoxFit.contain,
+        ),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: Colors.blueGrey.withOpacity(0.2), width: 1.5.w),
         boxShadow: [

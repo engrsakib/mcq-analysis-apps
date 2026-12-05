@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:mcqanalysis/feature/exam/models/upcomming_exam_list_model.dart';
 import 'package:mcqanalysis/feature/settings/controllers/user_info_controller.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/universal_widgets/s_snackbar.dart';
 import '../models/exam_model.dart';
 import '../models/exam_list_model.dart';
 import '../offline/offline_submission_queue.dart';
@@ -552,16 +553,15 @@ class ExamController extends GetxController {
     );
   }
 
-  Future<void> fetchUpcommingExam() async {
+  Future<void> fetchUpcommingExam({String? examTypeId}) async {
     try {
       isLoading.value = true;
       currentQuestionIndex.value = 0;
       answers.clear();
       exam = null;
 
-      final response = await ApiClient.get(
-        'exam/upcoming?subject=Model Test',
-      );
+      final typeQuery = examTypeId == null ? '' : '&exam_type_id=${Uri.encodeQueryComponent(examTypeId)}';
+      final response = await ApiClient.get('exam/upcoming?subject=Model Test$typeQuery');
 
       final responseData = jsonDecode(response.body);
 
@@ -574,23 +574,21 @@ class ExamController extends GetxController {
           );
         }
       } else {
-        Get.snackbar("Error", "Failed to load exam");
+        print("Failed to load upcoming exams: ${response.statusCode}");
       }
     } catch (e) {
       print("Fetch exam error: $e");
-      Get.snackbar("Error", "Server error: ${e.toString()}");
     } finally {
       isLoading.value = false;
     }
   }
 
-  Future<void> fetchLiveExams() async {
+  Future<void> fetchLiveExams({String? examTypeId}) async {
     try {
       isLiveLoading.value = true;
 
-      final response = await ApiClient.get(
-        'exam/user?page=1&limit=20&isLive=true&subject=Model Test',
-      );
+      final typeQuery = examTypeId == null ? '' : '&exam_type_id=${Uri.encodeQueryComponent(examTypeId)}';
+      final response = await ApiClient.get('exam/user?page=1&limit=20&isLive=true&subject=Model Test$typeQuery');
 
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);

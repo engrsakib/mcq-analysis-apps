@@ -24,13 +24,12 @@ class ExamsController extends GetxController {
     super.onClose();
   }
 
-  Future<void> getExamList ({String search = ''}) async {
+  Future<void> getExamList ({String search = '', String? examTypeId}) async {
     try{
       isLoading.value = true;
       final encodedSearch = Uri.encodeQueryComponent(search);
-      final response = await ApiClient.get(
-        'exam/user?page=1&limit=100&searchTerm=$encodedSearch&subject=Model Test',
-      );
+      final typeQuery = examTypeId == null ? '' : '&exam_type_id=${Uri.encodeQueryComponent(examTypeId)}';
+      final response = await ApiClient.get('exam/user?page=1&limit=100&searchTerm=$encodedSearch&subject=Model Test$typeQuery');
 
       print('Response status code for exam list: ${response.statusCode}');
 

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -35,6 +36,8 @@ class ExamResultPdfService {
     // #endregion
 
     final fonts = await PdfFontRegistry.load();
+    final logoBytes = (await rootBundle.load('assets/branding/full_logo.png')).buffer.asUint8List();
+    final logo = pw.MemoryImage(logoBytes);
     final pdf = pw.Document(
       title: 'Exam Result - ${data.exam.examName}',
       author: data.studentName,
@@ -70,9 +73,24 @@ class ExamResultPdfService {
 
     pdf.addPage(
       pw.MultiPage(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.fromLTRB(28, 24, 28, 28),
-        theme: fonts.theme,
+        pageTheme: pw.PageTheme(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.fromLTRB(28, 24, 28, 28),
+          theme: fonts.theme,
+          buildBackground: (_) => pw.FullPage(
+            ignoreMargins: true,
+            child: pw.Center(
+              child: pw.Opacity(
+                opacity: 0.27,
+                child: pw.SizedBox(
+                  width: 390,
+                  height: 390,
+                  child: pw.Image(logo, fit: pw.BoxFit.contain),
+                ),
+              ),
+            ),
+          ),
+        ),
         footer: (context) => PdfLayoutWidgets.pageFooter(
           fonts: fonts,
           generatedAt: generatedAt,

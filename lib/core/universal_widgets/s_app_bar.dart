@@ -6,11 +6,13 @@ import '../../core/theme/SColor.dart';
 class SAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final bool isLeading;
+  final List<Widget>? actions;
 
   SAppBar({
     super.key,
     required this.title,
     this.isLeading = true,
+    this.actions,
   });
 
   @override
@@ -47,6 +49,7 @@ class SAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
         ),
       ),
+      actions: actions,
     );
   }
 }

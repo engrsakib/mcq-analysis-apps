@@ -883,6 +883,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final toolbarHeight = screenWidth >= 600 ? 104.0 : 88.0;
+
     return Scaffold(
       backgroundColor: SColor.surfaceAlt,
       appBar: AppBar(
@@ -890,7 +893,7 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: SColor.surfaceAlt,
         elevation: 0,
         scrolledUnderElevation: 0,
-        toolbarHeight: 80.h,
+        toolbarHeight: toolbarHeight.h,
         title: const BrandingLogo(size: BrandingLogoSize.appBar),
         centerTitle: true,
         titleSpacing: 0,

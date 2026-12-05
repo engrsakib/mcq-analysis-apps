@@ -89,6 +89,8 @@ class UpcomingExamData {
   bool? isCompleted;
   bool? isPublished;
   num? negativeMark; // double বা int যাই আসুক 'num' হ্যান্ডেল করবে
+  String? examTypeId;
+  String? examTypeName;
   int? iV;
 
   UpcomingExamData(
@@ -102,6 +104,8 @@ class UpcomingExamData {
         this.isCompleted,
         this.isPublished,
         this.negativeMark,
+        this.examTypeId,
+        this.examTypeName,
         this.iV});
 
   UpcomingExamData.fromJson(Map<String, dynamic> json) {
@@ -115,6 +119,8 @@ class UpcomingExamData {
     isCompleted = json['is_completed'];
     isPublished = json['is_published'];
     negativeMark = json['negative_mark'];
+    examTypeId = (json['exam_type']?['id'] ?? json['exam_type']?['_id'] ?? json['exam_type_id']?['_id'])?.toString();
+    examTypeName = json['exam_type']?['name']?.toString() ?? json['exam_type_id']?['name']?.toString();
     iV = json['__v'];
   }
 

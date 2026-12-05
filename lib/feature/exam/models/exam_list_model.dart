@@ -11,6 +11,8 @@ class ExamListModel {
   final bool isLive;
   final int durationMinutes;
   final int totalMarks;
+  final String? examTypeId;
+  final String? examTypeName;
 
   ExamListModel({
     required this.id,
@@ -25,6 +27,8 @@ class ExamListModel {
     required this.isLive,
     required this.durationMinutes,
     required this.totalMarks,
+    this.examTypeId,
+    this.examTypeName,
   });
 
   /// Practice exams stay actionable after completion so users can retake them.
@@ -59,6 +63,8 @@ class ExamListModel {
       isLive: json['isLive'] ?? json['is_live'] ?? false,
       durationMinutes: json['duration_minutes'] ?? 0,
       totalMarks: json['total_marks'] ?? 0,
+      examTypeId: (json['exam_type']?['id'] ?? json['exam_type']?['_id'] ?? json['exam_type_id']?['_id'])?.toString(),
+      examTypeName: json['exam_type']?['name']?.toString() ?? json['exam_type_id']?['name']?.toString(),
     );
   }
 

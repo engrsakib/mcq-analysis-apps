@@ -16,12 +16,16 @@ import '../models/upcomming_exam_list_model.dart';
 import '../utils/exam_navigation_helper.dart';
 import '../utils/exam_sort_utils.dart';
 import '../widgets/exam_tab_hub_content.dart';
+import '../../../core/network/api_client.dart';
+import 'dart:convert';
 
 class ExamScreen extends StatefulWidget {
   final bool isGoBack;
   final bool previousExamsOnly;
   final bool liveExamsOnly;
   final bool upcomingExamsOnly;
+  final String? examTypeId;
+  final String? examTypeName;
 
   const ExamScreen({
     super.key,
@@ -29,6 +33,8 @@ class ExamScreen extends StatefulWidget {
     this.previousExamsOnly = false,
     this.liveExamsOnly = false,
     this.upcomingExamsOnly = false,
+    this.examTypeId,
+    this.examTypeName,
   });
 
   bool get isHubMode =>
@@ -36,6 +42,8 @@ class ExamScreen extends StatefulWidget {
       !previousExamsOnly &&
       !liveExamsOnly &&
       !upcomingExamsOnly;
+
+  bool get isExamTypeMode => examTypeId != null;
 
   @override
   State<ExamScreen> createState() => _ExamScreenState();
@@ -48,6 +56,14 @@ class _ExamScreenState extends State<ExamScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   String _searchQuery = '';
+  String? _selectedExamTypeId;
+  String? _selectedExamTypeName;
+  bool _showAllExamTypes = false;
+
+  String? get _activeExamTypeId => _showAllExamTypes ? null : (_selectedExamTypeId ?? widget.examTypeId);
+  String? get _activeExamTypeName => _showAllExamTypes ? null : (_selectedExamTypeName ?? widget.examTypeName);
+
+  bool get _isExamTypeMode => _activeExamTypeId != null;
 
   @override
   void initState() {
@@ -56,10 +72,58 @@ class _ExamScreenState extends State<ExamScreen> {
     Get.put(SubjectiveExamsController());
 
     if (widget.isHubMode) {
-      _refreshHubData();
+      _refreshHubData().then((_) {
+        if (!mounted) return;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _showExamTypePicker());
+      });
     } else if (widget.liveExamsOnly) {
-      _refreshLiveExams();
+      _refreshLiveExams().then((_) {
+        if (mounted) WidgetsBinding.instance.addPostFrameCallback((_) => _showExamTypePicker());
+      });
     }
+  }
+
+  Future<void> _showExamTypePicker() async {
+    final options = <String, String>{};
+    try {
+      final response = await ApiClient.get('exam/exam-types');
+      if (response.statusCode == 200) {
+        final payload = jsonDecode(response.body) as Map<String, dynamic>;
+        for (final item in (payload['data'] as List? ?? const [])) {
+          final type = item as Map<String, dynamic>;
+          final id = type['_id']?.toString();
+          final name = type['name']?.toString();
+          if (id != null && name != null && name.isNotEmpty) options[id] = name;
+        }
+      }
+    } catch (_) {
+      // Keep the list derived from loaded exams as a graceful offline fallback.
+    }
+    for (final exam in examController.examList) {
+      if (exam.examTypeId != null && exam.examTypeName != null) options[exam.examTypeId!] = exam.examTypeName!;
+    }
+    for (final exam in _examController.liveExams) {
+      if (exam.examTypeId != null && exam.examTypeName != null) options[exam.examTypeId!] = exam.examTypeName!;
+    }
+    for (final exam in _examController.upcomingExams) {
+      if (exam.examTypeId != null && exam.examTypeName != null) options[exam.examTypeId!] = exam.examTypeName!;
+    }
+    if (!mounted) return;
+    options.removeWhere((id, _) => id.isEmpty);
+    final allOptions = <String, String>{'__all__': 'সকল পরীক্ষা', ...options};
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _ExamTypePicker(options: allOptions, onSelected: (id, name) {
+        Navigator.of(context).pop();
+        setState(() {
+          _showAllExamTypes = id == '__all__';
+          _selectedExamTypeId = id == '__all__' ? null : id;
+          _selectedExamTypeName = id == '__all__' ? null : name;
+        });
+      }),
+    );
   }
 
   Future<void> _refreshLiveExams() async {
@@ -86,9 +150,13 @@ class _ExamScreenState extends State<ExamScreen> {
 
   List<ExamListModel> get filteredExams {
     var exams = examController.examList.where((exam) => exam.isModelTest);
+    if (_activeExamTypeId != null) exams = exams.where((exam) => exam.examTypeId == _activeExamTypeId);
 
     if (widget.previousExamsOnly) {
-      exams = exams.where((exam) => exam.isPreviousExam);
+      final now = DateTime.now();
+      exams = exams.where(
+        (exam) => exam.isPreviousExam && exam.examDateTime.isBefore(now),
+      );
     } else if (widget.liveExamsOnly) {
       final subjectiveController = Get.find<SubjectiveExamsController>();
       final merged = mergeLiveExamLists(
@@ -124,6 +192,7 @@ class _ExamScreenState extends State<ExamScreen> {
 
   List<UpcomingExamData> get filteredUpcomingExams {
     final exams = _examController.upcomingExams.where((exam) {
+      if (_activeExamTypeId != null && exam.examTypeId != _activeExamTypeId) return false;
       if (_searchQuery.isEmpty) return true;
       return (exam.examName ?? '')
           .toLowerCase()
@@ -134,6 +203,7 @@ class _ExamScreenState extends State<ExamScreen> {
   }
 
   String get _screenTitle {
+    if (_isExamTypeMode) return _activeExamTypeName ?? 'Exams';
     if (widget.liveExamsOnly) return 'Live Exams';
     if (widget.upcomingExamsOnly) return 'Upcoming Exams';
     if (widget.previousExamsOnly) return 'Previous Exams';
@@ -170,6 +240,13 @@ class _ExamScreenState extends State<ExamScreen> {
           ),
           centerTitle: true,
           automaticallyImplyLeading: false,
+          actions: [
+            IconButton(
+              tooltip: 'Change exam type',
+              onPressed: _showExamTypePicker,
+              icon: const Icon(Icons.tune_rounded, color: Colors.white),
+            ),
+          ],
         ),
         body: RefreshIndicator(
           onRefresh: _refreshHubData,
@@ -190,7 +267,16 @@ class _ExamScreenState extends State<ExamScreen> {
     return Scaffold(
       backgroundColor: SColor.surface ?? Colors.grey.shade100,
       appBar: widget.isGoBack
-          ? SAppBar(title: _screenTitle)
+          ? SAppBar(
+              title: _screenTitle,
+              actions: [
+                IconButton(
+                  tooltip: 'Change exam type',
+                  onPressed: _showExamTypePicker,
+                  icon: const Icon(Icons.tune_rounded, color: Colors.white),
+                ),
+              ],
+            )
           : AppBar(
               backgroundColor: SColor.primary,
               title: Text(
@@ -202,7 +288,14 @@ class _ExamScreenState extends State<ExamScreen> {
                 ),
               ),
               centerTitle: true,
-              automaticallyImplyLeading: false,
+            automaticallyImplyLeading: false,
+            actions: [
+              IconButton(
+                tooltip: 'Change exam type',
+                onPressed: _showExamTypePicker,
+                icon: const Icon(Icons.tune_rounded, color: Colors.white),
+              ),
+            ],
             ),
       body: Obx(() {
         final subjectiveController = Get.find<SubjectiveExamsController>();
@@ -215,42 +308,30 @@ class _ExamScreenState extends State<ExamScreen> {
 
         return Column(
           children: [
-            if (!widget.upcomingExamsOnly) ...[
-              Container(
+            Container(
                 padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
                 color: SColor.primary,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14.r),
-                  ),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (value) {
-                      setState(() {
-                        _searchQuery = value;
-                      });
-                    },
-                    decoration: InputDecoration(
-                      hintText: 'Search exams...',
-                      border: InputBorder.none,
-                      prefixIcon: Icon(Icons.search, color: SColor.primary),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? IconButton(
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() {
-                                  _searchQuery = '';
-                                });
-                              },
-                              icon: const Icon(Icons.close),
-                            )
-                          : null,
+                child: Row(children: [
+                  Expanded(child: Container(
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14.r)),
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: (value) => setState(() => _searchQuery = value),
+                      decoration: InputDecoration(
+                        hintText: 'Search exams...', border: InputBorder.none,
+                        prefixIcon: Icon(Icons.search, color: SColor.primary),
+                        suffixIcon: _searchQuery.isNotEmpty ? IconButton(onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); }, icon: const Icon(Icons.close)) : null,
+                      ),
                     ),
-                  ),
-                ),
+                  )),
+                  SizedBox(width: 8.w),
+                  Container(decoration: BoxDecoration(color: SColor.primary.withOpacity(.10), border: Border.all(color: SColor.primary, width: 1.4), borderRadius: BorderRadius.circular(14.r)), child: InkWell(
+                    onTap: _showExamTypePicker,
+                    borderRadius: BorderRadius.circular(14.r),
+                    child: Padding(padding: EdgeInsets.all(13.r), child: Icon(Icons.tune_rounded, color: SColor.primary, size: 24.r)),
+                  )),
+                ]),
               ),
-            ],
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
               child: Align(
@@ -277,7 +358,9 @@ class _ExamScreenState extends State<ExamScreen> {
                           await examController.getExamList();
                         }
                       },
-                      child: widget.upcomingExamsOnly
+                      child: _isExamTypeMode
+                          ? _buildExamTypeList()
+                          : widget.upcomingExamsOnly
                           ? _buildUpcomingList()
                           : _buildExamList(),
                     ),
@@ -303,6 +386,38 @@ class _ExamScreenState extends State<ExamScreen> {
       itemBuilder: (context, index) {
         return _buildExamCard(filteredExams[index]);
       },
+    );
+  }
+
+  Widget _buildExamTypeList() {
+    final upcoming = filteredUpcomingExams;
+    final previous = filteredExams
+        .where((exam) => exam.examDateTime.isBefore(DateTime.now()))
+        .toList();
+    final live = _examController.liveExams
+        .where((exam) => _activeExamTypeId == null || exam.examTypeId == _activeExamTypeId)
+        .where((exam) => !previous.any((item) => item.examNumber == exam.examNumber))
+        .toList();
+    if (live.isEmpty && upcoming.isEmpty && previous.isEmpty) {
+      return ListView(children: [_buildEmptyState(title: 'No Exams Found', subtitle: 'There are no exams in this category yet')]);
+    }
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.symmetric(horizontal: 10.w),
+      children: [
+        if (live.isNotEmpty) ...[
+          Padding(padding: EdgeInsets.fromLTRB(6.w, 8.h, 6.w, 10.h), child: Text('Live Exams', style: STextTheme.subHeadLine().copyWith(fontSize: 16.sp, fontWeight: FontWeight.w700))),
+          ...live.map(_buildExamCard),
+        ],
+        if (upcoming.isNotEmpty) ...[
+          Padding(padding: EdgeInsets.fromLTRB(6.w, 8.h, 6.w, 10.h), child: Text('Upcoming Exams', style: STextTheme.subHeadLine().copyWith(fontSize: 16.sp, fontWeight: FontWeight.w700))),
+          ...upcoming.map(_buildUpcomingExamCard),
+        ],
+        if (previous.isNotEmpty) ...[
+          Padding(padding: EdgeInsets.fromLTRB(6.w, 12.h, 6.w, 10.h), child: Text('Previous Exams', style: STextTheme.subHeadLine().copyWith(fontSize: 16.sp, fontWeight: FontWeight.w700))),
+          ...previous.map(_buildExamCard),
+        ],
+      ],
     );
   }
 
@@ -699,6 +814,29 @@ class _ExamScreenState extends State<ExamScreen> {
     String? title,
     String? subtitle,
   }) {
+    if (widget.liveExamsOnly) {
+      return Container(
+        margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+        padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 22.h),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18.r),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.info_outline, color: Colors.grey.shade600, size: 24.r),
+            SizedBox(width: 16.w),
+            Expanded(
+              child: Text(
+                'No live exam is currently available.',
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 15.sp),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -731,4 +869,25 @@ class _ExamScreenState extends State<ExamScreen> {
       ),
     );
   }
+}
+
+class _ExamTypePicker extends StatelessWidget {
+  const _ExamTypePicker({required this.options, required this.onSelected});
+  final Map<String, String> options;
+  final void Function(String id, String name) onSelected;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [const Expanded(child: Text('Choose exam type', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),), IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close))]),
+        const SizedBox(height: 4),
+        Text('Select a category to browse its exams', style: TextStyle(color: Colors.grey.shade600)),
+        const SizedBox(height: 14),
+        ...options.entries.map((entry) => ListTile(leading: CircleAvatar(backgroundColor: SColor.primary.withOpacity(.1), child: Icon(Icons.menu_book_outlined, color: SColor.primary)), title: Text(entry.value, style: const TextStyle(fontWeight: FontWeight.w600)), trailing: const Icon(Icons.chevron_right), onTap: () => onSelected(entry.key, entry.value))),
+      ]),
+    ),
+  );
 }

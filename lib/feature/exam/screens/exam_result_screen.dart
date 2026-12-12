@@ -30,9 +30,28 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
   late final bool isOnTime;
   late final bool isCheated;
   late final bool submittedOffline;
+  String _selectedTopic = 'All topics';
   bool _isGeneratingPdf = false;
 
   bool get _pdfActionsEnabled => !_isGeneratingPdf;
+
+  List<String> get _reviewTopics {
+    final topics = exam.questions
+        .map((question) => question.topicName)
+        .whereType<String>()
+        .where((topic) => topic.trim().isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+    return ['All topics', ...topics];
+  }
+
+  List<dynamic> get _filteredReviewQuestions {
+    if (_selectedTopic == 'All topics') return exam.questions;
+    return exam.questions
+        .where((question) => question.topicName == _selectedTopic)
+        .toList();
+  }
 
   @override
   void initState() {
@@ -320,8 +339,47 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
 
             SizedBox(height: 12.h),
 
-            ...exam.questions.asMap().entries.map((entry) {
-              final i = entry.key;
+            if (_reviewTopics.length > 1) ...[
+              DropdownButtonFormField<String>(
+                value: _selectedTopic,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: 'Study topic',
+                  prefixIcon: const Icon(Icons.topic_outlined),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                    borderSide: BorderSide(color: Colors.grey.shade200),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                    borderSide: BorderSide(color: Colors.grey.shade200),
+                  ),
+                ),
+                items: _reviewTopics
+                    .map((topic) => DropdownMenuItem<String>(
+                          value: topic,
+                          child: Text(topic, overflow: TextOverflow.ellipsis),
+                        ))
+                    .toList(),
+                onChanged: (topic) {
+                  if (topic != null) setState(() => _selectedTopic = topic);
+                },
+              ),
+              SizedBox(height: 10.h),
+            ],
+
+            Text(
+              _selectedTopic == 'All topics'
+                  ? '${exam.questions.length} questions'
+                  : '${_filteredReviewQuestions.length} questions in $_selectedTopic',
+              style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+            ),
+            SizedBox(height: 10.h),
+
+            ..._filteredReviewQuestions.asMap().entries.map((entry) {
+              final i = exam.questions.indexOf(entry.value);
               final q = entry.value;
               final userAnswer = answers[i];
 
@@ -330,12 +388,14 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
                   index: i,
                   question: q,
                   userAnswer: userAnswer?.toString(),
+                  topicName: q.topicName,
                 );
               } else {
                 return _WrittenReviewCard(
                   index: i,
                   question: q,
                   userAnswer: userAnswer?.toString(),
+                  topicName: q.topicName,
                 );
               }
             }),
@@ -576,15 +636,44 @@ class _ScoreCard extends StatelessWidget {
 }
 
 // ── MCQ Review Card ──────────────────────────────────────────────────────────
+class _TopicBadge extends StatelessWidget {
+  final String topic;
+
+  const _TopicBadge(this.topic);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 5.h),
+      decoration: BoxDecoration(
+        color: SColor.primary.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(20.r),
+      ),
+      child: Text(
+        topic,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: SColor.primary,
+          fontSize: 11.sp,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
 class _McqReviewCard extends StatelessWidget {
   final int index;
   final dynamic question; // QuestionModel
   final String? userAnswer;
+  final String? topicName;
 
   const _McqReviewCard({
     required this.index,
     required this.question,
     this.userAnswer,
+    this.topicName,
   });
 
   @override
@@ -614,11 +703,6 @@ class _McqReviewCard extends StatelessWidget {
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
         color: Colors.white,
-        image: const DecorationImage(
-          image: AssetImage('assets/branding/logo.png'),
-          opacity: 0.27,
-          fit: BoxFit.contain,
-        ),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: statusColor.withOpacity(0.3), width: 1.5.w),
         boxShadow: [
@@ -695,6 +779,11 @@ class _McqReviewCard extends StatelessWidget {
               ),
             ],
           ),
+
+          if (topicName != null && topicName!.trim().isNotEmpty) ...[
+            SizedBox(height: 8.h),
+            _TopicBadge(topicName!),
+          ],
 
           if (question.imageUrl != null && question.imageUrl!.trim().isNotEmpty) ...[
             SizedBox(height: 12.h),
@@ -831,11 +920,13 @@ class _WrittenReviewCard extends StatelessWidget {
   final int index;
   final dynamic question;
   final String? userAnswer;
+  final String? topicName;
 
   const _WrittenReviewCard({
     required this.index,
     required this.question,
     this.userAnswer,
+    this.topicName,
   });
 
   @override
@@ -845,11 +936,6 @@ class _WrittenReviewCard extends StatelessWidget {
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
         color: Colors.white,
-        image: const DecorationImage(
-          image: AssetImage('assets/branding/logo.png'),
-          opacity: 0.27,
-          fit: BoxFit.contain,
-        ),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: Colors.blueGrey.withOpacity(0.2), width: 1.5.w),
         boxShadow: [
@@ -863,6 +949,10 @@ class _WrittenReviewCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+        if (topicName != null && topicName!.trim().isNotEmpty) ...[
+          _TopicBadge(topicName!),
+          SizedBox(height: 8.h),
+        ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

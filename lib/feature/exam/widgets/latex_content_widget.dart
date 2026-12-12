@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import 'math_formula_widget.dart';
 
 /// Backward-compatible wrapper — delegates to [MathFormulaWidget].

@@ -13,7 +13,7 @@ class PersonalGrowthController extends GetxController {
       <Map<String, dynamic>>[].obs;
   final Rxn<Map<String, dynamic>> summary = Rxn<Map<String, dynamic>>();
 
-  final RxString selectedRange = 'last7'.obs;
+  final RxString selectedRange = 'last30'.obs;
   final Rxn<DateTime> customStart = Rxn<DateTime>();
   final Rxn<DateTime> customEnd = Rxn<DateTime>();
 
@@ -22,7 +22,7 @@ class PersonalGrowthController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    fetchPersonalGrowth(range: 'last7');
+    fetchPersonalGrowth(range: 'last30');
   }
 
   Future<void> selectRange(String range) async {
@@ -64,7 +64,7 @@ class PersonalGrowthController extends GetxController {
   }
 
   Future<void> fetchPersonalGrowth({
-    String range = 'last7',
+    String range = 'last30',
     String? start,
     String? end,
   }) async {

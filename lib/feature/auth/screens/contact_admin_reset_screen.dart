@@ -17,7 +17,7 @@ class ContactAdminResetScreen extends StatelessWidget {
       // === App Bar === //
       appBar: AppBar(
         backgroundColor: SColor.surface,
-        title: const Text('Password Reset'),
+        title: const Text('Contact us'),
         centerTitle: true,
       ),
 
@@ -40,12 +40,18 @@ class ContactAdminResetScreen extends StatelessWidget {
               ),
 
               // === Title === //
-              Text(
-                'Reset your password',
-                style: STextTheme.headLine().copyWith(
-                  fontSize: 24.sp,
-                  fontWeight: FontWeight.w500,
-                  color: SColor.textPrimary,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Contact our support team',
+                  maxLines: 1,
+                  softWrap: false,
+                  style: STextTheme.headLine().copyWith(
+                    fontSize: 24.sp,
+                    fontWeight: FontWeight.w500,
+                    color: SColor.textPrimary,
+                  ),
                 ),
               ),
 
@@ -53,7 +59,7 @@ class ContactAdminResetScreen extends StatelessWidget {
 
               // === Subtitle === //
               Text(
-                'For security reasons, password reset is handled by our admin team.',
+                'Need help with your account, exam, result, or app experience? We are here to help.',
                 style: STextTheme.subHeadLine(),
               ),
 
@@ -68,7 +74,7 @@ class ContactAdminResetScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 child: Text(
-                  'Please contact our admin using the details below to reset your password.',
+                  'Choose a contact option below and send us your question. Our team will get back to you as soon as possible.',
                   style: STextTheme.subHeadLine().copyWith(
                     color: SColor.textPrimary,
                   ),
@@ -86,6 +92,24 @@ class ContactAdminResetScreen extends StatelessWidget {
                 iconColor: Colors.green,
                 onTap: () {
                   UrlLauncher.launchUrl(Uri.parse('https://www.facebook.com/MCQAnalysisOfficial/'),mode: UrlLauncher.LaunchMode.externalApplication);
+                },
+              ),
+
+              SizedBox(height: 14.h),
+
+              _contactCard(
+                icon: Icons.email_outlined,
+                title: 'Email support',
+                value: 'mcqanalysis@gmail.com',
+                subtitle: 'Tap to send us an email',
+                iconColor: SColor.primary,
+                onTap: () {
+                  UrlLauncher.launchUrl(
+                    Uri(
+                      scheme: 'mailto',
+                      path: 'mcqanalysis@gmail.com',
+                    ),
+                  );
                 },
               ),
 

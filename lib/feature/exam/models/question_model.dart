@@ -16,6 +16,7 @@ class QuestionModel {
   final List<String> options;
   final String? correctAnswer;
   final List<dynamic> blanks;
+  final String? topicName;
 
   QuestionModel({
     required this.id,
@@ -30,6 +31,7 @@ class QuestionModel {
     required this.options,
     this.correctAnswer,
     required this.blanks,
+    this.topicName,
   });
 
   factory QuestionModel.fromJson(Map<String, dynamic> json) {
@@ -80,6 +82,18 @@ class QuestionModel {
       options: options,
       correctAnswer: correctAnswerText,
       blanks: json['blanks'] ?? [],
+      topicName: _topicName(json),
     );
+  }
+
+  static String? _topicName(Map<String, dynamic> json) {
+    final raw = json['topicName'] ?? json['topic'] ?? json['category_name'] ?? json['category'];
+    if (raw is Map) {
+      final nested = raw['name'] ?? raw['title'] ?? raw['label'];
+      final nestedValue = nested?.toString().trim();
+      return nestedValue == null || nestedValue.isEmpty ? null : nestedValue;
+    }
+    final value = raw?.toString().trim();
+    return value == null || value.isEmpty ? null : value;
   }
 }

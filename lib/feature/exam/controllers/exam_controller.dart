@@ -440,6 +440,14 @@ class ExamController extends GetxController {
       "sessionStartedAt": session!.startedAt,
       "proctoringEvents": session!.proctoringPayload(),
       "writtenExam": [],
+      "answers": [
+        for (var i = 0; i < exam!.questions.length; i++)
+          {
+            "questionId": exam!.questions[i].questionId,
+            "submittedAnswer": answers[i],
+          }
+      ],
+      "source": "app",
     };
 
     final resultArgs = {

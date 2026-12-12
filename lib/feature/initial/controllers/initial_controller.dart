@@ -14,6 +14,7 @@ class InitialController extends GetxController {
   final PageController pageController = PageController();
   var currentIndex = 0.obs;
   var showLeaderboard = false.obs;
+  final examFilterRequest = 0.obs;
 
   static const int examTabIndex = 1;
   static const int booksTabIndex = 3;
@@ -31,6 +32,8 @@ class InitialController extends GetxController {
       if (currentIndex.value != examTabIndex) {
         pageController.jumpToPage(examTabIndex);
         currentIndex.value = examTabIndex;
+      } else {
+        examFilterRequest.value++;
       }
       return;
     }

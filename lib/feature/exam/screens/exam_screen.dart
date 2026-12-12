@@ -19,6 +19,7 @@ import '../widgets/exam_tab_hub_content.dart';
 import '../../../core/network/api_client.dart';
 import 'dart:convert';
 import 'package:get_storage/get_storage.dart';
+import '../../initial/controllers/initial_controller.dart';
 
 class ExamScreen extends StatefulWidget {
   final bool isGoBack;
@@ -61,6 +62,7 @@ class _ExamScreenState extends State<ExamScreen> {
   String? _selectedExamTypeName;
   bool _showAllExamTypes = false;
   bool _isPickerOpen = false;
+  Worker? _examFilterWorker;
   static const _examTypeStorageKey = 'selected_exam_type';
 
   String? get _activeExamTypeId => _showAllExamTypes ? null : (_selectedExamTypeId ?? widget.examTypeId);
@@ -73,6 +75,12 @@ class _ExamScreenState extends State<ExamScreen> {
     super.initState();
     _examController = Get.put(ExamController());
     Get.put(SubjectiveExamsController());
+    if (Get.isRegistered<InitialController>()) {
+      _examFilterWorker = ever<int>(
+        Get.find<InitialController>().examFilterRequest,
+        (_) => _showExamTypePicker(),
+      );
+    }
 
     _initializeExamFlow();
   }
@@ -197,6 +205,7 @@ class _ExamScreenState extends State<ExamScreen> {
 
   @override
   void dispose() {
+    _examFilterWorker?.dispose();
     _searchController.dispose();
     super.dispose();
   }

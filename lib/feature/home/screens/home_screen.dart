@@ -894,9 +894,9 @@ class _HomeScreenState extends State<HomeScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         toolbarHeight: toolbarHeight.h,
-        title: const BrandingLogo(size: BrandingLogoSize.appBar),
-        centerTitle: true,
-        titleSpacing: 0,
+        flexibleSpace: const Center(
+          child: BrandingLogo(size: BrandingLogoSize.appBar),
+        ),
         actions: [
           _appBarAction(
             icon: Icons.search_rounded,

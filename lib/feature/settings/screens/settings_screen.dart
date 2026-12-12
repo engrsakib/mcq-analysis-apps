@@ -283,6 +283,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           showDivider: false,
                           onTap: () => Get.toNamed(RouteNames.tramsAndPrivacy),
                         ),
+                        MoreMenuItem(
+                          icon: const Icon(
+                            Icons.support_agent_rounded,
+                            size: 22,
+                            color: SColor.primary,
+                          ),
+                          title: 'Contact us',
+                          subtitle: 'Get help from our support team',
+                          showDivider: false,
+                          onTap: () => Get.toNamed(RouteNames.contactWithAdmin),
+                        ),
                       ],
                     ),
                   ],

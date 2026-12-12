@@ -9,10 +9,13 @@ const List<String> examSubjects = [
   'Math : Arithmetics',
   'Math : Algebra',
   'Math : Geometry',
+  'Mental Ability',
+  'Geography, Environment and Disaster Management',
   'GK : Bangladesh',
   'GK : International',
   'Science',
   'ICT',
+  'Ethics, Values and Good Governance',
 ];
 
 const List<String> subjectiveExamSubjects = [
@@ -23,10 +26,13 @@ const List<String> subjectiveExamSubjects = [
   'Math : Arithmetics',
   'Math : Algebra',
   'Math : Geometry',
+  'Mental Ability',
+  'Geography, Environment and Disaster Management',
   'GK : Bangladesh',
   'GK : International',
   'Science',
   'ICT',
+  'Ethics, Values and Good Governance',
 ];
 
 bool isModelTestSubject(String? subject) {
